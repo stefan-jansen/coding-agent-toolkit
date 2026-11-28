@@ -55,15 +55,31 @@ JSON schema and no structured-output mode is involved.
 
 ## <optional free-form sections: context, findings, architecture, verification>
 
+Due: <YYYY-MM-DD>
+Assignee: <GitHub login>
+Project: <GitHub Project title>
+
 ### Milestone: `<version> - <title>`
 
 **Issue 1 - <issue title>**
 
-<body: files touched, the change, how it is verified, what "done" means>
+Priority: p1
+
+### Deliverable
+
+<files touched and the change>
+
+### Acceptance criteria
+
+<what "done" means, each item checkable>
+
+### Tests
+
+<the tests, the command that runs them, and the defect each one catches>
 
 **Issue 2 - <issue title>**
 
-<body>
+<same shape>
 ```
 
 Hard rules:
@@ -76,6 +92,16 @@ Hard rules:
   heading, or end of file. Every issue needs a body; an empty one is a defect.
 - Free-form sections are fine and encouraged, but they must sit **before** the
   milestone heading or under a later `## ` heading, never between two issues.
+
+Issue contract (`plan-issues` turns these into GitHub fields):
+
+- `Due:`, `Assignee:` and `Project:` each sit on a line of their own before the
+  milestone heading. `Due` becomes the milestone's due date; `Assignee` is the
+  human accountable for every issue (default `stefan-jansen`), not the agent
+  session; `Project` names the one GitHub Project per client or product.
+- Every issue carries a `Priority: p0`, `p1` or `p2` line (p0 blocks other work,
+  p1 belongs in this milestone, p2 can slip) and three `###` sections:
+  `Deliverable`, `Acceptance criteria` and `Tests`.
 
 ## Content rules
 
@@ -117,7 +143,7 @@ Hard rules:
 Validate the file. The check is deterministic and lives beside this skill:
 
 ```bash
-python3 "<skill-dir>/check_plan.py" <work-unit>/plan.md
+python3 "<skill-dir>/check_plan.py" --strict <work-unit>/plan.md
 verification premises check <work-unit>/plan.md
 verification claims list <work-unit>/plan.md
 verification closure check <work-unit>/plan.md
@@ -126,8 +152,11 @@ verification closure check <work-unit>/plan.md
 The three `verification` checks need the `verification` plugin; if it is not
 installed, say so in the report rather than skipping silently.
 
-It exits non-zero and names the offending line on a shape violation. Fix the
-file and re-run until it passes. Do not hand off a plan that fails it, because
+It exits non-zero and names the offending line on a shape violation, and with
+`--strict` also on each missing issue-contract field. Without `--strict` those
+print as warnings only, so a plan written before the contract still passes;
+a plan this step writes must pass `--strict`. Fix the file and re-run until it
+passes. Do not hand off a plan that fails it, because
 `plan-issues` will abort on the same content and the failure will surface later
 with less context.
 

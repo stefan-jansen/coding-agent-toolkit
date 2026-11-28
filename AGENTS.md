@@ -5,8 +5,8 @@ Contributor / maintainer notes. For the project introduction, see
 
 ## Purpose
 
-Provide a small set of host-neutral workflow steps — `align`, `plan`,
-`plan-issues`, `next-issue`, `ship`, `handoff`, `continue` — that take
+Provide a small set of host-neutral workflow steps - `align`, `decompose`,
+`plan-issues`, `next-issue`, `ship`, `backlog-review`, `handoff`, `continue` - that take
 a piece of work from rough idea to done, identically on Claude Code
 and OpenAI Codex. The chain owns the structural work around producing
 the thing: clarifying what "done" means, breaking it into chunks,
@@ -44,23 +44,22 @@ shortcut.
 ## Step chain
 
 ```
-align         →  spec.md             (interrogation, or @brief.md seed)
-plan          →  plan.md             (host-native plan mode, in-session
-                                      or headless)
-plan-issues   →  GitHub milestone + issues  (dry-run default; --apply)
-next-issue    →  branch + impl + tests + PR  (lowest-numbered open
-                                              issue in active milestone)
-ship          →  squash-merge, close milestone  (verifies closing-footer
-                                                 coverage)
-handoff       →  .workspace/transitions/YYYY-MM-DD/HHMMSS.md
-continue      →  read latest transition, verify, surface next steps
-                 (no auto-execute)
+align           →  spec.md             (interrogation, or @brief.md seed)
+decompose       →  plan.md             (issue contract; check_plan.py --strict)
+plan-issues     →  milestone + due date, parent, sub-issues, Project items
+                   (dry-run default; --apply; materialize.py, idempotent)
+next-issue      →  branch + impl + tests + PR with Reuse / Performance /
+                   Tests sections (lowest-numbered open sub-issue)
+ship            →  check_pr.py gate, squash-merge, close milestone,
+                   hygiene + backlog report
+backlog-review  →  classify open issues; apply only approved actions
+handoff         →  .workspace/transitions/YYYY-MM-DD/HHMMSS.md
+continue        →  read latest transition, verify, surface next steps
+                   (no auto-execute)
 ```
 
-Six steps live on disk under `skills/<step>/`. `plan` deliberately
-delegates to each host's native plan mode plus a capture hook — that
-is the right primitive, and re-implementing it as a shell command
-loses the structured plan-mode output.
+Each step lives under `skills/<step>/`. `decompose` is not called `plan`
+because `/plan` is Claude Code's built-in plan-mode prefix.
 
 ## Three surfaces, one source
 
@@ -73,7 +72,7 @@ loses the structured plan-mode output.
 When you edit a step, edit all three. Verify byte-identity between
 canonical and the plugin mirror (`diff -q`). The Codex prompt may
 shape the same contract differently in the markdown body, but its YAML
-frontmatter must stay strictly parseable — Codex uses strict YAML and
+frontmatter must stay strictly parseable - Codex uses strict YAML and
 will silently skip an invalid prompt.
 
 ## Hard constraints
@@ -82,15 +81,18 @@ will silently skip an invalid prompt.
    seed `.claude/transitions/` or `.codex/state/` for new work.
 2. **Statelessness.** Each step invocation starts fresh. All carry-over
    is files on disk.
-3. **Self-containment.** Step logic lives inline in the SKILL or prompt.
-   No external script sourcing.
+3. **Self-containment.** Judgement lives inline in the SKILL or prompt.
+   Deterministic checks live in stdlib-plus-`gh` Python scripts beside the
+   skill that owns them (`skills/<step>/*.py`), run by relative path, so
+   they are tested (`uv run pytest`; `-m github` for the sandbox
+   integration tests). Nothing outside this repo is sourced.
 4. **Idempotency.** Steps are safe to re-run. `/continue` re-verifies
    on each call; `/ship` is a no-op when already shipped.
 5. **MCP optional.** Steps use `gh`, `git`, and the filesystem. No MCP
    is required for a step to do its job.
 6. **Verify durable files only.** `/handoff` verification snapshots
    list commit SHAs, milestone states, branch tips, skill / prompt
-   inventories — never session-relative rotating files (e.g. `HH.md`).
+   inventories - never session-relative rotating files (e.g. `HH.md`).
 
 ## Session progress tracking
 
@@ -102,14 +104,14 @@ a context-budget cliff to produce the durable `HHMMSS.md` snapshot that
 
 ## References (read on demand)
 
-- [`README.md`](README.md) — project introduction.
-- [`docs/planmode-probe.md`](docs/planmode-probe.md) — host plan-mode
+- [`README.md`](README.md) - project introduction.
+- [`docs/planmode-probe.md`](docs/planmode-probe.md) - host plan-mode
   empirical findings.
-- [`docs/api-drift-detection.md`](docs/api-drift-detection.md) —
+- [`docs/api-drift-detection.md`](docs/api-drift-detection.md) -
   design note on what is deliberately not built yet.
-- [`docs/relay-lessons.md`](docs/relay-lessons.md) — what the
+- [`docs/relay-lessons.md`](docs/relay-lessons.md) - what the
   predecessor experiment taught.
-- `.workspace/memory/` — persistent project memory (indexed below).
-- `.workspace/work/` — active work units.
+- `.workspace/memory/` - persistent project memory (indexed below).
+- `.workspace/work/` - active work units.
 
 @.workspace/memory/MEMORY_INDEX.md

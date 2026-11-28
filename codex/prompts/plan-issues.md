@@ -1,125 +1,97 @@
 # /plan-issues (Codex prompt)
 
 Install to `~/.codex/prompts/plan-issues.md` so it's invocable as `/plan-issues`
-in Codex. This is the Codex binding of the PLAN-ISSUES step — same
-contract as the Claude `plan-issues` skill
-(`skills/plan-issues/SKILL.md`); both shell `gh` and converge on the
-same set of created GitHub issues + milestone.
+in Codex. This is the Codex binding of the PLAN-ISSUES step - same contract as
+the Claude `plan-issues` skill (`skills/plan-issues/SKILL.md`); both run
+`materialize.py` and converge on the same GitHub objects.
 
 ---
 
-Run the PLAN-ISSUES step. Parse a `plan.md` produced by the headless `plan`
-step and project it onto GitHub as a milestone + one issue per `**Issue N —`
-heading. Host-neutral: the verb is `gh`.
+Run the PLAN-ISSUES step. Turn a `plan.md` written by `/decompose` into the
+issue contract on GitHub:
+
+- a milestone with the plan's due date;
+- one parent issue with the spec's objective, a link to the spec and an
+  `Acceptance criteria` section, marked `<!-- plan-issues:parent -->`;
+- one sub-issue per plan issue, marked `<!-- plan-issues -->`, with the plan's
+  assignee and its `priority:` label, linked under the parent;
+- every issue on the plan's GitHub Project, with Status Todo and `Target date`
+  set to the due date.
 
 ## Arguments
 
-Parse from the user's invocation (any order):
+- `--repo <owner/name>` - REQUIRED. If missing, stop and ask. Never guess.
+- `--plan <path>` - defaults to the most recently modified subdirectory of
+  `.workspace/work/` containing a `plan.md`. If ambiguous, ask.
+- `--spec <path>` - defaults to `spec.md` beside the plan.
+- `--milestone <title>` - defaults to the plan's milestone heading.
+- `--apply` - without it, dry-run.
+- `--branch <name>` - optional; create the branch locally, do not push.
 
-- `--repo <owner/name>` — REQUIRED. Target repo.
-- `--plan <path>` — defaults to the active work unit's `plan.md`. Walk up from
-  cwd to find the most-recently-modified subdirectory of `.workspace/work/`
-  containing a `plan.md`. If ambiguous, ask.
-- `--milestone <title>` — defaults to the milestone heading parsed from `plan.md`.
-- `--apply` — without it, dry-run (print preview, touch nothing).
-- `--branch <name>` — optional. If given, create the branch locally.
-
-If `--repo` is missing, STOP and ask. Never guess.
-
-## Parse plan.md
-
-Validate first, so a malformed plan fails here with a line number rather than
-halfway through creating issues:
+## Check the plan
 
 ```bash
 python3 <toolkit>/skills/decompose/check_plan.py <plan-path>
 ```
 
-- Milestone: first `### Milestone: \`X — Y\`` line. Backticked content is the title.
-- Issues: every `**Issue N — <title>**` heading.
-- Body: lines after each issue heading until the next `**Issue`, next `## `, or EOF.
-
-If the shape doesn't match, abort and quote which line failed.
+A shape failure aborts with the line. Missing `Due:`, `Assignee:`, `Project:`,
+`Priority:`, `Deliverable`, `Acceptance criteria` or `Tests` print as warnings;
+an old plan still materialises and the gaps show in the hygiene report.
 
 ## Dry-run (default)
 
-Print:
-
-```
-plan-issues — DRY RUN
-  plan:      <path>
-  repo:      <owner/name>
-  milestone: <title>           (will create if missing)
-  branch:    <name or "none">
-
-  Issue 1 — <title>            (<N> body lines)
-  Issue 2 — <title>            (<N> body lines)
-  ...
-
-Re-run with --apply to create.
+```bash
+python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <plan-path>
 ```
 
-Touch nothing — no `gh api` calls.
+Prints the milestone, due date, assignee, Project, parent and sub-issues with
+labels. Calls no `gh`. Show it and stop.
 
 ## --apply
 
-**Use shell `gh` only — never the GitHub MCP connector.** When the
-`plugins."github@openai-curated"` connector is enabled, you will prefer
-`codex_apps/github.create_issue` over shell `gh issue create`. That tool is
-gated by per-tool `approval_mode`, which headless `codex exec` cannot
-satisfy — the call comes back as *"user cancelled MCP tool call"* and the
-issue is silently NOT created. Shell `gh issue create` and `gh api ...
-/milestones -X POST` have no such gate. Same rule for milestone creation,
-issue body edits, and any other write operation in this skill.
+**Use shell `gh` only, never the GitHub MCP connector.** The
+`codex_apps/github.*` tools are gated by per-tool `approval_mode`, which
+headless `codex exec` cannot satisfy: the call comes back as "user cancelled
+MCP tool call" and nothing is created. `materialize.py` shells `gh`; run it
+rather than re-creating its steps with connector tools.
 
-1. `gh auth status --hostname github.com` — abort if not authenticated.
-2. Look up the milestone by title via `gh api repos/<owner>/<repo>/milestones?state=open --jq '.[] | select(.title == "<title>") | .number'`. If empty, `gh api -X POST repos/<owner>/<repo>/milestones -f title="<title>"`. Print whether created or re-used.
-3. For each issue block, in order:
-   ```
-   gh issue create --repo <owner>/<repo> --milestone "<title>" \
-     --title "<title>" --body "<body + plan-reference footer>"
-   ```
-   Footer to append to the body:
-   ```markdown
-
-   ---
-
-   **Plan reference**: `<plan-path>` — Issue <N> in milestone `<title>`.
-   ```
-4. Idempotency: before creating, `gh issue list --repo <owner>/<repo>
-   --milestone "<title>" --state open --json title,number,url` and skip any
-   issue whose title exactly matches one already open. Print
-   `skipped: #<n> <title> (already exists)`.
-5. Optional branch: if `--branch <name>` given, `git rev-parse --verify <name>
-   || git switch -c <name>`. Do not push.
-
-## Print summary
-
+```bash
+gh auth status --hostname github.com
+python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <plan-path> --apply
 ```
-plan-issues — APPLIED
-  milestone:  #<n> <title>
-  issues:     #<a>, #<b>, #<c>, ...
-  branch:     <name or "none">
-  next:       /next-issue
+
+Each object is matched before it is created: labels case-insensitively, the
+milestone by title, the parent by its marker, sub-issues by exact title in the
+milestone, links and Project items by presence, the Project by title. A
+re-run creates nothing and every output line reads `found`. A closed milestone
+aborts the run. The script ends with the
+`<toolkit>/skills/backlog-review/issue_hygiene.py` report for the
+milestone (`0 violations` on a complete plan). Then print the repo's backlog
+report, report-only:
+
+```bash
+python3 <toolkit>/skills/backlog-review/backlog_review.py report --repo <owner/name>
 ```
+
+## Output
 
 Write a new transition file at
 `.workspace/transitions/$(date +%Y-%m-%d)/$(date +%H%M%S).md`, creating the date
-directory first:
-
-```bash
-mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
-```
+directory first (`mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"`):
 
 ```markdown
 ## HH:MM - plan-issues materialized
 - repo: <owner>/<repo>
-- milestone: <title> (#<n>)
-- issues: #<a>, #<b>, ...
+- milestone: <title> (#<n>), due <date>
+- parent: #<p>; sub-issues: #<a>, #<b>, ...
+- project: <title> or none
+- hygiene: <k> violations
 - branch: <name or none>
 ```
 
+Tell the user the hygiene result and that `/next-issue` is next.
+
 ## Failure modes
 
-Fail loud. Print what was expected vs. what was found; never silently invent
-content.
+Fail loud. A `gh` error stops the run and names the call; re-running picks up
+where it stopped. Never invent content.

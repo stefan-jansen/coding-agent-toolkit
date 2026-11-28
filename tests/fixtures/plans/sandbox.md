@@ -1,0 +1,44 @@
+# Plan: sandbox probe for plan-issues
+
+Materialises two issues in the sandbox repo, so the integration test can count
+what plan-issues creates on a first and a second run.
+
+Due: 2027-03-31
+Assignee: stefan-jansen
+Project: Workflow sandbox
+
+### Milestone: `sandbox - plan-issues probe`
+
+**Issue 1 - Probe issue one**
+
+Priority: p1
+
+### Deliverable
+
+`probe-one.txt` in the repo root.
+
+### Acceptance criteria
+
+- `probe-one.txt` exists.
+
+### Tests
+
+`test -f probe-one.txt` fails while the file is missing.
+
+**Issue 2 - Probe issue two**
+
+Gated on issue 1.
+
+Priority: p2
+
+### Deliverable
+
+`probe-two.txt` in the repo root.
+
+### Acceptance criteria
+
+- `probe-two.txt` exists.
+
+### Tests
+
+`test -f probe-two.txt` fails while the file is missing.

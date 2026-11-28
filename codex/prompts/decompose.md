@@ -27,15 +27,31 @@ If no spec path was given, take the most recently modified work unit under
 
 ## <optional free-form sections: context, findings, architecture, verification>
 
+Due: <YYYY-MM-DD>
+Assignee: <GitHub login>
+Project: <GitHub Project title>
+
 ### Milestone: `<version> - <title>`
 
 **Issue 1 - <issue title>**
 
-<body: files touched, the change, how it is verified, what "done" means>
+Priority: p1
+
+### Deliverable
+
+<files touched and the change>
+
+### Acceptance criteria
+
+<what "done" means, each item checkable>
+
+### Tests
+
+<the tests, the command that runs them, and the defect each one catches>
 
 **Issue 2 - <issue title>**
 
-<body>
+<same shape>
 ```
 
 - Exactly one `### Milestone:` line, title in backticks.
@@ -43,6 +59,16 @@ If no spec path was given, take the most recently modified work unit under
 - An issue's body runs to the next `**Issue N`, the next `## ` heading, or EOF.
   Every issue needs a body, and no `## ` section may sit between two issues.
 - Free-form sections go before the milestone heading or after all the issues.
+
+Issue contract (`/plan-issues` turns these into GitHub fields):
+
+- `Due:`, `Assignee:` and `Project:` each on a line of their own before the
+  milestone heading. `Due` is the milestone's due date; `Assignee` is the human
+  accountable for every issue, not the agent session; `Project` names the one
+  GitHub Project per client or product.
+- Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
+  belongs in this milestone, p2 can slip) and three `###` sections:
+  `Deliverable`, `Acceptance criteria` and `Tests`.
 
 ## Content rules
 
@@ -55,10 +81,11 @@ If no spec path was given, take the most recently modified work unit under
 ## Before you finish
 
 ```bash
-python3 <toolkit>/skills/decompose/check_plan.py <work-unit>/plan.md
+python3 "<toolkit>/skills/decompose/check_plan.py" --strict <work-unit>/plan.md
 ```
 
-It exits non-zero and names the offending line. Do not hand off a plan that
+It exits non-zero and names the offending line, and with `--strict` each
+missing issue-contract field. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the plan path, milestone title, issue count, and that the check passed.

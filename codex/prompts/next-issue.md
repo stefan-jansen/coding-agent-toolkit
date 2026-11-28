@@ -1,7 +1,7 @@
 # /next-issue (Codex prompt)
 
 Install to `~/.codex/prompts/next-issue.md` so it's invocable as `/next-issue`
-in Codex. This is the Codex binding of the NEXT-ISSUE step — same
+in Codex. This is the Codex binding of the NEXT-ISSUE step - same
 contract as the Claude `next-issue` skill
 (`skills/next-issue/SKILL.md`).
 
@@ -15,13 +15,13 @@ and push. Host-neutral: same contract on Claude and Codex.
 
 Parse from the user's invocation (any order):
 
-- `--repo <owner/name>` — defaults to current repo from
+- `--repo <owner/name>` - defaults to current repo from
   `gh repo view --json nameWithOwner --jq .nameWithOwner`.
-- `--milestone <title>` — defaults to the most recently active open milestone.
-- `--issue <N>` — defaults to the lowest-numbered open issue in the milestone.
-- `--branch <name>` — defaults to reusing the milestone's existing PR branch,
+- `--milestone <title>` - defaults to the most recently active open milestone.
+- `--issue <N>` - defaults to the lowest-numbered open issue in the milestone.
+- `--branch <name>` - defaults to reusing the milestone's existing PR branch,
   else `feat/<milestone-slug>` from the default branch.
-- `--dry-run` — print what would happen; touch nothing.
+- `--dry-run` - print what would happen; touch nothing.
 
 **Act by default** (no `--apply` flag). `--dry-run` is the preview.
 
@@ -42,7 +42,8 @@ gh issue list --repo <owner>/<repo> --milestone "<title>" --state open \
   --json number,title,body --jq 'sort_by(.number)'
 ```
 
-Issues stay open until the milestone PR merges, so skip any candidate already
+Skip the parent issue (body contains `<!-- plan-issues:parent -->`); it closes
+with the PR. Issues stay open until the milestone PR merges, so skip any candidate already
 committed on the milestone branch (resolved below):
 `git log --format=%B "<default>..<branch>" | grep -qE '^Closes #<N>\.?$'`.
 If all are shipped, point at `/ship`.
@@ -71,7 +72,7 @@ Never commit to default branch.
 
 ## Implement
 
-You ARE the implementation. Read the issue body — files, tests, acceptance.
+You ARE the implementation. Read the issue body - files, tests, acceptance.
 Read any `plan.md` / `spec.md` referenced via the body's "Plan reference"
 footer. Then write the code.
 
@@ -82,7 +83,7 @@ half-applied. Prefer a validation pre-pass before any state mutation.
 ## Test
 
 Run the project's test runner (`uv run pytest -q`, `npm test`, etc.). Full
-suite green before commit. If anything is red, fix or abort — never commit
+suite green before commit. If anything is red, fix or abort - never commit
 red.
 
 ## Commit (one per issue)
@@ -97,13 +98,13 @@ Closes #<N>.
 
 `<type>` follows conventional commits. **Important caveat**: `Closes #N` only
 fires at PR merge to the default branch. On a feature branch the issue stays
-open. Do NOT `gh issue close` manually — the closing trace happens at merge.
+open. Do NOT `gh issue close` manually - the closing trace happens at merge.
 
 ## Push + PR
 
 **Use shell `git` and `gh` only.** Do NOT call `codex_apps` / GitHub
 connector tools (`github_create_blob`, `github_create_pull_request`,
-`github_create_commit`, etc.) — they are gated by per-tool
+`github_create_commit`, etc.) - they are gated by per-tool
 `approval_mode` and cannot be used in headless / non-interactive runs.
 Connector preference is a documented Codex behaviour that the
 orchestration prompt must explicitly suppress.
@@ -113,9 +114,38 @@ git push -u "$GH_REMOTE" <branch>   # first push
 git push                            # subsequent
 ```
 
-If no PR yet, open a draft PR with body listing all milestone issues as a
-checkbox list and tick the just-implemented one. If PR exists, edit its body
-to tick the box for this issue.
+If no PR yet, open a draft PR (`gh pr create --draft --title "<milestone title>"
+--milestone "<milestone title>" --body "$BODY"`) with this body. If a PR exists,
+tick this issue's box and add its entries to the three evidence sections.
+`/ship` refuses to merge without them (`skills/ship/check_pr.py`).
+
+```markdown
+Milestone: `<title>`
+
+- [<x or space>] #<n1> <issue 1 title>
+- [<x or space>] #<n2> <issue 2 title>
+
+Closes #<parent>
+
+Each box is ticked when its commit lands on this branch; the `Closes #N`
+footers fire when this PR merges to <default branch>.
+
+## Reuse
+
+<what was searched (paths, packages), what was reused, and why anything new duplicates nothing>
+
+## Performance
+
+<input size and measured runtime for code over data; otherwise "not data-bound">
+
+## Tests
+
+<for each test: the defect it catches, and the run in which it failed on that defect>
+```
+
+`#<parent>` is the milestone's parent issue (`<!-- plan-issues:parent -->`); it
+has no commit of its own, so this line is its closing reference. Drop it when
+there is no parent. List only sub-issues in the checklist.
 
 To update the body, use the REST API:
 
@@ -131,7 +161,7 @@ REST PATCH form bypasses GraphQL and works on every repo.
 ## Dry-run
 
 ```
-next-issue — DRY RUN
+next-issue - DRY RUN
   repo:        <owner>/<repo>
   milestone:   <title>           (<k> open issues)
   picking:     #<N> <title>

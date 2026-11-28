@@ -1,0 +1,502 @@
+{
+ "now": "2026-11-28T22:19:59Z",
+ "seeds": {
+  "complete": {
+   "title": "Add retry to the webhook sender 3237bb",
+   "class": "complete",
+   "number": 258
+  },
+  "missing": {
+   "title": "Rename the config loader 3237bb",
+   "class": "missing-fields",
+   "number": 259
+  },
+  "stale": {
+   "title": "Document the release checklist 3237bb",
+   "class": "stale",
+   "number": 260
+  },
+  "original": {
+   "title": "Export quarterly revenue report to CSV 3237bb",
+   "class": "complete",
+   "number": 261
+  },
+  "duplicate": {
+   "title": "Export quarterly revenue summary to CSV 3237bb",
+   "class": "likely-duplicate",
+   "number": 262
+  },
+  "bot-touched": {
+   "title": "Audit the dependency licences 3237bb",
+   "class": "complete",
+   "number": 263
+  },
+  "label-touched": {
+   "title": "Profile the nightly import 3237bb",
+   "class": "complete",
+   "number": 264
+  }
+ },
+ "past_milestone": "backlog 3237bb past",
+ "pages": [
+  {
+   "after": null,
+   "data": {
+    "repository": {
+     "issues": {
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMjoxOTozNlrPAAAAAY2r7ZE="
+      },
+      "nodes": [
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavjAA",
+        "number": 258,
+        "title": "Add retry to the webhook sender 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/258",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:19Z",
+        "createdAt": "2026-11-28T22:19:19Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:19Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:19Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:21Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavklw",
+        "number": 259,
+        "title": "Rename the config loader 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/259",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:21Z",
+        "createdAt": "2026-11-28T22:19:21Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": []
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:21Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavmGQ",
+        "number": 260,
+        "title": "Document the release checklist 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/260",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:24Z",
+        "createdAt": "2026-11-28T22:19:23Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 82,
+         "title": "backlog 3237bb past",
+         "dueOn": "2025-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:25Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavoGw",
+        "number": 261,
+        "title": "Export quarterly revenue report to CSV 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/261",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:28Z",
+        "createdAt": "2026-11-28T22:19:27Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:27Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:27Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:29Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavqDA",
+        "number": 262,
+        "title": "Export quarterly revenue summary to CSV 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/262",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:30Z",
+        "createdAt": "2026-11-28T22:19:30Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:30Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:30Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:32Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavr9w",
+        "number": 263,
+        "title": "Audit the dependency licences 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/263",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:56Z",
+        "createdAt": "2026-11-28T22:19:33Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:33Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:33Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:35Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "IssueComment",
+           "createdAt": "2026-11-28T22:19:56Z",
+           "author": {
+            "__typename": "Bot",
+            "login": "github-actions"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABjavtkQ",
+        "number": 264,
+        "title": "Profile the nightly import 3237bb",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/264",
+        "state": "OPEN",
+        "updatedAt": "2026-11-28T22:19:46Z",
+        "createdAt": "2026-11-28T22:19:36Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 81,
+         "title": "backlog 3237bb current",
+         "dueOn": "2027-06-30T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-11-28T22:19:36Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-11-28T22:19:36Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-11-28T22:19:46Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

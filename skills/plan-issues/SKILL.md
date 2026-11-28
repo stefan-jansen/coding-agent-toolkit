@@ -1,18 +1,26 @@
 ---
 name: plan-issues
-description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone and one issue per plan entry. Dry-run unless --apply.'
+description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone with its due date, a parent issue, one sub-issue per plan entry with assignee and priority, and the Project items. Dry-run unless --apply.'
 user-invocable: true
 ---
 
-# plan-issues — project the plan onto GitHub
+# plan-issues - project the plan onto GitHub
 
-You are running the **PLAN-ISSUES** step of the workflow. Your job is to
-turn the durable `plan.md` (produced by the headless `decompose` step) into a GitHub
-**milestone + one issue per planned issue**, so that subsequent `/next-issue` work
-units can be traced 1:1 to a closed issue.
+You are running the **PLAN-ISSUES** step of the workflow. Your job is to turn
+the durable `plan.md` (produced by the headless `decompose` step) into the issue
+contract on GitHub, so that each later `/next-issue` run traces 1:1 to a closed
+issue:
 
-This step is **host-neutral**: same contract on Claude and Codex. The verb is
-`gh`. The agent (you) parses the markdown and shells `gh`.
+- a **milestone** with the plan's due date;
+- one **parent issue** holding the spec's objective and a link to the spec;
+- one **sub-issue** per planned issue, with the plan's assignee, its
+  `priority:` label and the `<!-- plan-issues -->` marker, linked under the
+  parent through the sub-issues API;
+- every issue on the plan's **GitHub Project**, with Status and Target date set.
+
+This step is **host-neutral**: same contract on Claude and Codex. The work is
+done by `materialize.py` beside this file (stdlib plus `gh`); you run it and
+report.
 
 ## Arguments
 
@@ -20,11 +28,12 @@ Parse these from the user's invocation (any order):
 
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
-| `--repo <owner/name>` | yes | — | Target GitHub repo |
+| `--repo <owner/name>` | yes | - | Target GitHub repo |
 | `--plan <path>` | no | active work unit's `plan.md` | Plan file to parse |
+| `--spec <path>` | no | `spec.md` beside the plan | Source of the parent issue's objective |
 | `--milestone <title>` | no | the milestone heading in `plan.md` | Override the milestone title |
 | `--apply` | no | false (dry-run) | Actually create. Without it, only print what would happen |
-| `--branch <name>` | no | none | If set, ensure the branch exists locally before opening issues (so `gh issue develop` is wired). Optional. |
+| `--branch <name>` | no | none | If set, ensure the branch exists locally. Optional. |
 
 If `--plan` is omitted, locate the active work unit:
 1. Look at the user's current working directory and walk up to a `.workspace/work/` dir.
@@ -33,186 +42,128 @@ If `--plan` is omitted, locate the active work unit:
 
 If `--repo` is omitted, **stop and ask**. Never guess the repo.
 
-## What "Issue N" looks like in plan.md
+## What the plan looks like
 
-The `decompose` step produces this shape, and validates it with
-`../decompose/check_plan.py` before handing off:
+The `decompose` step produces this shape and validates it with
+`../decompose/check_plan.py --strict`:
 
 ```
+Due: 2026-12-15
+Assignee: <login>
+Project: <GitHub Project title>
+
 ### Milestone: `<version> - <title>`
 
 **Issue 1 - <issue title>**
 
-<one or more paragraphs of body: files, tests, acceptance>
+Priority: p1
+
+### Deliverable
+### Acceptance criteria
+### Tests
 
 **Issue 2 - <issue title>**
-
-<body>
+...
 ```
 
-Run the same check before parsing, so a malformed plan fails here with a line
-number rather than halfway through creating issues. The script lives in the
-`decompose` skill, a sibling of this skill's directory:
+Parsing rules (shared with `check_plan.py`, which `materialize.py` imports):
+
+- The **milestone** is the `### Milestone: \`X - Y\`` line; the backticked string is its title.
+- `Due:`, `Assignee:` and `Project:` are whole lines before the milestone heading.
+- An **issue heading** matches `^\*\*Issue\s+(\d+)\s+(?:-|--|—)\s+(.+?)\*\*\s*$`.
+- An issue's **body** runs to the next issue heading, the next `## ` heading, or EOF.
+- `Priority: p0|p1|p2` is a whole line in the body.
+
+A plan written before the issue contract lacks these fields. It still
+materialises: the missing fields print as warnings and show up in the hygiene
+report at the end, and the run does not stop.
+
+Before anything else, run the shape check and the verification checks, and
+abort on any failure: an issue body is created only from a plan whose every
+premise is answered, every claim says how it could be false, and every item is
+closed by exactly one issue. The bodies carry `### Premises`, `### Claims`,
+`Closes:` and `Advances:` verbatim.
 
 ```bash
 python3 "<skill-dir>/../decompose/check_plan.py" <plan-path>
-```
-
-Then run the premise, claim and closure checks, and abort on any failure: an
-issue body is created only from a plan whose every premise is answered, every
-claim says how it could be false, and every item is closed by exactly one issue.
-The bodies carry the `### Premises`, `### Claims`, `Closes:` and `Advances:`
-lines verbatim, so each issue states what it completes.
-
-```bash
 verification premises check <plan-path> && verification claims list <plan-path> \
   && verification closure check <plan-path>
 ```
 
-Parsing rules:
-
-- The **milestone** is the first `### Milestone: \`X - Y\`` line. The full
-  backticked string (`X - Y`) is the milestone title.
-- An **issue heading** matches `^\*\*Issue\s+(\d+)\s+(?:-|--|—)\s+(.+?)\*\*\s*$`:
-  capture the number and the title. A plain dash is the convention; `--` and an
-  em dash also parse.
-- An issue's **body** is every line after its heading up to (but not
-  including) the next `**Issue N —`, the next top-level heading `## `, or EOF.
-  Trim leading/trailing blank lines.
-
-If `plan.md` does not match this shape, **abort and tell the user** which line
-failed and what was expected. Do not invent issues.
-
 ## Dry-run (default)
 
-Print a structured preview, then stop. Format:
-
-```
-plan-issues — DRY RUN
-  plan:      <path>
-  repo:      <owner/name>
-  milestone: <title>           (will create if missing)
-  branch:    <name or "none">
-
-  Issue 1 — <title>            (<N> lines of body)
-  Issue 2 — <title>            (<N> lines of body)
-  ...
-
-Re-run with --apply to create.
+```bash
+python3 "<skill-dir>/materialize.py" --repo <owner/name> --plan <plan-path>
 ```
 
-Do NOT touch GitHub on a dry-run. Not even `gh api`. Pure local parsing.
+It prints the milestone and due date, assignee, Project, the parent and each
+sub-issue with its label and body length, plus one warning per missing contract
+field. It does not call `gh`. Show the output and stop.
 
 ## --apply
 
-In order, with no interactive prompts:
-
-### 1. Verify gh auth
-
 ```bash
 gh auth status --hostname github.com >/dev/null 2>&1 \
-  || { echo "gh not authenticated for github.com — run \`gh auth login\` first" >&2; exit 1; }
+  || { echo "gh not authenticated for github.com - run \`gh auth login\` first" >&2; exit 1; }
+python3 "<skill-dir>/materialize.py" --repo <owner/name> --plan <plan-path> --apply
 ```
 
-### 2. Create or look up the milestone
+In order, each step matching existing objects before creating anything:
+
+1. `priority:p0`-`p2` labels, matched case-insensitively, created if absent.
+2. The milestone, matched by title, created with the due date; an existing one
+   without a due date gets it, one with a different date is left alone and named.
+3. The parent issue, matched by its `<!-- plan-issues:parent -->` marker in the
+   milestone. It gets the plan's assignee, the most urgent priority of its
+   sub-issues, the milestone and an `Acceptance criteria` section.
+4. One sub-issue per plan issue, matched by exact title in the milestone (open
+   or closed), with a **Plan reference** footer naming the plan and its issue number.
+5. Each sub-issue linked under the parent, unless already linked.
+6. The Project, matched by title among the repo owner's Projects, created and
+   linked to the repo if absent, with a `Target date` field; each issue added
+   as an item unless present, with Target date = the due date and Status = Todo.
+
+A plan without a `Project:` line skips step 6 and says so. The script ends with
+the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
+the new shape it reads `0 violations`. Show it, then the backlog-review report
+for the whole repo, report-only:
 
 ```bash
-# look up by title (gh has no direct subcommand; use the API)
-milestone_number=$(gh api "repos/<owner>/<repo>/milestones?state=open" \
-  --jq ".[] | select(.title == \"<title>\") | .number")
-
-if [ -z "$milestone_number" ]; then
-  milestone_number=$(gh api -X POST "repos/<owner>/<repo>/milestones" \
-    -f title="<title>" \
-    --jq .number)
-  echo "created milestone #$milestone_number: <title>"
-else
-  echo "found existing milestone #$milestone_number: <title>"
-fi
+python3 "<skill-dir>/../backlog-review/backlog_review.py" report --repo <owner/name>
 ```
 
-Substitute `<owner>`, `<repo>`, `<title>` from the parsed args.
+**Codex hosts: use shell `gh` only, never the GitHub MCP connector.** When the
+`plugins."github@openai-curated"` connector is enabled, Codex prefers
+`codex_apps/github.create_issue` over shell `gh`. That tool is gated by
+per-tool `approval_mode`, which headless `codex exec` cannot satisfy: the call
+comes back as *"user cancelled MCP tool call"* and nothing is created.
+`materialize.py` shells `gh`, so run it rather than re-implementing its steps
+with connector tools.
 
-### 3. Create one issue per parsed block, in order
-
-For each `Issue N — <title>` with its body:
-
-```bash
-issue_url=$(gh issue create \
-  --repo <owner>/<repo> \
-  --milestone <title> \
-  --title "<title>" \
-  --body "<body>")
-echo "created: $issue_url"
-```
-
-Use `gh issue create --milestone <title>` (gh accepts the title; the API call
-above only existed to create the milestone if missing).
-
-**Codex hosts: use shell `gh` only, never the GitHub MCP connector.** When
-the `plugins."github@openai-curated"` connector is enabled, Codex prefers
-`codex_apps/github.create_issue` over shell `gh issue create`. The connector
-tool is gated by per-tool `approval_mode` (`auto|prompt|approve`), which
-headless `codex exec` cannot satisfy — the call comes back as
-*"user cancelled MCP tool call"* and the issue is silently NOT created.
-Shell `gh issue create` has no such gate. Same applies to milestone
-creation (`gh api ... /milestones -X POST` rather than any connector tool).
-Surfaced in a 2026-06-20 trial run; `/next-issue` has the same constraint.
-
-The body must include a "**Plan reference**" footer pointing at the source plan
-so the connection is traceable:
-
-```markdown
-<body>
-
----
-
-**Plan reference**: `<plan-path>` — Issue <N> in milestone `<title>`.
-```
-
-### 4. (Optional) branch wiring
+### Optional branch wiring
 
 If `--branch <name>` was given:
 
 ```bash
-git rev-parse --verify "<name>" >/dev/null 2>&1 \
-  || git switch -c "<name>" >/dev/null
+git rev-parse --verify "<name>" >/dev/null 2>&1 || git switch -c "<name>" >/dev/null
 ```
 
-Do NOT push the branch — that's `/next-issue`'s job, not this step's.
-
-### 5. Print summary
-
-```
-plan-issues — APPLIED
-  milestone:  #<n> <title>
-  issues:     #<a>, #<b>, #<c>, ...
-  branch:     <name or "none">
-  next:       /next-issue  (pick the first open issue and start)
-```
+Do NOT push the branch; that is `/next-issue`'s job.
 
 ## Idempotency
 
-Re-running `--apply` on the same plan against the same repo should:
+Re-running `--apply` on the same plan and repo creates no issue, sub-issue link,
+label, Project or Project item; every line of its output reads `found`. That
+makes it safe to re-run after a partial failure: a `gh` error stops the run,
+names the failing call, and the next run picks up where it stopped.
 
-- Re-use the existing milestone (matched by title).
-- **Detect already-created issues** by matching the parsed `<title>` against
-  open issues in the milestone via:
-  ```bash
-  gh issue list --repo <owner>/<repo> --milestone "<title>" --state open --json title,number,url
-  ```
-  Skip any whose title exactly matches one already open and print
-  `skipped: #<n> <title> (already exists)`.
+## Failure modes - fail loud
 
-This makes it safe to re-run after a partial failure mid-flight.
-
-## Failure modes — fail loud
-
-- `plan.md` not found → print the search path, ask the user to pass `--plan`.
-- Milestone heading missing → quote the first 5 lines of `plan.md`, abort.
-- No `**Issue N —`` headings found → list what `**` lines DID match, abort.
-- `gh` returns non-zero on issue create → abort the loop, report which issue
-  number failed and why. Re-run picks up where it stopped (idempotency).
+- `plan.md` not found: print the search path, ask the user to pass `--plan`.
+- `check_plan.py` shape failure: `materialize.py` refuses and names the line.
+- The milestone exists and is closed: abort; reopening or renaming is the user's call.
+- A sub-issue already has a different parent: the link call fails; report it.
+- Any other `gh` error: the run stops and prints it. Re-run after fixing.
 
 ## Output to the user
 
@@ -228,12 +179,14 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 ```markdown
 ## HH:MM - plan-issues materialized
 - repo: <owner>/<repo>
-- milestone: <title> (#<n>)
-- issues: #<a>, #<b>, ...
+- milestone: <title> (#<n>), due <date>
+- parent: #<p>; sub-issues: #<a>, #<b>, ...
+- project: <title> or none
+- hygiene: <k> violations
 - branch: <name or none>
 ```
 
-Then tell the user: issues are open, milestone is wired, `/next-issue` is the next
-verb. If frictions surfaced (parse ambiguity, naming clash, anything
-hand-massaged), list them as candidate issues for the toolkit at
-https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+Then tell the user: issues are open, the milestone and Project are wired, the
+hygiene result, and that `/next-issue` is the next verb. If frictions surfaced
+(parse ambiguity, naming clash, anything hand-massaged), list them as candidate
+issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.

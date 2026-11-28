@@ -3,9 +3,9 @@
 # coding-agent-toolkit installer (run once per machine)
 #
 # Registers the coding-agent-plugins marketplace and enables the core plugins at
-# USER level (~/.claude/settings.json). After this, the workflow (/align, /plan,
-# /plan-issues, /next-issue, /ship, /handoff, /continue) and project bootstrap
-# (/setup) are available in EVERY project — including brand-new empty folders,
+# USER level (~/.claude/settings.json). After this, the workflow (/align, /decompose,
+# /plan-issues, /next-issue, /ship, /backlog-review, /handoff, /continue) and project bootstrap
+# (/setup) are available in EVERY project - including brand-new empty folders,
 # with no per-project setup. That is what dissolves the chicken-and-egg: the
 # commands come from your user config, so a fresh folder already has them.
 #
@@ -96,10 +96,11 @@ fi
 
 # --- 4. verify + next steps --------------------------------------------------
 echo
-ok "System is set up. In any project — new or existing — you now have:"
+ok "System is set up. In any project - new or existing - you now have:"
 echo "    /setup      bootstrap this folder (.workspace/ + AGENTS.md), interview-driven"
 echo "    /align      pin down what 'done' means for a piece of work"
-echo "    /plan · /plan-issues · /next-issue · /ship    spec → issues → PR"
+echo "    /decompose · /plan-issues · /next-issue · /ship    spec → issues → PR"
+echo "    /backlog-review    classify open issues; apply only approved closures"
 echo "    /handoff · /continue    carry context across sessions and hosts"
 echo
 echo "  Next: cd into a project and run /setup (or /setup:user once for global agent instructions)."

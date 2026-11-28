@@ -1,11 +1,11 @@
 # coding-agent-toolkit
 
-Take a piece of work from rough idea to merged PR — with the same
+Take a piece of work from rough idea to merged PR - with the same
 workflow on Claude Code and OpenAI Codex, and durable state on disk so
 either agent picks up where the other left off.
 
-`coding-agent-toolkit` is seven workflow steps — invoked as slash
-commands in Claude Code or prompts in Codex — that handle the structure
+`coding-agent-toolkit` is eight workflow steps - invoked as slash
+commands in Claude Code or prompts in Codex - that handle the structure
 *around* building the thing: pinning down what "done" means, breaking it
 into chunks, projecting the plan onto GitHub for review and version
 control, and carrying context across sessions and hosts. The agent does
@@ -14,8 +14,8 @@ the work; the toolkit keeps the state.
 ## What you get
 
 - **A spec-first workflow, projected onto GitHub.**
-  `align → plan → plan-issues → next-issue → ship` turns a rough request
-  into a milestone, issues, branches, and merged PRs — a trail humans can
+  `align → decompose → plan-issues → next-issue → ship` turns a rough request
+  into a milestone, issues, branches, and merged PRs - a trail humans can
   review, not an opaque agent transcript.
 - **The same workflow on Claude Code and OpenAI Codex.** Every step ships
   as both a Claude skill and a Codex prompt; shared state under
@@ -23,7 +23,7 @@ the work; the toolkit keeps the state.
   mid-feature without re-explaining.
 - **Session continuity that doesn't go stale.** `handoff` writes a
   snapshot of read-only checks with expected values; `continue` replays
-  it and flags what changed — so work survives context limits, restarts,
+  it and flags what changed - so work survives context limits, restarts,
   `/clear`, and day boundaries.
 - **Not just code.** The same chain drives a research report, a course
   module, or a long-form post. `Closes #N` closes an issue about a
@@ -32,41 +32,60 @@ the work; the toolkit keeps the state.
   [roborev](https://github.com/kenn-io/roborev), open reviews on the
   current branch show up when a session starts.
 
-## The seven steps
+## The eight steps
 
 ```
-align ──▶ plan ──▶ plan-issues ──▶ next-issue ──▶ ship
-spec.md   plan.md   milestone       branch, impl,   squash-merge,
-                    + issues        tests, PR       close milestone
+align ──▶ decompose ──▶ plan-issues ──▶ next-issue ──▶ ship
+spec.md   plan.md       milestone,      branch, impl,   gate, squash-merge,
+                        parent, sub-    tests, PR with  close milestone,
+                        issues, Project evidence        backlog report
 
-handoff / continue — at any session, host, or day boundary
+backlog-review - on request, and report-only at plan-issues and ship
+handoff / continue - at any session, host, or day boundary
 ```
 
 | Step | Does |
 |---|---|
-| `align` | Surveys the codebase / prior work read-only, then interrogates you into `spec.md` — a verifiable end-state aligned to both your intent and what already exists. Seed it from a brief and it asks only what the brief left open. |
-| `plan` | Breaks the spec into issue-sized chunks with dependencies (`plan.md`), using the host's native plan mode. |
-| `plan-issues` | Creates a GitHub milestone and one issue per chunk. Dry-run by default; `--apply` to write. |
-| `next-issue` | Takes the lowest-numbered open issue in the active milestone → branch, implementation, tests, PR. |
-| `ship` | Squash-merges the PR and closes the milestone, after verifying every issue has a closing-footer commit. |
+| `align` | Surveys the codebase / prior work read-only, then interrogates you into `spec.md` - a verifiable end-state aligned to both your intent and what already exists. Seed it from a brief and it asks only what the brief left open. |
+| `decompose` | Breaks the spec into issue-sized chunks (`plan.md`) carrying the issue contract below; `check_plan.py --strict` validates it. Named `decompose` because `/plan` is Claude Code's built-in plan mode. |
+| `plan-issues` | Creates the milestone with its due date, a parent issue, one sub-issue per chunk with assignee and priority, and the GitHub Project items. Dry-run by default; `--apply` to write; a re-run creates nothing. |
+| `next-issue` | Takes the lowest-numbered open sub-issue in the active milestone → branch, implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
+| `ship` | Refuses a PR missing those sections or leaving a milestone issue unreferenced; otherwise squash-merges, closes the milestone, and prints the hygiene and backlog reports. |
+| `backlog-review` | Puts every open issue of a repo or Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, and applies only the closures you approve. |
 | `handoff` | Writes a transition file: prose summary plus a bash snapshot of read-only checks with inline `# expect:` values. |
 | `continue` | Replays a transition's snapshot, flags any drift, and surfaces next steps and open code reviews. Never auto-executes. |
 | `delegate` | Coordinate your other Claude Code sessions over `ListAgents` / `SendMessage`: discover peers, address the right one, send an actionable message, monitor the reply. Claude-only (Codex has no cross-session messaging), so it ships no `codex/prompts/` mirror. |
 
 `Closes #N` in PR bodies is the bubble-up signal: a merged PR closes its
-issue, and the last issue closing closes the milestone. GitHub is the
-state machine; the file each step writes on disk is the contract the next
-step (or the next agent) reads instead of re-deriving state.
+issues, including the milestone's parent. GitHub is the state machine; the
+file each step writes on disk is the contract the next step (or the next
+agent) reads instead of re-deriving state.
+
+### The issue contract
+
+Every open issue has an assignee (the accountable person, not the agent), one
+`priority:p0`-`p2` label, a milestone with a due date, a parent issue when
+`plan-issues` created it, and a non-empty `Acceptance criteria` section.
+`skills/backlog-review/issue_hygiene.py --repo <owner/name>` (or
+`--project <owner/number>`) lists each issue that lacks one and exits 1. The
+plan carries these fields (`Due:`, `Assignee:`, `Project:`, and per issue
+`Priority:` with `Deliverable`, `Acceptance criteria` and `Tests` sections), so
+they reach GitHub without hand-editing.
+
+The scripts beside the skills (`check_plan.py`, `materialize.py`,
+`check_pr.py`, `issue_hygiene.py`, `backlog_review.py`) are stdlib Python plus
+the `gh` CLI. Their tests run with `uv run pytest`; `uv run pytest -m github`
+runs the integration tests against a sandbox repo and Project.
 
 ## How this relates to coding-agent-plugins
 
-Two repos, one system — this trips people up, so plainly:
+Two repos, one system - this trips people up, so plainly:
 
-- **coding-agent-toolkit** (this repo) is the **workflow** — the seven steps,
+- **coding-agent-toolkit** (this repo) is the **workflow** - the eight steps,
   their documentation, the canonical Claude skill sources, and the Codex prompt
   mirror. It is host-neutral: the same steps on Claude Code and Codex.
 - **[coding-agent-plugins](https://github.com/stefan-jansen/coding-agent-plugins)**
-  is **how Claude Code installs it** — a plugin marketplace where these steps
+  is **how Claude Code installs it** - a plugin marketplace where these steps
   ship as the `workflow` plugin, alongside optional plugins you'll want
   (`setup` to bootstrap projects, `memory`, `transition`, `roborev`, and more).
 
@@ -86,8 +105,8 @@ cd coding-agent-toolkit && ./install.sh
 `install.sh` finds or clones the plugins marketplace, registers it in your
 **user-level** `~/.claude/settings.json`, and enables the core plugins
 (`setup`, `workflow`, `transition`, `memory`) globally. Because they're enabled
-at user level, the steps are available in **every** project — including a
-brand-new empty folder — with nothing to copy in per project. (It merges
+at user level, the steps are available in **every** project - including a
+brand-new empty folder - with nothing to copy in per project. (It merges
 non-destructively and backs up your settings first; re-run any time. Needs
 `git` and `jq`. If `~/.codex/` exists it also links the Codex prompts.)
 
@@ -95,7 +114,7 @@ non-destructively and backs up your settings first; re-run any time. Needs
 
 ```bash
 /setup      # bootstrap this folder: .workspace/ + AGENTS.md (interview-driven)
-/align      # start a piece of work; then /plan → /plan-issues → /next-issue → /ship
+/align      # start a piece of work; then /decompose → /plan-issues → /next-issue → /ship
 /handoff    # at a session/host/day boundary; resume with /continue
 ```
 
@@ -103,23 +122,23 @@ non-destructively and backs up your settings first; re-run any time. Needs
 into a project's `.claude/skills/`, or enable the `workflow` plugin from the
 marketplace yourself. **Codex:** point your prompts directory at
 `codex/prompts/`. The `SKILL.md` in each `skills/<step>/` directory is that
-step's authoritative documentation — there is no separate runtime to install.
+step's authoritative documentation - there is no separate runtime to install.
 
 ## Cross-agent state
 
 Swapping between Claude Code and Codex works because there is no
-orchestrator — the shared state is the filesystem, and both hosts read it
+orchestrator - the shared state is the filesystem, and both hosts read it
 natively. The next session, whichever host it runs on, picks up by
 reading what the previous one wrote.
 
 | Path | Contents |
 |---|---|
 | `AGENTS.md` | Canonical project instructions, read natively by Codex and by Claude Code. Do not add a `CLAUDE.md`: Claude Code reads `AGENTS.md` only when none exists. |
-| `.workspace/memory/` | Persistent project memory — facts that survive a `/clear`. |
+| `.workspace/memory/` | Persistent project memory - facts that survive a `/clear`. |
 | `.workspace/transitions/` | Session handoffs (`handoff` / `continue`). |
 | `.workspace/work/<unit>/` | Active work units: specs, plans, references, follow-up notes. |
 
-There is deliberately no "execute as the other host" command — wrapping
+There is deliberately no "execute as the other host" command - wrapping
 `claude -p` or `codex exec` in a subprocess just to pass file paths
 through loses context on every call. That was the lesson from the
 [relay experiment](docs/relay-lessons.md) this toolkit replaces.
@@ -129,15 +148,15 @@ through loses context on every call. That was the lesson from the
 A prose handoff goes stale silently: the next session can't tell whether
 what it describes is still true. `handoff` fixes that by pairing the
 prose with a fenced bash block of read-only commands, each carrying an
-inline `# expect: <value>`. The next session — same agent or different,
-same host or different — runs:
+inline `# expect: <value>`. The next session - same agent or different,
+same host or different - runs:
 
 ```
 continue from .workspace/transitions/YYYY-MM-DD/HHMMSS.md
 ```
 
 `continue` executes each command, compares the output to the expected
-value, and flags every divergence. Drift is information, not failure — a
+value, and flags every divergence. Drift is information, not failure - a
 repo one commit ahead is fine; a milestone that has since closed may
 matter. It surfaces suggested next steps but does not act on them.
 
@@ -145,7 +164,7 @@ matter. It surfaces suggested next steps but does not act on them.
 
 If you use [roborev](https://github.com/kenn-io/roborev), `continue` and
 an optional Claude Code `SessionStart` hook surface any open reviews on
-the current branch — silent when roborev isn't installed, when the branch
+the current branch - silent when roborev isn't installed, when the branch
 is clean, or when the daemon doesn't answer within half a second.
 
 Turning it on takes two steps, and the first is enough on its own:
@@ -164,13 +183,17 @@ Turning it on takes two steps, and the first is enough on its own:
 ## Repository layout
 
 ```
-skills/                  Canonical Claude skill source (one dir per step)
-  align/  continue/  handoff/  next-issue/  plan-issues/  ship/
+skills/                  Canonical Claude skill source (one dir per step,
+                         with the step's scripts beside its SKILL.md)
+  align/  backlog-review/  continue/  decompose/  delegate/  handoff/
+  next-issue/  plan-issues/  ship/
 codex/prompts/           Codex prompt mirror (one file per step)
+tests/                   pytest suite for the scripts and the prompt mirror
 docs/
   planmode-probe.md      Empirical findings on host plan-mode behaviour
   api-drift-detection.md A design note on what is deliberately not built yet
   relay-lessons.md       What the predecessor experiment taught
+pyproject.toml           Version (1.8.0) and dev tools: pytest, ruff
 install.sh               One-time system installer (registers the marketplace,
                          enables core plugins at user level)
 AGENTS.md                Canonical project instructions
@@ -185,7 +208,7 @@ LICENSE                  MIT
   survived; the orchestrator-from-outside premise did not.
 - **[claude-code-toolkit](https://github.com/stefan-jansen/claude-code-toolkit)**
   is a broader, Claude-only collection of patterns and plugins, now
-  superseded by this. This toolkit is narrower — seven steps, two hosts,
+  superseded by this. This toolkit is narrower - eight steps, two hosts,
   one job.
 - It is a sibling, not a competitor, to
   [roborev](https://github.com/kenn-io/roborev): roborev reviews code,
@@ -195,10 +218,10 @@ LICENSE                  MIT
 
 Pre-1.0. The step contracts are stable enough to use daily, but their
 shape may still shift in response to friction surfaced in real work.
-Issues and PRs welcome — the [planmode-probe](docs/planmode-probe.md) and
+Issues and PRs welcome - the [planmode-probe](docs/planmode-probe.md) and
 [api-drift-detection](docs/api-drift-detection.md) notes are the best
 starting point for understanding the design choices.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+MIT - see [`LICENSE`](LICENSE).
