@@ -5,7 +5,7 @@
 # Registers the coding-agent-plugins marketplace and enables the core plugins at
 # USER level (~/.claude/settings.json). After this, the workflow (/align, /decompose,
 # /plan-issues, /next-issue, /ship, /backlog-review, /handoff, /continue) and project bootstrap
-# (/setup) are available in EVERY project — including brand-new empty folders,
+# (/setup) are available in EVERY project - including brand-new empty folders,
 # with no per-project setup. That is what dissolves the chicken-and-egg: the
 # commands come from your user config, so a fresh folder already has them.
 #
@@ -96,7 +96,7 @@ fi
 
 # --- 4. verify + next steps --------------------------------------------------
 echo
-ok "System is set up. In any project — new or existing — you now have:"
+ok "System is set up. In any project - new or existing - you now have:"
 echo "    /setup      bootstrap this folder (.workspace/ + AGENTS.md), interview-driven"
 echo "    /align      pin down what 'done' means for a piece of work"
 echo "    /decompose · /plan-issues · /next-issue · /ship    spec → issues → PR"
