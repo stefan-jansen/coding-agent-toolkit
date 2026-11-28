@@ -1,0 +1,28 @@
+[project]
+name = "coding-agent-toolkit"
+version = "1.8.0"
+description = "Tests for the workflow step scripts; the steps themselves are SKILL.md files"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not github'"
+markers = [
+    "github: integration test that writes to the private sandbox repo stefan-jansen/workflow-sandbox",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# GraphQL text is full of braces; printf-style keeps it readable.
+ignore = ["UP031"]
