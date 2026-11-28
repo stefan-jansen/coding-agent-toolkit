@@ -87,6 +87,27 @@ fragment IssueFields on Issue {
   labels(first: 50) { nodes { name } }
   milestone { number title dueOn state }
   parent { number repository { nameWithOwner } }
+  lastEditedAt editor { __typename login }
+  timelineItems(last: 30) {
+    nodes {
+      __typename
+      ... on IssueComment { createdAt author { __typename login } }
+      ... on LabeledEvent { createdAt actor { __typename login } }
+      ... on UnlabeledEvent { createdAt actor { __typename login } }
+      ... on AssignedEvent { createdAt actor { __typename login } }
+      ... on UnassignedEvent { createdAt actor { __typename login } }
+      ... on MilestonedEvent { createdAt actor { __typename login } }
+      ... on DemilestonedEvent { createdAt actor { __typename login } }
+      ... on RenamedTitleEvent { createdAt actor { __typename login } }
+      ... on ReopenedEvent { createdAt actor { __typename login } }
+      ... on CrossReferencedEvent { createdAt actor { __typename login } }
+      ... on ReferencedEvent { createdAt actor { __typename login } }
+      ... on SubIssueAddedEvent { createdAt actor { __typename login } }
+      ... on SubIssueRemovedEvent { createdAt actor { __typename login } }
+      ... on ParentIssueAddedEvent { createdAt actor { __typename login } }
+      ... on ParentIssueRemovedEvent { createdAt actor { __typename login } }
+    }
+  }
 }
 """
 

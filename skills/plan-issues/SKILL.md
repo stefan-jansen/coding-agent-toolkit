@@ -125,7 +125,12 @@ In order, each step matching existing objects before creating anything:
 
 A plan without a `Project:` line skips step 6 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
-the new shape it reads `0 violations`. Show it.
+the new shape it reads `0 violations`. Show it, then the backlog-review report
+for the whole repo, report-only:
+
+```bash
+python3 "<skill-dir>/../backlog-review/backlog_review.py" report --repo <owner/name>
+```
 
 **Codex hosts: use shell `gh` only, never the GitHub MCP connector.** When the
 `plugins."github@openai-curated"` connector is enabled, Codex prefers

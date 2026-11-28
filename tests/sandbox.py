@@ -174,3 +174,73 @@ def project_items(number: int) -> dict[int, dict]:
                 "status": (it.get("s") or {}).get("name"),
             }
     return out
+
+
+BOT_WORKFLOW = ".github/workflows/bot-comment.yml"
+BOT_WORKFLOW_TEXT = """\
+name: bot-comment
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: issue number to comment on
+        required: true
+permissions:
+  issues: write
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Automated reminder."
+"""
+
+
+def bot_comment(number: int, timeout: float = 300) -> str:
+    """Have github-actions[bot] comment on an issue; return the comment's created_at."""
+    import base64
+    import time
+
+    try:
+        ih.rest(f"repos/{REPO}/contents/{BOT_WORKFLOW}")
+    except ih.GhError:
+        ih.rest(
+            f"repos/{REPO}/contents/{BOT_WORKFLOW}",
+            "PUT",
+            message="test: workflow that comments as a bot",
+            content=base64.b64encode(BOT_WORKFLOW_TEXT.encode()).decode(),
+        )
+    deadline = time.monotonic() + timeout
+    while True:  # a just-added workflow is not dispatchable for a few seconds
+        proc = subprocess.run(
+            [
+                "gh",
+                "api",
+                "-X",
+                "POST",
+                f"repos/{REPO}/actions/workflows/bot-comment.yml/dispatches",
+                "-f",
+                "ref=main",
+                "-f",
+                f"inputs[issue]={number}",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode == 0:
+            break
+        if time.monotonic() > deadline:
+            raise ih.GhError(proc.stderr)
+        time.sleep(5)
+    while time.monotonic() < deadline:
+        bots = [
+            c
+            for c in ih.rest_list(f"repos/{REPO}/issues/{number}/comments")
+            if c["user"]["type"] == "Bot"
+        ]
+        if bots:
+            return bots[-1]["created_at"]
+        time.sleep(5)
+    raise TimeoutError(f"no bot comment on #{number} after {timeout}s")
