@@ -4,7 +4,7 @@ description: 'After `/plan-issues`: "implement the next issue", "pick up the nex
 user-invocable: true
 ---
 
-# next-issue — implement the next open issue in the milestone
+# next-issue - implement the next open issue in the milestone
 
 You are running the **NEXT-ISSUE** step of the workflow. Your job is to
 take ONE open GitHub issue (the next in line for the active milestone) and ship
@@ -27,7 +27,7 @@ Parse these from the user's invocation (any order):
 | `--branch <name>` | no | reuse current branch if it matches the milestone's PR; otherwise `feat/<milestone-slug>` | Feature branch name |
 | `--dry-run` | no | false (act) | Print what would happen, change nothing |
 
-**Default behavior** is to act, not dry-run — implementing code is the point of
+**Default behavior** is to act, not dry-run - implementing code is the point of
 the verb. `--dry-run` is for "show me what's next" without starting work.
 
 Unlike `/plan-issues`, `next-issue` mutates the working tree by design. Use
@@ -48,7 +48,8 @@ If `--milestone` is not given, resolve it like this:
 ## What "next issue" means
 
 Lowest-numbered open issue in the chosen milestone that the milestone branch
-has not already shipped:
+has not already shipped, skipping the parent issue (body contains
+`<!-- plan-issues:parent -->`), which closes with the PR:
 
 ```bash
 gh issue list --repo <owner>/<repo> --milestone "<title>" --state open \
@@ -87,7 +88,7 @@ GH_REMOTE=$(git remote -v | awk -v r="<owner>/<repo>" '$2 ~ ("github\\.com[:/]" 
 The convention is **one PR per milestone**, with one commit per issue.
 So the branch is the same across all `next-issue` runs within a milestone.
 
-1. Look for an existing open PR whose head matches the milestone slug — e.g.
+1. Look for an existing open PR whose head matches the milestone slug - e.g.
    `dogfood/dividend-modeling`. Search:
    `gh pr list --repo <owner>/<repo> --state open --json number,headRefName,milestone --jq '.[] | select(.milestone.title == "<title>")'`
 2. If found and the local branch matches, **stay on it**. If found and the
@@ -105,7 +106,7 @@ feature branch, abort.
 
 ## Implementation contract
 
-You are the agent — the implementation is **what you do, not what the skill
+You are the agent - the implementation is **what you do, not what the skill
 tells you**. The skill's job is to set the boundaries.
 
 1. **Read the issue body** for the contract: files to touch, tests to add,
@@ -117,7 +118,7 @@ tells you**. The skill's job is to set the boundaries.
    (This rule emerged from the 2026-06-15 host-swap probe.)
 3. **Run tests before committing.** Use the project's test runner. If the
    suite has a fast subset, run that during iteration and the full suite
-   once before commit. If anything fails, fix or abort — never commit red.
+   once before commit. If anything fails, fix or abort - never commit red.
 4. **Pass the issue gate before the closing commit.** When the issue's section
    in the plan has a `Closes:` line, the plan uses the verification regime, and
    the items it closes must be covered before the commit that closes the issue.
@@ -176,9 +177,9 @@ Closes #<N>.
 **Important caveat about `Closes #N`**: GitHub only fires keyword closing when
 the commit lands on the **default branch**. On a feature branch with an open
 PR, the issue stays open until the PR merges (then all `Closes #N` footers in
-the squashed/merged commits fire at once). This is the convention —
+the squashed/merged commits fire at once). This is the convention -
 the closing footer is the trace, not the trigger. Do NOT manually close the
-issue with `gh issue close` — that breaks the merge-time trace.
+issue with `gh issue close` - that breaks the merge-time trace.
 
 ## Push + PR
 
@@ -197,22 +198,42 @@ gh pr create --draft \
   --body "<body listing all milestone issues as a checklist>"
 ```
 
-PR body template:
+PR body template. The three evidence sections are what `/ship` checks before it
+merges (`../ship/check_pr.py`); fill them from the work done, and extend them
+on every later run:
 
 ```markdown
 Milestone: `<title>`
 
 - [<x or space>] #<n1> <issue 1 title>
 - [<x or space>] #<n2> <issue 2 title>
-- ...
 
-Each box is ticked when its commit lands on this branch (the `Closes #N`
-footer fires when this PR merges to <default branch>).
+Closes #<parent>
+
+Each box is ticked when its commit lands on this branch; the `Closes #N`
+footers fire when this PR merges to <default branch>.
+
+## Reuse
+
+<what was searched (paths, packages), what was reused, and why anything new duplicates nothing>
+
+## Performance
+
+<input size and measured runtime for code over data; otherwise "not data-bound">
+
+## Tests
+
+<for each test: the defect it catches, and the run in which it failed on that defect>
 ```
 
-If a PR exists, **update its body** to tick the box for the just-implemented
-issue: read the body, replace `- [ ] #<N>` with `- [x] #<N>`, write back via
-the REST API:
+`#<parent>` is the milestone's parent issue, the one whose body carries
+`<!-- plan-issues:parent -->`. It has no commit of its own, so this line is its
+closing reference; drop it when the milestone has no parent. List only the
+sub-issues in the checklist.
+
+If a PR exists, **update its body**: tick the box for the just-implemented
+issue (replace `- [ ] #<N>` with `- [x] #<N>`), add this issue's entries to
+Reuse, Performance and Tests, and write it back via the REST API:
 
 ```bash
 gh api -X PATCH "/repos/<owner>/<repo>/pulls/<num>" -f body="$NEW_BODY"
@@ -229,7 +250,7 @@ works on every repo.
 If `--dry-run` is passed, print this and stop:
 
 ```
-next-issue — DRY RUN
+next-issue - DRY RUN
   repo:        <owner>/<repo>
   milestone:   <title>           (<k> open issues)
   picking:     #<N> <title>
@@ -253,7 +274,7 @@ Do not run tests or touch files in dry-run.
   for the chosen issue and ask whether to skip to the next-next issue or
   amend.
 
-## Failure modes — fail loud
+## Failure modes - fail loud
 
 - `gh` not authenticated → print `gh auth login` hint, abort.
 - No active milestone → suggest `/plan-issues`, abort.
