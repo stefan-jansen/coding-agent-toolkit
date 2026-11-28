@@ -89,6 +89,9 @@ def two_runs():
         }
     finally:
         cleanup(title)
+        # Other suites file issues with `gh issue create --label priority:p2`, which
+        # matches label names case-sensitively.
+        ih.rest(f"repos/{sb.REPO}/labels/Priority:P2", "PATCH", new_name="priority:p2")
 
 
 @pytest.mark.github
