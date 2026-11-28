@@ -124,6 +124,21 @@ def milestone_issues(title: str) -> list[dict]:
     return [issue(i["number"]) for i in ih.milestone_issues(REPO, number)]
 
 
+def issues_mentioning(text: str) -> list[int]:
+    """Open issues whose body names `text`, wherever they sit: an issue left
+    outside its milestone by a failed run still names the milestone in its
+    plan reference. GraphQL, since the REST list lags new issues."""
+    owner, name = REPO.split("/")
+    data = ih.graphql(
+        """query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {
+          issues(states: OPEN, last: 100) { nodes { number body } } } }""",
+        owner=owner,
+        name=name,
+    )
+    nodes = data["repository"]["issues"]["nodes"]
+    return [i["number"] for i in nodes if text in i["body"]]
+
+
 def sub_issue_links(issues: list[dict]) -> int:
     return sum(
         len(ih.rest_list(f"repos/{REPO}/issues/{i['number']}/sub_issues?per_page=100"))

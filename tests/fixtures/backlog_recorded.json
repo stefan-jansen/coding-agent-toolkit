@@ -1,43 +1,43 @@
 {
- "now": "2026-11-28T22:05:37Z",
+ "now": "2026-11-28T22:19:59Z",
  "seeds": {
   "complete": {
-   "title": "Add retry to the webhook sender e21ffb",
+   "title": "Add retry to the webhook sender 3237bb",
    "class": "complete",
-   "number": 226
+   "number": 258
   },
   "missing": {
-   "title": "Rename the config loader e21ffb",
+   "title": "Rename the config loader 3237bb",
    "class": "missing-fields",
-   "number": 227
+   "number": 259
   },
   "stale": {
-   "title": "Document the release checklist e21ffb",
+   "title": "Document the release checklist 3237bb",
    "class": "stale",
-   "number": 228
+   "number": 260
   },
   "original": {
-   "title": "Export quarterly revenue report to CSV e21ffb",
+   "title": "Export quarterly revenue report to CSV 3237bb",
    "class": "complete",
-   "number": 229
+   "number": 261
   },
   "duplicate": {
-   "title": "Export quarterly revenue summary to CSV e21ffb",
+   "title": "Export quarterly revenue summary to CSV 3237bb",
    "class": "likely-duplicate",
-   "number": 230
+   "number": 262
   },
   "bot-touched": {
-   "title": "Audit the dependency licences e21ffb",
+   "title": "Audit the dependency licences 3237bb",
    "class": "complete",
-   "number": 231
+   "number": 263
   },
   "label-touched": {
-   "title": "Profile the nightly import e21ffb",
+   "title": "Profile the nightly import 3237bb",
    "class": "complete",
-   "number": 232
+   "number": 264
   }
  },
- "past_milestone": "backlog e21ffb past",
+ "past_milestone": "backlog 3237bb past",
  "pages": [
   {
    "after": null,
@@ -46,189 +46,18 @@
      "issues": {
       "pageInfo": {
        "hasNextPage": false,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMjowNTowOFrPAAAAAY2p5NU="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMjoxOTozNlrPAAAAAY2r7ZE="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaZVtA",
-        "number": 59,
-        "title": "sandbox cba4ad - old-shape probe",
-        "body": "<!-- plan-issues:parent -->\n### Objective\n\n**Issue 1 \u2014 Data model and borrow-rate ingestion**\n\nFiles to touch:\n- `src/roborun/backtest.py` or the existing module that defines `Backtest`, `BacktestConfig`, and dividend event ingestion.\n- Any package export file that currently exposes public backtest event/config types, if needed for parity with dividend ingestion.\n- `tests/test_borrow_costs.py`\n\nTests to add:\n- Construct `BorrowRate(symbol, effective_date, annual_rate)` and verify `annual_rate=0.03` is treated as 3% per year by downstream rate selection.\n- Verify `BacktestConfig.borrow_rate_default` defaults to `0.0`.\n- Verify an existing backtest with no borrow-rate events and the default rate produces the same result as before borrow-rate support.\n- Verify `Backtest.ingest_borrow_rates(events)` accepts an iterable of `BorrowRate` events in the same public shape as dividend ingestion.\n- Verify the borrow-rate selection helper returns the most recent ingested event with `effective_date <= as_of`.\n- Verify the selection helper falls back to `config.borrow_rate_default` when no applicable event exists.\n\nAcceptance criteria satisfied:\n- 1. `BorrowRate(symbol, effective_date, annual_rate)` dataclass exists and represents `annual_rate` as a fraction.\n- 2. `BacktestConfig` exposes `borrow_rate_default: float = 0.0`, preserving existing behavior with no configured borrow rates.\n- 3. `Backtest.ingest_borrow_rates(events: Iterable[BorrowRate])` exists and matches dividend ingestion shape.\n- 6. Rate selection uses the most recent applicable ingested rate and otherwise falls back to `config.borrow_rate_default`.\n\n**Issue 2 \u2014 Borrow-cost application, atomicity, and limitations**\n\nFiles to touch:\n- `src/roborun/backtest.py` or the existing module that defines `Backtest`, positions, cash accounting, and dividend application.\n- `tests/test_borrow_costs.py`\n- `LIMITATIONS.md`\n\nTests to add:\n- Verify `Backtest.apply_borrow_costs(as_of, mark_prices)` is a no-op for net long positions.\n- Verify `Backtest.apply_borrow_costs(as_of, mark_prices)` is a no-op for net flat positions.\n- Verify a net short position debits `cash` by `(annual_rate / 360) * abs(shares) * mark_price` at the default rate.\n- Verify a net short position debits `cash` using an ingested symbol/date-specific rate.\n- Verify multi-day accrual by calling `apply_borrow_costs` on multiple dates and asserting cumulative debits.\n- Verify repeated calls for the same `as_of` double-debit cash.\n- Verify missing mark price for any net short symbol raises `ValueError` before mutating `cash`.\n- Verify most-recent-rate selection is exercised through `apply_borrow_costs`, including multiple effective dates for the same symbol.\n\nAcceptance criteria satisfied:\n- 4. `Backtest.apply_borrow_costs` debits `cash` for every net short symbol using a 360-day daily accrual.\n- 5. `Backtest.apply_borrow_costs` is a no-op for net flat or net long positions.\n- 6. Applied costs use the selected most recent applicable rate or the configured default.\n- 7. Missing required mark prices raise `ValueError` before mutating `cash`.\n- 8. Repeated calls for the same `as_of` double-debit cash.\n- 9. `tests/test_borrow_costs.py` covers the required borrow-cost behaviors.\n- 10. `LIMITATIONS.md` records the modeled daily 360-day borrow-rate cost and remaining gaps for hard-to-borrow tiers, rebates, and locates.\n\n### Acceptance criteria\n\n- Every sub-issue of this issue is closed by the milestone's PR.\n- The acceptance criteria the sub-issues state hold on the merged result.\n\n---\n\n**Plan reference**: `/home/stefan/agents/coding/coding-agent-toolkit/tests/fixtures/plans/old-shape.md` - parent of milestone `sandbox cba4ad - old-shape probe`.",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/59",
-        "state": "OPEN",
-        "updatedAt": "2026-11-28T21:40:17Z",
-        "createdAt": "2026-11-28T21:40:10Z",
-        "repository": {
-         "nameWithOwner": "stefan-jansen/workflow-sandbox"
-        },
-        "assignees": {
-         "nodes": []
-        },
-        "labels": {
-         "nodes": []
-        },
-        "milestone": null,
-        "parent": null,
-        "lastEditedAt": null,
-        "editor": null,
-        "timelineItems": {
-         "nodes": [
-          {
-           "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T21:40:10Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "SubIssueAddedEvent",
-           "createdAt": "2026-11-28T21:40:14Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "SubIssueAddedEvent",
-           "createdAt": "2026-11-28T21:40:15Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "DemilestonedEvent",
-           "createdAt": "2026-11-28T21:40:17Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          }
-         ]
-        }
-       },
-       {
-        "id": "I_kwDOV_o2ws8AAAABjaZWKg",
-        "number": 60,
-        "title": "Data model and borrow-rate ingestion",
-        "body": "<!-- plan-issues -->\nFiles to touch:\n- `src/roborun/backtest.py` or the existing module that defines `Backtest`, `BacktestConfig`, and dividend event ingestion.\n- Any package export file that currently exposes public backtest event/config types, if needed for parity with dividend ingestion.\n- `tests/test_borrow_costs.py`\n\nTests to add:\n- Construct `BorrowRate(symbol, effective_date, annual_rate)` and verify `annual_rate=0.03` is treated as 3% per year by downstream rate selection.\n- Verify `BacktestConfig.borrow_rate_default` defaults to `0.0`.\n- Verify an existing backtest with no borrow-rate events and the default rate produces the same result as before borrow-rate support.\n- Verify `Backtest.ingest_borrow_rates(events)` accepts an iterable of `BorrowRate` events in the same public shape as dividend ingestion.\n- Verify the borrow-rate selection helper returns the most recent ingested event with `effective_date <= as_of`.\n- Verify the selection helper falls back to `config.borrow_rate_default` when no applicable event exists.\n\nAcceptance criteria satisfied:\n- 1. `BorrowRate(symbol, effective_date, annual_rate)` dataclass exists and represents `annual_rate` as a fraction.\n- 2. `BacktestConfig` exposes `borrow_rate_default: float = 0.0`, preserving existing behavior with no configured borrow rates.\n- 3. `Backtest.ingest_borrow_rates(events: Iterable[BorrowRate])` exists and matches dividend ingestion shape.\n- 6. Rate selection uses the most recent applicable ingested rate and otherwise falls back to `config.borrow_rate_default`.\n\n---\n\n**Plan reference**: `/home/stefan/agents/coding/coding-agent-toolkit/tests/fixtures/plans/old-shape.md` - Issue 1 in milestone `sandbox cba4ad - old-shape probe`.",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/60",
-        "state": "OPEN",
-        "updatedAt": "2026-11-28T21:40:18Z",
-        "createdAt": "2026-11-28T21:40:11Z",
-        "repository": {
-         "nameWithOwner": "stefan-jansen/workflow-sandbox"
-        },
-        "assignees": {
-         "nodes": []
-        },
-        "labels": {
-         "nodes": []
-        },
-        "milestone": null,
-        "parent": {
-         "number": 59,
-         "repository": {
-          "nameWithOwner": "stefan-jansen/workflow-sandbox"
-         }
-        },
-        "lastEditedAt": null,
-        "editor": null,
-        "timelineItems": {
-         "nodes": [
-          {
-           "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T21:40:11Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "ParentIssueAddedEvent",
-           "createdAt": "2026-11-28T21:40:14Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "DemilestonedEvent",
-           "createdAt": "2026-11-28T21:40:18Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          }
-         ]
-        }
-       },
-       {
-        "id": "I_kwDOV_o2ws8AAAABjaZWog",
-        "number": 61,
-        "title": "Borrow-cost application, atomicity, and limitations",
-        "body": "<!-- plan-issues -->\nFiles to touch:\n- `src/roborun/backtest.py` or the existing module that defines `Backtest`, positions, cash accounting, and dividend application.\n- `tests/test_borrow_costs.py`\n- `LIMITATIONS.md`\n\nTests to add:\n- Verify `Backtest.apply_borrow_costs(as_of, mark_prices)` is a no-op for net long positions.\n- Verify `Backtest.apply_borrow_costs(as_of, mark_prices)` is a no-op for net flat positions.\n- Verify a net short position debits `cash` by `(annual_rate / 360) * abs(shares) * mark_price` at the default rate.\n- Verify a net short position debits `cash` using an ingested symbol/date-specific rate.\n- Verify multi-day accrual by calling `apply_borrow_costs` on multiple dates and asserting cumulative debits.\n- Verify repeated calls for the same `as_of` double-debit cash.\n- Verify missing mark price for any net short symbol raises `ValueError` before mutating `cash`.\n- Verify most-recent-rate selection is exercised through `apply_borrow_costs`, including multiple effective dates for the same symbol.\n\nAcceptance criteria satisfied:\n- 4. `Backtest.apply_borrow_costs` debits `cash` for every net short symbol using a 360-day daily accrual.\n- 5. `Backtest.apply_borrow_costs` is a no-op for net flat or net long positions.\n- 6. Applied costs use the selected most recent applicable rate or the configured default.\n- 7. Missing required mark prices raise `ValueError` before mutating `cash`.\n- 8. Repeated calls for the same `as_of` double-debit cash.\n- 9. `tests/test_borrow_costs.py` covers the required borrow-cost behaviors.\n- 10. `LIMITATIONS.md` records the modeled daily 360-day borrow-rate cost and remaining gaps for hard-to-borrow tiers, rebates, and locates.\n\n---\n\n**Plan reference**: `/home/stefan/agents/coding/coding-agent-toolkit/tests/fixtures/plans/old-shape.md` - Issue 2 in milestone `sandbox cba4ad - old-shape probe`.",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/61",
-        "state": "OPEN",
-        "updatedAt": "2026-11-28T21:40:20Z",
-        "createdAt": "2026-11-28T21:40:12Z",
-        "repository": {
-         "nameWithOwner": "stefan-jansen/workflow-sandbox"
-        },
-        "assignees": {
-         "nodes": []
-        },
-        "labels": {
-         "nodes": []
-        },
-        "milestone": null,
-        "parent": {
-         "number": 59,
-         "repository": {
-          "nameWithOwner": "stefan-jansen/workflow-sandbox"
-         }
-        },
-        "lastEditedAt": null,
-        "editor": null,
-        "timelineItems": {
-         "nodes": [
-          {
-           "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T21:40:12Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "ParentIssueAddedEvent",
-           "createdAt": "2026-11-28T21:40:15Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          },
-          {
-           "__typename": "DemilestonedEvent",
-           "createdAt": "2026-11-28T21:40:19Z",
-           "actor": {
-            "__typename": "User",
-            "login": "stefan-jansen"
-           }
-          }
-         ]
-        }
-       },
-       {
-        "id": "I_kwDOV_o2ws8AAAABjanblQ",
-        "number": 226,
-        "title": "Add retry to the webhook sender e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavjAA",
+        "number": 258,
+        "title": "Add retry to the webhook sender 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/226",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/258",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:04:53Z",
-        "createdAt": "2026-11-28T22:04:53Z",
+        "updatedAt": "2026-11-28T22:19:19Z",
+        "createdAt": "2026-11-28T22:19:19Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -247,8 +76,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -259,7 +88,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:04:53Z",
+           "createdAt": "2026-11-28T22:19:19Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -267,7 +96,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:04:53Z",
+           "createdAt": "2026-11-28T22:19:19Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -275,7 +104,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:04:55Z",
+           "createdAt": "2026-11-28T22:19:21Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -285,14 +114,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjandCw",
-        "number": 227,
-        "title": "Rename the config loader e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavklw",
+        "number": 259,
+        "title": "Rename the config loader 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/227",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/259",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:04:55Z",
-        "createdAt": "2026-11-28T22:04:55Z",
+        "updatedAt": "2026-11-28T22:19:21Z",
+        "createdAt": "2026-11-28T22:19:21Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -307,8 +136,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -319,7 +148,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:04:55Z",
+           "createdAt": "2026-11-28T22:19:21Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -327,7 +156,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:04:57Z",
+           "createdAt": "2026-11-28T22:19:23Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -337,14 +166,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjaneWQ",
-        "number": 228,
-        "title": "Document the release checklist e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavmGQ",
+        "number": 260,
+        "title": "Document the release checklist 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/228",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/260",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:04:58Z",
-        "createdAt": "2026-11-28T22:04:57Z",
+        "updatedAt": "2026-11-28T22:19:24Z",
+        "createdAt": "2026-11-28T22:19:23Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -363,8 +192,8 @@
          ]
         },
         "milestone": {
-         "number": 72,
-         "title": "backlog e21ffb past",
+         "number": 82,
+         "title": "backlog 3237bb past",
          "dueOn": "2025-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -375,7 +204,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:04:57Z",
+           "createdAt": "2026-11-28T22:19:23Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -383,7 +212,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:04:58Z",
+           "createdAt": "2026-11-28T22:19:23Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -391,7 +220,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:04:59Z",
+           "createdAt": "2026-11-28T22:19:25Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -401,14 +230,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjanf5g",
-        "number": 229,
-        "title": "Export quarterly revenue report to CSV e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavoGw",
+        "number": 261,
+        "title": "Export quarterly revenue report to CSV 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/229",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/261",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:05:00Z",
-        "createdAt": "2026-11-28T22:05:00Z",
+        "updatedAt": "2026-11-28T22:19:28Z",
+        "createdAt": "2026-11-28T22:19:27Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -427,8 +256,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -439,7 +268,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:05:00Z",
+           "createdAt": "2026-11-28T22:19:27Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -447,7 +276,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:05:00Z",
+           "createdAt": "2026-11-28T22:19:27Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -455,7 +284,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:05:02Z",
+           "createdAt": "2026-11-28T22:19:29Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -465,14 +294,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjanhSw",
-        "number": 230,
-        "title": "Export quarterly revenue summary to CSV e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavqDA",
+        "number": 262,
+        "title": "Export quarterly revenue summary to CSV 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/230",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/262",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:05:03Z",
-        "createdAt": "2026-11-28T22:05:02Z",
+        "updatedAt": "2026-11-28T22:19:30Z",
+        "createdAt": "2026-11-28T22:19:30Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -491,8 +320,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -503,7 +332,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:05:03Z",
+           "createdAt": "2026-11-28T22:19:30Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -511,7 +340,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:05:03Z",
+           "createdAt": "2026-11-28T22:19:30Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -519,7 +348,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:05:05Z",
+           "createdAt": "2026-11-28T22:19:32Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -529,14 +358,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjani5g",
-        "number": 231,
-        "title": "Audit the dependency licences e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavr9w",
+        "number": 263,
+        "title": "Audit the dependency licences 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/231",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/263",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:05:34Z",
-        "createdAt": "2026-11-28T22:05:05Z",
+        "updatedAt": "2026-11-28T22:19:56Z",
+        "createdAt": "2026-11-28T22:19:33Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -555,8 +384,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -567,7 +396,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:05:05Z",
+           "createdAt": "2026-11-28T22:19:33Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -575,7 +404,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:05:06Z",
+           "createdAt": "2026-11-28T22:19:33Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -583,7 +412,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:05:08Z",
+           "createdAt": "2026-11-28T22:19:35Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -591,7 +420,7 @@
           },
           {
            "__typename": "IssueComment",
-           "createdAt": "2026-11-28T22:05:34Z",
+           "createdAt": "2026-11-28T22:19:56Z",
            "author": {
             "__typename": "Bot",
             "login": "github-actions"
@@ -601,14 +430,14 @@
         }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjank1Q",
-        "number": 232,
-        "title": "Profile the nightly import e21ffb",
+        "id": "I_kwDOV_o2ws8AAAABjavtkQ",
+        "number": 264,
+        "title": "Profile the nightly import 3237bb",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/232",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/264",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T22:05:18Z",
-        "createdAt": "2026-11-28T22:05:08Z",
+        "updatedAt": "2026-11-28T22:19:46Z",
+        "createdAt": "2026-11-28T22:19:36Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -627,8 +456,8 @@
          ]
         },
         "milestone": {
-         "number": 71,
-         "title": "backlog e21ffb current",
+         "number": 81,
+         "title": "backlog 3237bb current",
          "dueOn": "2027-06-30T00:00:00Z",
          "state": "OPEN"
         },
@@ -639,7 +468,7 @@
          "nodes": [
           {
            "__typename": "MilestonedEvent",
-           "createdAt": "2026-11-28T22:05:08Z",
+           "createdAt": "2026-11-28T22:19:36Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -647,7 +476,7 @@
           },
           {
            "__typename": "AssignedEvent",
-           "createdAt": "2026-11-28T22:05:09Z",
+           "createdAt": "2026-11-28T22:19:36Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"
@@ -655,7 +484,7 @@
           },
           {
            "__typename": "LabeledEvent",
-           "createdAt": "2026-11-28T22:05:18Z",
+           "createdAt": "2026-11-28T22:19:46Z",
            "actor": {
             "__typename": "User",
             "login": "stefan-jansen"

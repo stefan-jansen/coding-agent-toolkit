@@ -52,8 +52,9 @@ def counts(milestone: str, project: int | None) -> dict:
 
 
 def cleanup(milestone: str) -> None:
-    for i in sb.milestone_issues(milestone):
-        sb.delete_issue(i["number"])
+    numbers = {i["number"] for i in sb.milestone_issues(milestone)}
+    for n in numbers | set(sb.issues_mentioning(f"milestone `{milestone}`")):
+        sb.delete_issue(n)
     number = sb.milestone_number(milestone)
     if number:
         sb.delete_milestone(number)
