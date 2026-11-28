@@ -141,6 +141,51 @@ def fetch_repo_issues(repo: str) -> list[dict]:
     return _pages(page)
 
 
+MILESTONE_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $first: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    milestone(number: $number) {
+      issues(states: [OPEN, CLOSED], first: $first, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { id databaseId number title body state }
+      }
+    }
+  }
+}
+"""
+
+
+def milestone_issues(repo: str, number: int) -> list[dict]:
+    """Every issue in a milestone, open or closed, read through GraphQL.
+
+    The REST list endpoint lags a just-created issue by seconds, which made a
+    quick re-run of plan-issues miss it; the GraphQL connection does not.
+    Keys follow REST: `id` is the database id, `node_id` the GraphQL id.
+    """
+    owner, name = repo.split("/", 1)
+
+    def page(after):
+        data = graphql(
+            MILESTONE_QUERY, owner=owner, name=name, number=number, first=PAGE_SIZE, after=after
+        )
+        milestone = data["repository"]["milestone"]
+        if milestone is None:
+            raise GhError(f"{repo} has no milestone #{number}")
+        return milestone["issues"]
+
+    return [
+        {
+            "number": n["number"],
+            "title": n["title"],
+            "body": n["body"],
+            "state": n["state"].lower(),
+            "id": n["databaseId"],
+            "node_id": n["id"],
+        }
+        for n in _pages(page)
+    ]
+
+
 def fetch_project_issues(project: str) -> list[dict]:
     """Open issues on a user's or organization's Project; other item types are skipped."""
     login, number = project.split("/", 1)

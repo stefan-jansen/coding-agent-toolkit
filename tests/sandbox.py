@@ -110,3 +110,67 @@ def add_to_project(number: int, issue_number: int) -> None:
 def run_json(cmd: list[str]) -> tuple[int, dict]:
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     return proc.returncode, json.loads(proc.stdout) if proc.stdout.strip() else {}
+
+
+def milestone_number(title: str) -> int | None:
+    hits = [m["number"] for m in milestones_titled(title) if m["title"] == title]
+    return hits[0] if hits else None
+
+
+def milestone_issues(title: str) -> list[dict]:
+    number = milestone_number(title)
+    if number is None:
+        return []
+    return [issue(i["number"]) for i in ih.milestone_issues(REPO, number)]
+
+
+def sub_issue_links(issues: list[dict]) -> int:
+    return sum(
+        len(ih.rest_list(f"repos/{REPO}/issues/{i['number']}/sub_issues?per_page=100"))
+        for i in issues
+    )
+
+
+def priority_labels() -> list[str]:
+    return [
+        lb["name"]
+        for lb in ih.rest_list(f"repos/{REPO}/labels?per_page=100")
+        if lb["name"].lower().startswith("priority:")
+    ]
+
+
+def projects_titled(title: str = PROJECT_TITLE) -> int:
+    data = ih.graphql(
+        "query($login: String!, $q: String!) { user(login: $login) {"
+        " projectsV2(first: 50, query: $q) { nodes { title } } } }",
+        login=OWNER,
+        q=title,
+    )
+    return sum(p["title"] == title for p in data["user"]["projectsV2"]["nodes"])
+
+
+def project_items(number: int) -> dict[int, dict]:
+    """Issue number -> {target, status} for the sandbox repo's issues on the Project."""
+    query = (
+        "query($login: String!, $n: Int!, $first: Int!, $after: String) { user(login: $login) {"
+        " projectV2(number: $n) { items(first: $first, after: $after) {"
+        " pageInfo { hasNextPage endCursor } nodes {"
+        " content { ... on Issue { number repository { nameWithOwner } } }"
+        ' t: fieldValueByName(name: "Target date") { ... on ProjectV2ItemFieldDateValue { date } }'
+        ' s: fieldValueByName(name: "Status") {'
+        " ... on ProjectV2ItemFieldSingleSelectValue { name } } } } } } }"
+    )
+
+    def page(after):
+        data = ih.graphql(query, login=OWNER, n=number, first=100, after=after)
+        return data["user"]["projectV2"]["items"]
+
+    out = {}
+    for it in ih._pages(page):
+        c = it.get("content") or {}
+        if c.get("repository", {}).get("nameWithOwner") == REPO:
+            out[c["number"]] = {
+                "target": (it.get("t") or {}).get("date"),
+                "status": (it.get("s") or {}).get("name"),
+            }
+    return out
