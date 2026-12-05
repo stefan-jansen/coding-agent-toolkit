@@ -89,6 +89,7 @@ def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
         "title": raw["title"],
         "body": raw["body"] or "",
         "milestone": raw["milestone"],
+        "head_sha": raw["head"]["sha"],
         "commits": [c["commit"]["message"] for c in commits],
     }
     issues = [ih.rest(f"repos/{repo}/issues/{n}") for n in sorted(closing_refs(pr, repo))]
