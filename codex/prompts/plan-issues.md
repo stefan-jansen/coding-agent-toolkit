@@ -112,8 +112,9 @@ without it `materialize.py` creates nothing and prints
 
 ## Continue
 
-After `--apply`, run next-issue: read and follow `~/.codex/prompts/next-issue.md`. A dry run the user
-asked for on its own ends with its report; in the chain, decompose runs the dry
+After `--apply`, run next-issue on the milestone just created: read and follow `~/.codex/prompts/next-issue.md`
+with `--milestone '<title>'` (a one-issue plan: `--issue <N>`), since another
+milestone may be open. A dry run the user asked for on its own ends with its report; in the chain, decompose runs the dry
 run and then `--apply`.
 
 Stop and ask the user only when:

@@ -144,3 +144,6 @@ def test_chain_continues(step):
     assert f"read and follow `~/.codex/prompts/{after}.md`" in prompt
     assert HANDS_BACK.findall(skill) == [], "canonical skill hands the next step to the user"
     assert HANDS_BACK.findall(prompt) == [], "Codex prompt hands the next step to the user"
+    if after == "next-issue":  # with two milestones open, the default picks either
+        for surface in (skill, prompt):
+            assert "--milestone '<title>'" in section(surface, "Continue")

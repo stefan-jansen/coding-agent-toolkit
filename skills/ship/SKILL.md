@@ -229,7 +229,8 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Continue
 
-After the merges, while the milestone is open, run next-issue: invoke the `next-issue` skill.
+After the merges, while the milestone is open, run next-issue on it: invoke the `next-issue` skill
+with `--milestone '<title>'`, since another milestone may be open.
 Issues whose blockers just closed are ready now. Once the milestone closed, the
 chain is done: report it.
 

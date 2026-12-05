@@ -233,7 +233,8 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Continue
 
-After the merges, while the milestone is open, run next-issue: read and follow `~/.codex/prompts/next-issue.md`.
+After the merges, while the milestone is open, run next-issue on it: read and follow `~/.codex/prompts/next-issue.md`
+with `--milestone '<title>'`, since another milestone may be open.
 Issues whose blockers just closed are ready now. Once the milestone closed, the
 chain is done: report it.
 

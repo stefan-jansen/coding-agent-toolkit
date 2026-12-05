@@ -288,7 +288,7 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 Once the PR is ready, ship it: invoke the `ship` skill. In a private repo run it on
 this PR (`--pr <num>`); it merges the PR when its gates pass and then runs this
 step again for the next ready issue. In a public repo, run this step again
-first, and run ship once nothing is ready (exit 3), so its one merge question
+(same `--milestone`) first, and run ship once nothing is ready (exit 3), so its one merge question
 covers every PR ready at that point. When `select_issue.py` exits 3 and no PR
 waits for ship, report whether the milestone is done or what blocks it.
 

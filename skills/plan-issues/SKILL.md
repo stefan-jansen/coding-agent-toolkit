@@ -209,8 +209,9 @@ issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/
 
 ## Continue
 
-After `--apply`, run next-issue: invoke the `next-issue` skill. A dry run the user
-asked for on its own ends with its report; in the chain, decompose runs the dry
+After `--apply`, run next-issue on the milestone just created: invoke the `next-issue` skill
+with `--milestone '<title>'` (a one-issue plan: `--issue <N>`), since another
+milestone may be open. A dry run the user asked for on its own ends with its report; in the chain, decompose runs the dry
 run and then `--apply`.
 
 Stop and ask the user only when:
