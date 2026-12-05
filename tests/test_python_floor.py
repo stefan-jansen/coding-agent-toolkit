@@ -1,0 +1,49 @@
+"""The step scripts run under the oldest Python a host's `python3` may be.
+
+The SKILL.md files run each script as `python3 <script>`. On macOS an agent shell
+whose PATH puts /usr/bin first gets Apple's Python 3.9, and a script that imports
+a newer stdlib name (`datetime.UTC`, 3.11) dies at import before doing anything.
+These tests run every script under FLOOR through `uv`, the interpreter that the
+rest of the suite never uses.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+FLOOR = "3.9"
+ROOT = Path(__file__).resolve().parent.parent
+PLANS = Path(__file__).parent / "fixtures" / "plans"
+ARGPARSE_SCRIPTS = [
+    "backlog-review/backlog_review.py",
+    "backlog-review/issue_hygiene.py",
+    "plan-issues/materialize.py",
+    "ship/check_pr.py",
+]
+
+
+def run_floor(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["uv", "run", "--no-project", "--python", FLOOR, "python", *args],
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+
+
+@pytest.mark.parametrize("script", ARGPARSE_SCRIPTS)
+def test_script_imports_and_parses_arguments_on_floor(script):
+    proc = run_floor(str(ROOT / "skills" / script), "--help")
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_check_plan_reports_a_numbering_gap_on_floor(tmp_path):
+    """Runs the error path, which a --help run never reaches."""
+    plan = tmp_path / "plan.md"
+    plan.write_text((PLANS / "complete.md").read_text().replace("**Issue 3 -", "**Issue 4 -", 1))
+    proc = run_floor(str(ROOT / "skills" / "decompose" / "check_plan.py"), str(plan))
+    assert proc.returncode == 1, proc.stderr
+    assert "expected 1..6 with no gaps" in proc.stderr
