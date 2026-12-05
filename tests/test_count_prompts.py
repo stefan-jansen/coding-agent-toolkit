@@ -127,3 +127,23 @@ def test_a_task_notification_is_not_typed(tmp_path):
         "\n".join(lines[: go + 2] + [json.dumps(notification)] + lines[go + 2 :]) + "\n"
     )
     assert after_approval(path) == ([], 4)
+
+
+def test_a_command_the_shell_runs_but_shlex_cannot_read(tmp_path):
+    """Fails if one such command, here a heredoc whose body has an odd number of quotes
+    (from the session that wrote this test), aborts the count. Its text decides, as in the
+    merge guard: a merge when it names `gh pr merge`."""
+    command = (FIXTURES / "unparseable-command.txt").read_text()
+    lines = (FIXTURES / "claude-1.9.0.jsonl").read_text().splitlines()
+    for extra, merges in (("", 4), ("\ngh pr merge 7 --squash", 5)):
+        entry = {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {"type": "tool_use", "name": "Bash", "input": {"command": command + extra}}
+                ]
+            },
+        }
+        path = tmp_path / "t.jsonl"
+        path.write_text("\n".join(lines[:-1] + [json.dumps(entry)]) + "\n")
+        assert after_approval(path)[1] == merges

@@ -1,0 +1,19 @@
+cd ~/agents/coding/coding-agent-toolkit && python3 - <<'EOF'
+from pathlib import Path
+p = Path("tests/e2e/count_prompts.py"); s = p.read_text()
+old = '''    if entry.get("type") != "user":
+        return None
+    if isinstance(content, list):'''
+new = '''    if entry.get("type") != "user":
+        return None
+    if any(entry.get(k) for k in ("isMeta", "isCompactSummary", "isSidechain")):
+        return {**keep, "message": {"content": ""}}
+    if isinstance(content, list):'''
+assert old in s; s = s.replace(old, new); p.write_text(s)
+EOF
+for pair in "codex-1.9.0:/home/stefan/.codex/sessions/2026/12/05/rollout-2026-12-05T18-23-30-01a24885-1487-7680-b3b4-4b512b3391b8.jsonl" "claude-1.8.2-baseline:/home/stefan/.claude/projects/-home-stefan--cache-tmp-claude-1000-s-206463608075-scratchpad-trial-baseline/df291e5a-aecb-4ddd-b8ac-aef1c231f9cf.jsonl"; do n=${pair%%:*}; python3 tests/e2e/count_prompts.py --reduce ${pair#*:} > tests/fixtures/transcripts/$n.jsonl; done; wc -c tests/fixtures/transcripts/*; python3 -c '
+import json,sys
+for f in sys.argv[1:]:
+    print("==",f)
+    for l in open(f):
+        e=json.loads(l); print(json.dumps(e)[:220])' tests/fixtures/transcripts/*.jsonl

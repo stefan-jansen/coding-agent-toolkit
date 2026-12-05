@@ -74,7 +74,7 @@ def claude_events(entry: dict, line: int, asks: set) -> list[Event]:
             if part.get("name") == "AskUserQuestion":
                 asks.add(part.get("id"))
             command = (part.get("input") or {}).get("command", "")
-            if part.get("name") == "Bash" and merge_guard.merges(command, "/"):
+            if part.get("name") == "Bash" and merge_guard.is_merge(command, "/"):
                 found.append(Event(line, "merge", command))
         return found
     attachment = entry.get("attachment") or {}
@@ -125,7 +125,7 @@ def codex_events(entry: dict, line: int, trigger: list) -> list[Event]:
         return [Event(line, "typed", text)]
     if item.get("type") == "CommandExecution":
         command = codex_command(item)
-        if merge_guard.merges(command, "/"):
+        if merge_guard.is_merge(command, "/"):
             return [Event(line, "merge", command)]
     return []
 
@@ -165,7 +165,7 @@ def reduced(entry: dict, asks: set) -> dict | None:
             item = {"type": "UserMessage", "content": item.get("content")}
         elif payload.get("type") == "item_completed" and item.get("type") == "CommandExecution":
             item = {"type": "CommandExecution", "command": codex_command(item)}
-            if not merge_guard.merges(item["command"], "/"):
+            if not merge_guard.is_merge(item["command"], "/"):
                 return None
         else:
             return None
@@ -185,7 +185,7 @@ def reduced(entry: dict, asks: set) -> dict | None:
             if (
                 p.get("type") == "tool_use"
                 and p.get("name") == "Bash"
-                and merge_guard.merges(command, "/")
+                and merge_guard.is_merge(command, "/")
             ):
                 parts.append({"type": "tool_use", "name": "Bash", "input": {"command": command}})
         return {**keep, "message": {"content": parts}} if parts else None

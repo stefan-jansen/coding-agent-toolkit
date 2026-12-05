@@ -169,6 +169,19 @@ def api_merge(args: list[str], cwd: str) -> Merge | None:
     return Merge(None if repo == "{owner}/{repo}" else repo, pr, cwd)
 
 
+# For a command shlex cannot read (unbalanced quotes, or a heredoc body with an odd
+# number of them, which the shell runs), whether its text names a merge.
+MERGE_TEXT = re.compile(r"\bgh\s+pr\s+merge\b|/pulls/\S+/merge\b")
+
+
+def is_merge(command: str, cwd: str) -> bool:
+    """Whether the command merges a pull request; by MERGE_TEXT when it cannot be parsed."""
+    try:
+        return bool(merges(command, cwd))
+    except ValueError:
+        return bool(MERGE_TEXT.search(command))
+
+
 def merges(command: str, cwd: str) -> list[Merge]:
     """Every PR merge the command runs, in order, with the directory it runs in."""
     found = []
@@ -250,8 +263,8 @@ def decide(hook_input: dict) -> str | None:
     cwd = hook_input.get("cwd") or os.getcwd()
     try:
         found = merges(command, cwd)
-    except ValueError as exc:  # unbalanced quotes: the shell would refuse it too
-        if re.search(r"\bgh\s+pr\s+merge\b|/pulls/\S+/merge\b", command):
+    except ValueError as exc:
+        if MERGE_TEXT.search(command):
             return f"merge guard could not parse the command ({exc}); not merging"
         return None
     problems = [p for merge in found for p in problems_for(merge)]
