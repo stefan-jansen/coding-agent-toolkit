@@ -102,8 +102,18 @@ def git(checkout: Path, *args: str) -> str:
     return proc.stdout.strip()
 
 
-def remote_branches(checkout: Path) -> set[str]:
-    out = git(checkout, "ls-remote", "--heads", "origin", "issue-*")
+def github_remote(checkout: Path, repo: str) -> str:
+    """The checkout's remote for `repo` on GitHub; `origin` can be a fork or a local mirror."""
+    url = re.compile(rf"github\.com[:/]{re.escape(repo)}(?:\.git)?/?$", re.IGNORECASE)
+    for line in git(checkout, "remote", "-v").splitlines():
+        name, address = line.split()[:2]
+        if url.search(address):
+            return name
+    raise GhError(f"no remote of {checkout} points at github.com/{repo}")
+
+
+def remote_branches(checkout: Path, repo: str) -> set[str]:
+    out = git(checkout, "ls-remote", "--heads", github_remote(checkout, repo), "issue-*")
     return {line.split("refs/heads/", 1)[1] for line in out.splitlines() if "refs/heads/" in line}
 
 
@@ -136,24 +146,25 @@ def load(repo: str, milestone: str | None, number: int | None, checkout: Path):
         for p in ih.rest_list(f"repos/{repo}/pulls?state=open&per_page=100")
         if p["head"]["ref"].startswith("issue-")
     }
-    return issues, blockers, remote_branches(checkout), prs
+    return issues, blockers, remote_branches(checkout, repo), prs
 
 
 def push_claim(checkout: Path, repo: str, number: int, who: str) -> bool:
     """Push issue-<N> with one empty claim commit; False when another session holds it."""
     base = ih.rest(f"repos/{repo}")["default_branch"]
-    git(checkout, "fetch", "-q", "origin", base)
+    remote = github_remote(checkout, repo)
+    git(checkout, "fetch", "-q", remote, base)
     tree = git(checkout, "rev-parse", "FETCH_HEAD^{tree}")
     parent = git(checkout, "rev-parse", "FETCH_HEAD")
     sha = git(checkout, "commit-tree", tree, "-p", parent, "-m", f"claim #{number} by {who}")
     proc = subprocess.run(
-        ["git", "-C", str(checkout), "push", "-q", "origin", f"{sha}:refs/heads/{branch(number)}"],
+        ["git", "-C", str(checkout), "push", "-q", remote, f"{sha}:refs/heads/{branch(number)}"],
         capture_output=True,
         text=True,
     )
     if proc.returncode == 0:
         return True
-    if branch(number) in remote_branches(checkout):
+    if branch(number) in remote_branches(checkout, repo):
         return False
     raise GhError(f"git push {branch(number)}: {proc.stderr.strip()}")
 

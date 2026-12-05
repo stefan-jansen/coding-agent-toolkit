@@ -198,3 +198,30 @@ def test_concurrent_claims_one_wins(clone, tmp_path):
     finally:
         release([number])
         sb.delete_issue(number)
+
+
+@pytest.mark.github
+def test_claim_goes_to_the_github_remote_when_origin_is_a_mirror(clone, tmp_path):
+    """A checkout whose `origin` is a local mirror claims on GitHub, where other machines see it."""
+    number = sb.gh_issue_create(f"sandbox {sb.token()} - mirror origin", "remote probe")
+    mirror = tmp_path / "mirror"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", str(clone), str(mirror)], check=True)
+    url = subprocess.run(
+        ["git", "-C", str(clone), "remote", "get-url", "origin"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    subprocess.run(["git", "-C", str(mirror), "remote", "add", "github", url], check=True)
+    try:
+        for _ in range(15):
+            snapshot = si.load(sb.REPO, None, number, mirror)
+            if snapshot[0]:
+                break
+            time.sleep(2)
+        pick = si.claim_first(sb.REPO, mirror, "mirror-session", snapshot)
+        assert pick[0]["number"] == number
+        assert [si.claimant(p) for p in claim_prs(number)] == ["mirror-session"]
+    finally:
+        release([number])
+        sb.delete_issue(number)
