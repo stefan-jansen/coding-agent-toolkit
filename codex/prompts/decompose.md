@@ -29,7 +29,7 @@ If no spec path was given, take the most recently modified work unit under
 
 Due: <YYYY-MM-DD>
 Assignee: <GitHub login>
-Project: <GitHub Project title>
+Project: <GitHub Project title>    (only when the product has one)
 
 ### Milestone: `<version> - <title>`
 
@@ -69,7 +69,7 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
 - `Due:`, `Assignee:` and `Project:` each on a line of their own before the
   milestone heading. `Due` is the milestone's due date; `Assignee` is the human
   accountable for every issue, not the agent session; `Project` names the one
-  GitHub Project per client or product.
+  GitHub Project per client or product, and is left out when the spec names none.
 - Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
   belongs in this milestone, p2 can slip) and three `###` sections:
   `Deliverable`, `Acceptance criteria` and `Tests`.

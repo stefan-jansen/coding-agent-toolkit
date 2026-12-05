@@ -7,10 +7,11 @@ A plan with exactly one issue may omit the milestone heading; plan-issues then
 creates the issue alone. Exits 1 and names the offending line on a shape
 violation, including a
 `Blocked by:` line that names a missing issue, the issue itself, or a cycle. The issue-contract
-fields (plan-level `Due:`, `Assignee:`, `Project:`; per issue `Priority:` and
+fields (plan-level `Due:` and `Assignee:`; per issue `Priority:` and
 the `Deliverable`, `Acceptance criteria` and `Tests` sections) print one
 warning each when missing and leave the exit code at 0, so a plan written
 before the contract still materialises; `--strict` makes them fail too.
+`Project:` is optional: a plan without one adds its issues to no GitHub Project.
 
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
 same rules; change both together. plan-issues/materialize.py imports `parse`.
@@ -239,7 +240,7 @@ def contract_warnings(lines: list[str]) -> list[str]:
     out: list[str] = []
     fields = plan["fields"]
     for name in PLAN_FIELDS:
-        if name not in fields:
+        if name not in fields and name != "Project":
             out.append(f"plan: no '{name}:' line before the milestone heading")
     if "Due" in fields:
         try:

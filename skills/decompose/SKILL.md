@@ -57,7 +57,7 @@ JSON schema and no structured-output mode is involved.
 
 Due: <YYYY-MM-DD>
 Assignee: <GitHub login>
-Project: <GitHub Project title>
+Project: <GitHub Project title>    (only when the product has one)
 
 ### Milestone: `<version> - <title>`
 
@@ -102,7 +102,8 @@ Issue contract (`plan-issues` turns these into GitHub fields):
 - `Due:`, `Assignee:` and `Project:` each sit on a line of their own before the
   milestone heading. `Due` becomes the milestone's due date; `Assignee` is the
   human accountable for every issue (default `stefan-jansen`), not the agent
-  session; `Project` names the one GitHub Project per client or product.
+  session; `Project` names the one GitHub Project per client or product, and
+  is left out when the spec names none.
 - Every issue carries a `Priority: p0`, `p1` or `p2` line (p0 blocks other work,
   p1 belongs in this milestone, p2 can slip) and three `###` sections:
   `Deliverable`, `Acceptance criteria` and `Tests`.

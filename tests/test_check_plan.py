@@ -36,8 +36,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # 3 plan-level fields, plus Priority and three sections for each of 2 issues.
-    assert len(warnings) == 3 + 2 * 4
+    # Due and Assignee, plus Priority and three sections for each of 2 issues.
+    assert len(warnings) == 2 + 2 * 4
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -61,7 +61,6 @@ REMOVALS = {
     ),
     "due": ("Due: 2026-11-28", None, "'Due:'"),
     "assignee": ("Assignee: stefan-jansen", None, "'Assignee:'"),
-    "project": ("Project: Agent toolkit", None, "'Project:'"),
     "deliverable": ("### Deliverable", "**Issue 1 - Issue hygiene check**", "Deliverable"),
     "acceptance": (
         "### Acceptance criteria",
@@ -74,6 +73,15 @@ REMOVALS = {
         "Tests",
     ),
 }
+
+
+def test_strict_passes_a_plan_without_a_project(tmp_path):
+    """Both trial-run agents failed --strict on a spec that had no GitHub Project."""
+    plan = tmp_path / "plan.md"
+    plan.write_text(drop_line(COMPLETE, "Project: Agent toolkit", None))
+    strict = run(plan, "--strict")
+    assert strict.returncode == 0, strict.stderr
+    assert "Project" not in strict.stderr
 
 
 @pytest.mark.parametrize("field", REMOVALS)
