@@ -141,7 +141,7 @@ def test_no_step_after_the_approval_enters_plan_mode(step):
     instruction to avoid it."""
     skill, _ = text(step)
     assert "EnterPlanMode" not in skill
-    assert not re.search(r"(?i)\benter plan mode\b", skill)
+    assert not re.search(r"(?i)(?<!not )\benter plan mode\b", skill)
 
 
 @pytest.mark.parametrize("step", sorted(CHAIN))
