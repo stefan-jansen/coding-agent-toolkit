@@ -65,7 +65,7 @@ def rest(path: str, method: str = "GET", **fields: object) -> object:
         if isinstance(value, list):
             for item in value:
                 args += ["-f", f"{key}[]={item}"]
-        elif isinstance(value, bool | int):
+        elif isinstance(value, (bool, int)):
             args += ["-F", f"{key}={json.dumps(value)}"]
         else:
             args += ["-f", f"{key}={value}"]
