@@ -34,6 +34,14 @@ def counts(milestone: str, project: int | None) -> dict:
     issues = sb.milestone_issues(milestone)
     numbers = {i["number"] for i in issues}
     items = sb.project_items(project) if project else {}
+    # The Project listing can trail addProjectV2ItemById by seconds: in one run it showed
+    # 2 of 3 items right after an apply that added all 3. An item that is really missing
+    # still fails, after the wait.
+    for _ in range(15):
+        if not project or not numbers or numbers <= set(items):
+            break
+        time.sleep(2)
+        items = sb.project_items(project)
     return {
         "issues": len(issues),
         "links": sb.sub_issue_links(issues),
