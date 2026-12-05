@@ -13,10 +13,11 @@ transcript when nothing was merged. Prints the count and each message, and exits
 A typed message, in a Claude transcript, is a user entry with text content that is
 not a tool result, meta entry, compaction summary or sidechain, and whose origin is
 `human` or absent (a typed slash command has none); task notifications and other
-injected entries carry another origin. A message typed while the agent works arrives
-as a `queued_command` attachment, and an answer to AskUserQuestion as its tool result;
-both count. In a Codex rollout it is a `UserMessage` item
-in a turn not started by an automation, a peer agent or a recovery.
+injected entries carry another origin. The interrupt marker Escape leaves has no
+origin and is skipped by its text; whatever the person types after it counts. A
+message typed while the agent works arrives as a `queued_command` attachment, and an
+answer to AskUserQuestion as its tool result; both count. In a Codex rollout it is a
+`UserMessage` item in a turn not started by an automation, a peer agent or a recovery.
 """
 
 from __future__ import annotations
@@ -41,7 +42,12 @@ CODEX_NOT_TYPED = {
     "resume_interrupted_task",
     "guardian_review",
 }
-CLAUDE_OUTPUT = ("<local-command-stdout>", "<local-command-stderr>")
+# Text Claude Code writes as a user entry itself: command output, and the marker Escape leaves.
+CLAUDE_INJECTED = (
+    "<local-command-stdout>",
+    "<local-command-stderr>",
+    "[Request interrupted by user",
+)
 
 
 @dataclass
@@ -90,7 +96,7 @@ def claude_events(entry: dict, line: int, asks: set) -> list[Event]:
             if p.get("type") == "tool_result" and p.get("tool_use_id") in asks
         ]
     content = text_of(content)
-    if not content or content.startswith(CLAUDE_OUTPUT):
+    if not content or content.startswith(CLAUDE_INJECTED):
         return []
     return [Event(line, "typed", content)]
 
@@ -185,6 +191,8 @@ def reduced(entry: dict, asks: set) -> dict | None:
         return {**keep, "message": {"content": parts}} if parts else None
     if entry.get("type") != "user":
         return None
+    if any(entry.get(k) for k in ("isMeta", "isCompactSummary", "isSidechain")):
+        return {**keep, "message": {"content": ""}}
     if isinstance(content, list):
         content = [
             p
