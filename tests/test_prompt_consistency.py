@@ -80,3 +80,20 @@ def test_prompt_runs_the_scripts_the_skill_runs(step):
     assert sorted(scripts(skill) - scripts(prompt)) == []
     on_disk = {p.name for p in SKILLS.glob("*/*.py")}
     assert sorted(scripts(skill) - on_disk) == []
+
+
+def section(markdown: str, heading: str) -> str:
+    start = markdown.find(f"\n## {heading}\n")
+    if start < 0:
+        return ""
+    end = markdown.find("\n## ", start + 1)
+    return markdown[start : end if end > 0 else None]
+
+
+def test_align_intake_rules_in_both_surfaces():
+    """Codex and Claude must classify a request the same way at intake."""
+    skill, prompt = text("align")
+    intake = section(skill, "Intake")
+    assert "| Work | GitHub objects |" in intake
+    assert intake.count("\n   |") == 5  # header, rule, three structure rows
+    assert intake == section(prompt, "Intake")

@@ -1,6 +1,6 @@
 ---
 name: align
-description: 'Start of a non-trivial work unit, before planning or implementing: "align", "spec this out", "define the work", or `/align` (optionally `/align @brief.md`). Interrogates the user into a complete spec.md.'
+description: 'Start of a non-trivial work unit, before planning or implementing: "align", "spec this out", "define the work", or `/align` (optionally `/align @brief.md`). Decides whether an interview is needed and which GitHub structure fits, then writes spec.md with a verification plan.'
 user-invocable: true
 ---
 
@@ -30,6 +30,33 @@ ambiguity has to die here. The plan step is only as good as the spec you produce
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
 | `@<path>` | no | none | Read the named brief/RFC/draft and seed `spec.md` from it, skipping cold interrogation. Fall through to interrogation only for sections the brief leaves under-specified. |
+
+## Intake
+
+Before exploring in depth, decide two things and tell the user both in one line.
+
+1. **Interview or not.** Interview only when a decision that belongs to the user
+   is open:
+   - what counts as done;
+   - a scope boundary;
+   - a tradeoff (cost, risk, audience);
+   - two readings of the request that would produce different deliverables.
+
+   Otherwise write the acceptance criteria and the verification plan yourself
+   from the request and what exploring finds, list each default you took under
+   Open questions as "default taken", and go straight to the playback. The
+   question floor applies only to an interview.
+2. **Structure.** Pick the row that fits; the plan and plan-issues follow it.
+
+   | Work | GitHub objects |
+   |---|---|
+   | One deliverable, one PR, no ordering | One issue with acceptance criteria, verification, assignee and priority. No milestone, no parent. On the product's Project if one exists. |
+   | Several issues toward one outcome in one repo, a required order, or a date for the whole | Milestone with a due date, a parent issue, sub-issues; order as "blocked by" links. |
+   | Work across repos or several milestones, or more than one agent or machine at once | The product's one long-lived Project (never one per milestone), with fields Status, Priority and Target date, holding the issues and milestones above. |
+
+The intake line reads, for example: "Intake: clear enough to plan without an
+interview; one milestone; Agent toolkit Project." The user can overrule either
+part; take the correction and continue.
 
 ## Two entry modes
 
@@ -166,18 +193,23 @@ user down.
    than asking the user to reconstruct it from memory.
 4. **Do NOT design.** If you catch yourself proposing an implementation, stop and
    convert it into a requirement ("the result must X") instead.
-5. **Minimum question floor.** Ask at least **6** substantive questions before you
-   offer to write the spec. Hard requirements, acceptance criteria, scope
+5. **Minimum question floor.** In an interview (see Intake), ask at least **6**
+   substantive questions before you offer to write the spec. Hard requirements, acceptance criteria, scope
    boundaries, and constraints are non-negotiable coverage. **Do NOT write spec.md
    until every section below can be filled with something verifiable.**
-6. **Summarize and confirm.** Before writing, play back the spec verbally in 5-8
-   bullets and get an explicit "yes" or corrections. Then write the file.
+6. **Summarize and confirm.** Before writing, play back the spec in 5-8 bullets
+   followed by its Verification table (one row per acceptance criterion: the
+   check, the evidence it leaves, what failure looks like), and get an explicit
+   "yes" or corrections. The "yes" approves both. Then write the file.
 
 ## Question backbone (adapt; don't read aloud as a checklist)
 
 - **Objective**: In one sentence, what is true when this is done that isn't true now?
 - **Why now**: What breaks / what's lost if this isn't built? Who feels it?
 - **Acceptance**: How will we *verify* it's done? Name concrete checks/tests/numbers.
+- **Verification**: For each criterion, which check proves it, what evidence that
+  check leaves (test name and run, file, PR section, screenshot), and what failure
+  looks like. This becomes the spec's Verification section.
 - **In scope / Out of scope**: What's explicitly excluded? (Force at least one exclusion.)
 - **Constraints**: Hard limits — compat, perf, deadlines, tech that must/can't be used.
 - **Existing surface** (verify, don't just ask): What does this touch, and what must
