@@ -161,6 +161,10 @@ names the failing call, and the next run picks up where it stopped.
 
 - `plan.md` not found: print the search path, ask the user to pass `--plan`.
 - `check_plan.py` shape failure: `materialize.py` refuses and names the line.
+- The plan has a `Project:` line and the `gh` token lacks the `project` scope:
+  `materialize.py` stops before step 1, creates nothing, and prints the fix,
+  `gh auth refresh -h github.com -s project`, which the user runs (it opens a
+  browser). A token that reports no scopes (fine-grained, GitHub App) is not checked.
 - The milestone exists and is closed: abort; reopening or renaming is the user's call.
 - A sub-issue already has a different parent: the link call fails; report it.
 - Any other `gh` error: the run stops and prints it. Re-run after fixing.

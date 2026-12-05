@@ -166,3 +166,40 @@ def test_dry_run_touches_nothing(monkeypatch, capsys):
     assert code == 0
     assert "due 2027-03-31" in out and "Workflow sandbox" in out
     assert "sub-issue 2 - Probe issue two  (priority:p2" in out
+
+
+def scope_probe(scopes: str | None):
+    """A fake gh: answers the token-scope probe, records every other call and stops there."""
+    calls = []
+
+    def fake_gh(*args, stdin=None):
+        calls.append(args)
+        if args[:3] == ("api", "--include", "user"):
+            header = f"X-Oauth-Scopes: {scopes}\n" if scopes is not None else ""
+            return f"HTTP/2.0 200 OK\nContent-Type: application/json\n{header}\n{{}}"
+        raise ih.GhError("stop after the first call past the probe")
+
+    return calls, fake_gh
+
+
+def apply_sandbox_plan() -> int:
+    return materialize.main(["--repo", sb.REPO, "--plan", str(PLANS / "sandbox.md"), "--apply"])
+
+
+@pytest.mark.parametrize("scopes", ["gist, read:org, repo", ""])
+def test_apply_without_project_scope_creates_nothing(monkeypatch, capsys, scopes):
+    """A token without `project` used to create labels, milestone and issues, then fail."""
+    calls, fake_gh = scope_probe(scopes)
+    monkeypatch.setattr(ih, "gh", fake_gh)
+    assert apply_sandbox_plan() == 1
+    assert calls == [("api", "--include", "user")]
+    assert "gh auth refresh -h github.com -s project" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("scopes", ["gist, project, read:org, repo", None])
+def test_apply_proceeds_with_project_scope_or_unreported_scopes(monkeypatch, scopes):
+    """None: a fine-grained token reports no scopes, and the run must not refuse it."""
+    calls, fake_gh = scope_probe(scopes)
+    monkeypatch.setattr(ih, "gh", fake_gh)
+    apply_sandbox_plan()
+    assert calls[1][:3] == ("api", "--paginate", f"repos/{sb.REPO}/labels?per_page=100")
