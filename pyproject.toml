@@ -1,6 +1,6 @@
 [project]
 name = "coding-agent-toolkit"
-version = "1.8.1"
+version = "1.8.2"
 description = "Tests for the workflow step scripts; the steps themselves are SKILL.md files"
 requires-python = ">=3.9"
 dependencies = []

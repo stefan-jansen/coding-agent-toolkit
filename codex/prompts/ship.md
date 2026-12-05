@@ -134,7 +134,7 @@ Codex discovered this unprompted during the 0.3.0 dogfood ship.
    or a local mirror) → expect the merge commit:
 
    ```bash
-   GH_REMOTE=$(git remote -v | awk -v r="<owner>/<repo>" '$2 ~ ("github\\.com[:/]" r "(\\.git)?$") {print $1; exit}')
+   GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
    git fetch "$GH_REMOTE" && git log -1 "$GH_REMOTE/<default>" --format='%H %s'
    ```
 3. If user is on the deleted feature branch locally:
