@@ -225,3 +225,23 @@ def test_claim_goes_to_the_github_remote_when_origin_is_a_mirror(clone, tmp_path
     finally:
         release([number])
         sb.delete_issue(number)
+
+
+@pytest.mark.github
+def test_an_issue_closed_after_the_listing_is_not_claimed(clone):
+    """In the Codex trial run the REST list still showed an issue open seconds after its PR
+    merged, and next-issue claimed it again: a second branch and an empty PR."""
+    number = sb.gh_issue_create(f"sandbox {sb.token()} - closed after listing", "stale probe")
+    try:
+        for _ in range(15):
+            snapshot = si.load(sb.REPO, None, number, clone)
+            if snapshot[0]:
+                break
+            time.sleep(2)
+        ih.rest(f"repos/{sb.REPO}/issues/{number}", "PATCH", state="closed")
+        pick, own, pr, skipped = si.claim_first(sb.REPO, clone, "stale-session", snapshot)
+        assert pick is None and pr is None
+        assert claim_prs(number) == []
+    finally:
+        release([number])
+        sb.delete_issue(number)

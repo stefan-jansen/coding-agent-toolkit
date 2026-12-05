@@ -197,6 +197,11 @@ def claim_first(repo: str, checkout: Path, who: str, data) -> tuple:
         if pick is None or own:
             pr = prs.get(branch(pick["number"])) if pick else None
             return pick, own, pr, skipped
+        # The REST issue list lags a close by seconds, so a just-merged issue can still
+        # be listed open; read the pick itself before claiming it.
+        if ih.rest(f"repos/{repo}/issues/{pick['number']}")["state"] != "open":
+            issues = [i for i in issues if i["number"] != pick["number"]]
+            continue
         if push_claim(checkout, repo, pick["number"], who):
             pr, _ = open_pr(repo, pick, who)
             return pick, False, pr, skipped
