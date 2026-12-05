@@ -134,6 +134,16 @@ HANDS_BACK = re.compile(
 )
 
 
+@pytest.mark.parametrize("step", [s for s in CHAIN if s != "align"])
+def test_no_step_after_the_approval_enters_plan_mode(step):
+    """Leaving Claude Code's plan mode asks the user to approve the plan. In the 1.8.2 trial
+    run decompose stopped on that question; in the 1.9.0 run Claude skipped the step's own
+    instruction to avoid it."""
+    skill, _ = text(step)
+    assert "EnterPlanMode" not in skill
+    assert not re.search(r"(?i)\benter plan mode\b", skill)
+
+
 @pytest.mark.parametrize("step", sorted(CHAIN))
 def test_chain_continues(step):
     """Each step runs the next one itself, under the same four stop conditions."""

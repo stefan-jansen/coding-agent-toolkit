@@ -80,7 +80,7 @@ failed with its reasons. Merge only the PRs the user approves.
    `Closes:` lines), run:
 
    ```bash
-   verification milestone-check <plan-path> --closed <plan numbers of closed issues and this one>
+   verification milestone-check <plan-path> --closed <closed plan issue numbers and this one, comma-separated: 1,2,3>
    ```
 
    It exits non-zero while any item in `<unit>/evidence.jsonl` is still

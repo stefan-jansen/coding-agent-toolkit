@@ -29,17 +29,15 @@ name the candidates and pick the newest rather than asking.
 
 ## Mechanism
 
-**Claude Code**: enter plan mode (`EnterPlanMode`) and do the exploration and
-decomposition there, then write `plan.md` on exit. Plan mode is how you think;
-it is not the deliverable. A plan that stays in the transcript has not run this
-step.
+Explore read-only, decompose, and write `plan.md`, on both hosts. On Claude Code
+do not enter plan mode: leaving it asks the user to approve the plan, and the
+spec's approval is the only one this chain takes. A plan that stays in the
+transcript has not run this step.
 
 This step is named `decompose`, not `plan`, because `/plan` is Claude Code's
 built-in prefix for entering plan mode and cannot be claimed by a skill or a
 command. Typing `/plan` gets you plan mode and the model's own default
 planning, which is the behaviour this step exists to replace.
-
-**Codex**: run the decomposition directly, read-only, and write `plan.md`.
 
 Both hosts produce the same file. Nothing downstream reads anything else, so no
 JSON schema and no structured-output mode is involved.
