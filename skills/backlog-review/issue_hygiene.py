@@ -20,7 +20,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 PLAN_MARKER = "<!-- plan-issues -->"
 PRIORITY = re.compile(r"^priority:p[0-2]$", re.IGNORECASE)
@@ -65,7 +65,7 @@ def rest(path: str, method: str = "GET", **fields: object) -> object:
         if isinstance(value, list):
             for item in value:
                 args += ["-f", f"{key}[]={item}"]
-        elif isinstance(value, bool | int):
+        elif isinstance(value, (bool, int)):
             args += ["-F", f"{key}={json.dumps(value)}"]
         else:
             args += ["-f", f"{key}={value}"]
@@ -327,7 +327,7 @@ def load(repo: str | None, project: str | None, milestone: str | None = None) ->
 
 
 def now_utc() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def render(scope: str, checked_at: str, issues: list[dict], found: list[dict]) -> str:

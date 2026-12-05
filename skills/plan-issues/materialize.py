@@ -136,6 +136,17 @@ def dry_run(plan: dict, repo: str) -> None:
 # --------------------------------------------------------------------------- apply
 
 
+def token_scopes() -> set[str] | None:
+    """The gh token's OAuth scopes; None when the token reports none (fine-grained, app)."""
+    for line in ih.gh("api", "--include", "user").splitlines()[1:]:
+        if not line.strip():
+            break
+        name, _, value = line.partition(":")
+        if name.strip().lower() == "x-oauth-scopes":
+            return {s.strip() for s in value.split(",") if s.strip()}
+    return None
+
+
 class Applier:
     def __init__(self, repo: str, plan: dict):
         self.repo, self.plan = repo, plan
@@ -426,6 +437,14 @@ def main(argv: list[str] | None = None) -> int:
     for w in plan["warnings"]:
         print(f"  warning: {w}")
     try:
+        scopes = token_scopes() if plan["project"] else None
+        if scopes is not None and "project" not in scopes:
+            print(
+                "materialize: the gh token lacks the 'project' scope that the Project step"
+                " needs; nothing was created. Run:\n  gh auth refresh -h github.com -s project",
+                file=sys.stderr,
+            )
+            return 1
         result = Applier(args.repo, plan).run()
         print(f"\nplan-issues - APPLIED  milestone #{result['milestone']} {plan['milestone']}")
         print(f"  parent:  #{result['parent']}")

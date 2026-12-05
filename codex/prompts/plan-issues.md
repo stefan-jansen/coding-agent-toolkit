@@ -95,3 +95,7 @@ Tell the user the hygiene result and that `/next-issue` is next.
 
 Fail loud. A `gh` error stops the run and names the call; re-running picks up
 where it stopped. Never invent content.
+
+A plan with a `Project:` line needs the `project` scope on the `gh` token;
+without it `materialize.py` creates nothing and prints
+`gh auth refresh -h github.com -s project` for the user to run.

@@ -98,11 +98,7 @@ def check(lines: list[str]) -> list[str]:
     numbers = [n for _, n, _ in issues]
     if numbers != list(range(1, len(numbers) + 1)):
         first_bad = next(
-            (
-                ln
-                for (ln, n, _), want in zip(issues, range(1, len(numbers) + 1), strict=True)
-                if n != want
-            ),
+            (ln for want, (ln, n, _) in enumerate(issues, 1) if n != want),
             issues[0][0],
         )
         errors.append(

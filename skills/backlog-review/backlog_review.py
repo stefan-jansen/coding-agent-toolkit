@@ -33,7 +33,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -198,7 +198,7 @@ def render(scope: str, read_at: str, entries: list[dict], milestones: list[dict]
 
 
 def report(args) -> int:
-    now = parse_time(args.now) if args.now else datetime.now(UTC)
+    now = parse_time(args.now) if args.now else datetime.now(timezone.utc)
     read_at = ih.now_utc()
     try:
         issues = ih.load(args.repo, args.project)
