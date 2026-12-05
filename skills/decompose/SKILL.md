@@ -178,9 +178,17 @@ with less context.
 ## Output to the user
 
 Report: the plan path, the milestone title, the issue count, and that
-`check_plan.py` passed. Then name the next step:
+`check_plan.py` passed.
 
-```
-/plan-issues --repo <owner>/<name>        # dry-run
-/plan-issues --repo <owner>/<name> --apply
-```
+## Continue
+
+Once `check_plan.py` passes, run plan-issues: invoke the `plan-issues` skill. Run its
+dry run first, then `--apply` when the dry run reports no problem.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

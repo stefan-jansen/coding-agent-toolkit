@@ -279,6 +279,23 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - tests: <count> passed
 ```
 
-Then tell the user: which issue is ready for review, its PR (for `/ship`), and any frictions in the step itself,
+Then report: which issue is ready, its PR, and any frictions in the step itself,
 listed as candidate issues for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+
+## Continue
+
+Once the PR is ready, ship it: invoke the `ship` skill. In a private repo run it on
+this PR (`--pr <num>`); it merges the PR when its gates pass and then runs this
+step again for the next ready issue. In a public repo, run this step again
+first, and run ship once nothing is ready (exit 3), so its one merge question
+covers every PR ready at that point. When `select_issue.py` exits 3 and no PR
+waits for ship, report whether the milestone is done or what blocks it.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

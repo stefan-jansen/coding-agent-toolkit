@@ -236,9 +236,20 @@ Write `<work-unit>/spec.md` using `spec-template.md` (sibling file) as the struc
 Fill every section. Leave NO `TODO`/`???` placeholders — if something is truly
 undecided, state the decision rule and put it under **Open Questions** with an owner.
 
-End by telling the user: spec is written. Next step is `/decompose`, which turns
-this spec into `<work-unit>/plan.md`. Both hosts run the same step from the same
-file: Claude Code invokes the `decompose` skill, Codex runs `/decompose` from
-`~/.codex/prompts/decompose.md`. It is not called `/plan` because on Claude Code
-that prefix enters built-in plan mode. The plan step must not need to ask the user
-anything - if it does, the spec was incomplete and we come back here.
+## Continue
+
+Once the user approved the playback and the spec is written, run the decompose
+step in this session without waiting for another prompt: invoke the `decompose` skill.
+That approval covers the whole chain: decompose, plan-issues, next-issue and
+ship run in turn until the milestone is merged. The step is named `decompose`
+because on Claude Code the `/plan` prefix enters built-in plan mode. It must
+not need to ask the user anything; if it does, the spec was incomplete and the
+chain returns here.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

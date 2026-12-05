@@ -112,3 +112,35 @@ def test_align_intake_rules_in_both_surfaces():
     assert "| Work | GitHub objects |" in intake
     assert intake.count("\n   |") == 5  # header, rule, three structure rows
     assert intake == section(prompt, "Intake")
+
+
+CHAIN = {
+    "align": "decompose",
+    "decompose": "plan-issues",
+    "plan-issues": "next-issue",
+    "next-issue": "ship",
+    "ship": "next-issue",
+}
+STOP = """Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached."""
+HANDS_BACK = re.compile(
+    r"(?i)next step is `/|name the next step|is the next verb|`/\S+` is next"
+    r"|tell(?:ing)? the user[^\n]*`/|suggest `/(?:decompose|next-issue|ship)`"
+)
+
+
+@pytest.mark.parametrize("step", sorted(CHAIN))
+def test_chain_continues(step):
+    """Each step runs the next one itself, under the same four stop conditions."""
+    skill, prompt = text(step)
+    after = CHAIN[step]
+    assert STOP in skill and STOP in prompt, "stop conditions differ from the canonical list"
+    assert f"invoke the `{after}` skill" in skill
+    assert f"read and follow `~/.codex/prompts/{after}.md`" in prompt
+    assert HANDS_BACK.findall(skill) == [], "canonical skill hands the next step to the user"
+    assert HANDS_BACK.findall(prompt) == [], "Codex prompt hands the next step to the user"

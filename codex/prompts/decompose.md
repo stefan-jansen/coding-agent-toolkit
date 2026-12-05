@@ -105,4 +105,16 @@ Verification row or a covering issue. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the plan path, milestone title, issue count, and that the check passed.
-Next step is `/plan-issues --repo <owner>/<name>` (dry-run), then `--apply`.
+
+## Continue
+
+Once `check_plan.py` passes, run plan-issues: read and follow `~/.codex/prompts/plan-issues.md`. Run its
+dry run first, then `--apply` when the dry run reports no problem.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

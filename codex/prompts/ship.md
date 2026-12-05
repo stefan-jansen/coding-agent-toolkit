@@ -193,7 +193,7 @@ Do not run `gh pr ready`, `gh pr merge` or `close_milestone.py` in dry-run.
 
 - A PR already merged → skip its merge, run the steps after it anyway (this
   recovers a run that stopped between the merge and the milestone close).
-- No ready PR and open sub-issues → suggest `/next-issue`.
+- No ready PR and open sub-issues → run next-issue (below).
 - Milestone already closed → `close_milestone.py` says so; nothing to do.
 
 ## Failure modes - fail loud
@@ -226,8 +226,21 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - milestone: closed with parent #<p> | open (<open sub-issues>)
 ```
 
-Then tell the user: the merges, anything skipped and why, and what's next (the
-next ready issue for `/next-issue`, or `/plan-issues` / `/align` once the
-milestone closed). If anything fell out of spec (a lost footer, a milestone
-that had to be hand-closed), list it as a candidate issue for the toolkit at
+Then report: the merges, anything skipped and why, and whether the milestone
+closed. If anything fell out of spec (a lost footer, a milestone that had to be
+hand-closed), list it as a candidate issue for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+
+## Continue
+
+After the merges, while the milestone is open, run next-issue: read and follow `~/.codex/prompts/next-issue.md`.
+Issues whose blockers just closed are ready now. Once the milestone closed, the
+chain is done: report it.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

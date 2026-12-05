@@ -44,19 +44,27 @@ shortcut.
 ## Step chain
 
 ```
-align           →  spec.md             (interrogation, or @brief.md seed)
-decompose       →  plan.md             (issue contract; check_plan.py --strict)
-plan-issues     →  milestone + due date, parent, sub-issues, Project items
-                   (dry-run default; --apply; materialize.py, idempotent)
-next-issue      →  branch + impl + tests + PR with Reuse / Performance /
-                   Tests sections (lowest-numbered open sub-issue)
-ship            →  check_pr.py gate, squash-merge, close milestone,
-                   hygiene + backlog report
+align           →  spec.md with Verification table; one approval
+decompose       →  plan.md             (issue contract; check_plan.py --strict --spec)
+plan-issues     →  milestone + due date, parent, sub-issues, blocked-by links,
+                   Project items (dry run, then --apply; materialize.py, idempotent)
+next-issue      →  claim: push branch issue-<N> + draft PR (select_issue.py);
+                   impl + tests; PR with Reuse / Performance / Tests sections
+ship            →  check_pr.py gate per issue PR, squash-merge; close milestone
+                   and parent when no sub-issue is open (close_milestone.py)
 backlog-review  →  classify open issues; apply only approved actions
 handoff         →  .workspace/transitions/YYYY-MM-DD/HHMMSS.md
 continue        →  read latest transition, verify, surface next steps
                    (no auto-execute)
 ```
+
+After the user approves the spec, each of align, decompose, plan-issues,
+next-issue and ship runs the next step itself (Codex: reads and follows the
+next prompt file), next-issue and ship alternating until the milestone closes.
+Every one of the five ends with the same four stop conditions, which
+`tests/test_prompt_consistency.py::test_chain_continues` holds identical. In a
+Claude session `merge_guard.py` (registered by the plugin's `hooks.json`) runs
+ship's gate on any other `gh pr merge` or merge API call.
 
 Each step lives under `skills/<step>/`. `decompose` is not called `plan`
 because `/plan` is Claude Code's built-in plan-mode prefix.

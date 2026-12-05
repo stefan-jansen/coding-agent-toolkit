@@ -202,7 +202,21 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - branch: <name or none>
 ```
 
-Then tell the user: issues are open, the milestone and Project are wired, the
-hygiene result, and that `/next-issue` is the next verb. If frictions surfaced
+Then report: issues are open, the milestone and Project are wired, and the
+hygiene result. If frictions surfaced
 (parse ambiguity, naming clash, anything hand-massaged), list them as candidate
 issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+
+## Continue
+
+After `--apply`, run next-issue: invoke the `next-issue` skill. A dry run the user
+asked for on its own ends with its report; in the chain, decompose runs the dry
+run and then `--apply`.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

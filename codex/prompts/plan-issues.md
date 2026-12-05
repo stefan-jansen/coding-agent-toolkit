@@ -99,7 +99,7 @@ directory first (`mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"`):
 - branch: <name or none>
 ```
 
-Tell the user the hygiene result and that `/next-issue` is next.
+Report the hygiene result.
 
 ## Failure modes
 
@@ -109,3 +109,17 @@ where it stopped. Never invent content.
 A plan with a `Project:` line needs the `project` scope on the `gh` token;
 without it `materialize.py` creates nothing and prints
 `gh auth refresh -h github.com -s project` for the user to run.
+
+## Continue
+
+After `--apply`, run next-issue: read and follow `~/.codex/prompts/next-issue.md`. A dry run the user
+asked for on its own ends with its report; in the chain, decompose runs the dry
+run and then `--apply`.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

@@ -111,9 +111,20 @@ build on, from the explore phase) · Existing surface (must not break — verifi
 not just recalled) · Open questions (each with a decision rule + owner, or
 marked deferred).
 
-Finish by telling the user: spec is written. Next step is `/decompose`, which
-turns this spec into `<work-unit>/plan.md` (the prompt is in
-`~/.codex/prompts/decompose.md`; a Claude session runs the same step as the
-`decompose` skill; it is not called `/plan` because on Claude Code that prefix
-enters built-in plan mode). The plan step must not need to ask the user anything - if it does,
-return to align.
+## Continue
+
+Once the user approved the playback and the spec is written, run the decompose
+step in this session without waiting for another prompt: read and follow `~/.codex/prompts/decompose.md`.
+That approval covers the whole chain: decompose, plan-issues, next-issue and
+ship run in turn until the milestone is merged. The step is named `decompose`
+because on Claude Code the `/plan` prefix enters built-in plan mode. It must
+not need to ask the user anything; if it does, the spec was incomplete and the
+chain returns here.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.
