@@ -113,7 +113,7 @@ non-destructively and backs up your settings first; re-run any time. Needs
 **Then, in any project:**
 
 ```bash
-/setup      # bootstrap this folder: .workspace/ + AGENTS.md (interview-driven)
+/setup:project  # bootstrap this folder: .workspace/ + AGENTS.md (interview-driven)
 /align      # start a piece of work; then /decompose → /plan-issues → /next-issue → /ship
 /handoff    # at a session/host/day boundary; resume with /continue
 ```
