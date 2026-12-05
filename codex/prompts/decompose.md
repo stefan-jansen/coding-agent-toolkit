@@ -57,6 +57,8 @@ Blocked by: Issue <N>    (only when gated)
 ```
 
 - Exactly one `### Milestone:` line, title in backticks.
+  A plan with exactly one issue (align's intake chose "one issue") omits it;
+  plan-issues then creates the issue alone, with no milestone and no parent.
 - `**Issue <N> - <title>**` on its own line, numbered from 1, no gaps, plain dash.
 - An issue's body runs to the next `**Issue N`, the next `## ` heading, or EOF.
   Every issue needs a body, and no `## ` section may sit between two issues.

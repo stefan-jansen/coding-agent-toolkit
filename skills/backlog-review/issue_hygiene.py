@@ -5,8 +5,9 @@
     issue_hygiene.py --project <owner/number> [--json]
 
 Required per open issue: an assignee; exactly one `priority:p0`-`p2` label; a
-milestone with a due date; a parent issue when the body carries the
-`<!-- plan-issues -->` marker; a non-empty `Acceptance criteria` section.
+non-empty `Acceptance criteria` section; a due date on its milestone, if it has
+one. A sub-issue of a plan (body marker `<!-- plan-issues -->`) also needs a
+milestone and a parent issue. A one-PR issue needs neither.
 
 Exits 1 when any violation exists, 0 when none, 2 on a usage or `gh` error.
 Stdlib plus the `gh` CLI. `plan-issues`, `ship` and `backlog-review` run this
@@ -194,6 +195,33 @@ def milestone_issues(repo: str, number: int) -> list[dict]:
             raise GhError(f"{repo} has no milestone #{number}")
         return milestone["issues"]
 
+    return _rest_keys(_pages(page))
+
+
+ALL_ISSUES_QUERY = """
+query($owner: String!, $name: String!, $first: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(states: [OPEN, CLOSED], first: $first, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { id databaseId number title body state }
+    }
+  }
+}
+"""
+
+
+def all_issues(repo: str) -> list[dict]:
+    """Every issue in the repo, open or closed, through GraphQL; keys as milestone_issues."""
+    owner, name = repo.split("/", 1)
+
+    def page(after):
+        data = graphql(ALL_ISSUES_QUERY, owner=owner, name=name, first=PAGE_SIZE, after=after)
+        return data["repository"]["issues"]
+
+    return _rest_keys(_pages(page))
+
+
+def _rest_keys(nodes: list[dict]) -> list[dict]:
     return [
         {
             "number": n["number"],
@@ -203,7 +231,7 @@ def milestone_issues(repo: str, number: int) -> list[dict]:
             "id": n["databaseId"],
             "node_id": n["id"],
         }
-        for n in _pages(page)
+        for n in nodes
     ]
 
 
@@ -293,11 +321,13 @@ def violations(issue: dict) -> list[dict]:
             ("priority", "no priority:p0-p2 label" if not prios else "labels " + ", ".join(prios))
         )
     milestone = issue.get("milestone")
+    planned = PLAN_MARKER in (issue.get("body") or "")
     if not milestone:
-        found.append(("milestone", "no milestone"))
+        if planned:
+            found.append(("milestone", "plan sub-issue without a milestone"))
     elif not milestone.get("dueOn"):
         found.append(("milestone-due-date", f"milestone '{milestone['title']}' has no due date"))
-    if PLAN_MARKER in (issue.get("body") or "") and not issue.get("parent"):
+    if planned and not issue.get("parent"):
         found.append(("parent", "plan issue without a parent issue"))
     if not has_content(section(issue.get("body"), "Acceptance criteria")):
         found.append(("acceptance-criteria", "no non-empty 'Acceptance criteria' section"))

@@ -130,6 +130,11 @@ In order, each step matching existing objects before creating anything:
    linked to the repo if absent, with a `Target date` field; each issue added
    as an item unless present, with Target date = the due date and Status = Todo.
 
+**One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
+(align's intake chose "one issue") becomes one issue with the plan's assignee,
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
+title and marker on a re-run. No milestone, no parent, no links.
+
 A plan without a `Project:` line skips step 8 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
 the new shape it reads `0 violations`. Show it, then the backlog-review report

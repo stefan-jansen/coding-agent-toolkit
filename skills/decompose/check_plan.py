@@ -3,7 +3,9 @@
 
     check_plan.py [--strict] [--spec <path/to/spec.md>] <path/to/plan.md>
 
-Exits 1 and names the offending line on a shape violation, including a
+A plan with exactly one issue may omit the milestone heading; plan-issues then
+creates the issue alone. Exits 1 and names the offending line on a shape
+violation, including a
 `Blocked by:` line that names a missing issue, the issue itself, or a cycle. The issue-contract
 fields (plan-level `Due:`, `Assignee:`, `Project:`; per issue `Priority:` and
 the `Deliverable`, `Acceptance criteria` and `Tests` sections) print one
@@ -101,7 +103,8 @@ def check(lines: list[str]) -> list[str]:
     errors: list[str] = []
 
     milestones = [(i + 1, m.group(1)) for i, ln in enumerate(lines) if (m := MILESTONE.match(ln))]
-    if not milestones:
+    single = len([ln for ln in lines if ISSUE.match(ln)]) == 1
+    if not milestones and not single:  # a one-issue plan needs no milestone
         near = [i + 1 for i, ln in enumerate(lines) if ln.lstrip().startswith("### Milestone")]
         where = f" (closest: line {near[0]})" if near else ""
         errors.append(f"no '### Milestone: `<version> - <title>`' heading found{where}")
@@ -306,7 +309,8 @@ def main(argv: list[str] | None = None) -> int:
 
     plan = parse(lines)
     print(f"check_plan: OK {path}")
-    print(f"  milestone: {plan['milestones'][0][1]}")
+    ms = plan["milestones"][0][1] if plan["milestones"] else "none (one-issue plan)"
+    print(f"  milestone: {ms}")
     print(f"  issues:    {len(plan['issues'])}")
     if spec is not None:
         print(f"  coverage:  every acceptance criterion in {spec} has a covering issue")

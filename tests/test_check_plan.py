@@ -206,3 +206,18 @@ def test_parse_reads_covers_and_blocked_by():
     issues = check_plan.parse(AUTORUN.splitlines())["issues"]
     assert issues[0]["covers"] == [1, 2]
     assert issues[6]["blocked_by"] == [1, 2, 3, 4, 5, 6]
+
+
+def test_single_issue_plan_without_milestone_passes():
+    """A one-PR change needs no milestone; check_plan used to demand the heading."""
+    proc = run(PLANS / "single.md", "--strict")
+    assert proc.returncode == 0, proc.stderr
+    assert "milestone: none (one-issue plan)" in proc.stdout
+
+
+def test_two_issue_plan_without_milestone_still_fails(tmp_path):
+    text = (PLANS / "sandbox.md").read_text()
+    text = "\n".join(ln for ln in text.splitlines() if not ln.startswith("### Milestone:"))
+    proc = run(write(tmp_path, "plan.md", text + "\n"))
+    assert proc.returncode == 1
+    assert "no '### Milestone:" in proc.stderr

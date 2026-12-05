@@ -64,6 +64,11 @@ gh auth status --hostname github.com
 python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <plan-path> --apply
 ```
 
+**One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
+(align's intake chose "one issue") becomes one issue with the plan's assignee,
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
+title and marker on a re-run. No milestone, no parent, no links.
+
 Each object is matched before it is created: labels case-insensitively, the
 milestone by title, the parent by its marker, sub-issues by exact title in the
 milestone, sub-issue and blocked-by links and Project items by presence, the

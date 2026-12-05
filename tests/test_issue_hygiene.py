@@ -31,7 +31,12 @@ SEEDS = {
     "no-assignee": ({"assignee"}, dict(body=AC, assignee=None)),
     "no-priority": ({"priority"}, dict(body=AC, labels=())),
     "two-priorities": ({"priority"}, dict(body=AC, labels=("priority:p1", "priority:p2"))),
-    "no-milestone": ({"milestone"}, dict(body=AC, milestone=None)),
+    # A one-PR issue needs no milestone; a plan sub-issue does.
+    "standalone-no-milestone": (set(), dict(body=AC, milestone=None)),
+    "no-milestone": (
+        {"milestone"},
+        dict(body=ih.PLAN_MARKER + "\n\n" + AC, parent=True, milestone=None),
+    ),
     "no-due-date": ({"milestone-due-date"}, dict(body=AC, milestone="nodue")),
     "no-parent": ({"parent"}, dict(body=ih.PLAN_MARKER + "\n\n" + AC)),
     "empty-acceptance": ({"acceptance-criteria"}, dict(body=EMPTY_AC)),
@@ -79,7 +84,9 @@ def seeded():
                 labels=spec.get("labels", ("priority:p1",)),
                 milestone=ms[milestone_key] if milestone_key else None,
             )
-        sb.add_sub_issue(numbers["parent-complete"], numbers["child-complete"])
+        for name, (_fields, spec) in SEEDS.items():
+            if spec.get("parent"):
+                sb.add_sub_issue(numbers["parent-complete"], numbers[name])
         closed = sb.gh_issue_create(f"[{tok}] hygiene probe closed", "no fields at all")
         sb.ih.rest(f"repos/{sb.REPO}/issues/{closed}", "PATCH", state="closed")
         numbers["closed"] = closed
@@ -188,7 +195,7 @@ def test_replay_reports_each_missing_field(replay, name):
 def test_replay_complete_issues_report_nothing(replay):
     rec, issues, got = _repo_result(replay)
     complete = [t for t, f in rec["seeds"].items() if not f]
-    assert len(complete) == 2
+    assert len(complete) == 3  # parent, child, and a one-PR issue without a milestone
     for title in complete:
         assert title in {i["title"] for i in issues}
         assert title not in got

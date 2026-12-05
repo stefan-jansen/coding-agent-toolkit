@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import issue_hygiene as ih
@@ -20,19 +21,10 @@ SCRIPT = Path(materialize.__file__)
 PLANS = Path(__file__).parent / "fixtures" / "plans"
 
 
-def apply(plan: Path, milestone: str) -> subprocess.CompletedProcess:
+def apply(plan: Path, milestone: str | None) -> subprocess.CompletedProcess:
+    override = ["--milestone", milestone] if milestone else []
     return subprocess.run(
-        [
-            sys.executable,
-            str(SCRIPT),
-            "--repo",
-            sb.REPO,
-            "--plan",
-            str(plan),
-            "--milestone",
-            milestone,
-            "--apply",
-        ],
+        [sys.executable, str(SCRIPT), "--repo", sb.REPO, "--plan", str(plan), *override, "--apply"],
         capture_output=True,
         text=True,
     )
@@ -259,3 +251,48 @@ def test_rewrite_refs_leaves_the_footer_and_is_idempotent():
     once = materialize.rewrite_refs(body, NUMBERS)
     assert once == body.replace("Needs Issue 1.", "Needs Issue #20.")
     assert materialize.rewrite_refs(once, NUMBERS) == once
+
+
+def project_target(number: int, wait: float = 30) -> str | None:
+    """The item's Target date; Project field values read back seconds after the write."""
+    deadline = time.monotonic() + wait
+    while True:
+        target = sb.project_items(sb.project_number()).get(number, {}).get("target")
+        if target or time.monotonic() > deadline:
+            return target
+        time.sleep(3)
+
+
+@pytest.mark.github
+def test_single_issue_plan_creates_issue_only(tmp_path):
+    """One issue, no milestone, no parent; a re-run creates nothing."""
+    title = f"Single probe issue {sb.token()}"
+    plan = tmp_path / "plan.md"
+    plan.write_text((PLANS / "single.md").read_text().replace("Single probe issue", title))
+    milestones_before = len(sb.milestones_titled(""))
+    numbers: list[int] = []
+    try:
+        first = apply(plan, None)
+        assert first.returncode == 0, first.stderr
+        numbers = sb.issues_mentioning(str(plan))
+        assert len(numbers) == 1
+        issue = sb.issue(numbers[0])
+        assert issue["milestone"] is None
+        assert sb.sub_issue_links([issue]) == 0 and not issue.get("parent_issue_url")
+        assert [a["login"] for a in issue["assignees"]] == [sb.ASSIGNEE]
+        assert project_target(numbers[0]) == "2027-03-31", first.stdout
+        assert len(sb.milestones_titled("")) == milestones_before
+        assert "0 violations" in first.stdout
+        second = apply(plan, None)
+        assert second.returncode == 0, second.stderr
+        assert "created" not in second.stdout
+        assert sb.issues_mentioning(str(plan)) == numbers
+    finally:
+        for n in numbers:
+            sb.delete_issue(n)
+
+
+def test_dry_run_of_single_issue_plan_names_no_milestone(capsys):
+    assert materialize.main(["--repo", sb.REPO, "--plan", str(PLANS / "single.md")]) == 0
+    out = capsys.readouterr().out
+    assert "milestone: none (one-issue plan" in out and "parent:" not in out

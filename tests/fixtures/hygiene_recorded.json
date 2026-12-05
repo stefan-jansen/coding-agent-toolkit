@@ -7,18 +7,18 @@
      "issues": {
       "pageInfo": {
        "hasNextPage": true,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOToyNFrPAAAAAY2ky94="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoxNlrPAAAAAZZkS70="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTJ_g",
-        "number": 3,
-        "title": "[566394] hygiene probe parent-complete",
+        "id": "I_kwDOV_o2ws8AAAABlmRJ9w",
+        "number": 361,
+        "title": "[a4a648] hygiene probe parent-complete",
         "body": "Objective.\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/3",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/361",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:21Z",
-        "createdAt": "2026-11-28T21:29:20Z",
+        "updatedAt": "2026-12-05T21:53:14Z",
+        "createdAt": "2026-12-05T21:53:13Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -37,22 +37,74 @@
          ]
         },
         "milestone": {
-         "number": 3,
-         "title": "hygiene 566394 complete",
+         "number": 115,
+         "title": "hygiene a4a648 complete",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:13Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:14Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:16Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "SubIssueAddedEvent",
+           "createdAt": "2026-12-05T21:53:34Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "SubIssueAddedEvent",
+           "createdAt": "2026-12-05T21:53:35Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTL3g",
-        "number": 4,
-        "title": "[566394] hygiene probe child-complete",
+        "id": "I_kwDOV_o2ws8AAAABlmRLvQ",
+        "number": 362,
+        "title": "[a4a648] hygiene probe child-complete",
         "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/4",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/362",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:24Z",
-        "createdAt": "2026-11-28T21:29:24Z",
+        "updatedAt": "2026-12-05T21:53:16Z",
+        "createdAt": "2026-12-05T21:53:16Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -71,16 +123,60 @@
          ]
         },
         "milestone": {
-         "number": 3,
-         "title": "hygiene 566394 complete",
+         "number": 115,
+         "title": "hygiene a4a648 complete",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
         "parent": {
-         "number": 3,
+         "number": 361,
          "repository": {
           "nameWithOwner": "stefan-jansen/workflow-sandbox"
          }
+        },
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:16Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:16Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:18Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "ParentIssueAddedEvent",
+           "createdAt": "2026-12-05T21:53:34Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
         }
        }
       ]
@@ -89,24 +185,24 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOToyNFrPAAAAAY2ky94=",
+   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoxNlrPAAAAAZZkS70=",
    "data": {
     "repository": {
      "issues": {
       "pageInfo": {
        "hasNextPage": true,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOToyN1rPAAAAAY2kzic="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoxOVrPAAAAAZZkTtc="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTNGA",
-        "number": 5,
-        "title": "[566394] hygiene probe no-assignee",
+        "id": "I_kwDOV_o2ws8AAAABlmRNqQ",
+        "number": 363,
+        "title": "[a4a648] hygiene probe no-assignee",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/5",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/363",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:26Z",
-        "createdAt": "2026-11-28T21:29:26Z",
+        "updatedAt": "2026-12-05T21:53:18Z",
+        "createdAt": "2026-12-05T21:53:18Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -121,22 +217,50 @@
          ]
         },
         "milestone": {
-         "number": 4,
-         "title": "hygiene 566394 broken",
+         "number": 116,
+         "title": "hygiene a4a648 broken",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:18Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:19Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTOJw",
-        "number": 6,
-        "title": "[566394] hygiene probe no-priority",
+        "id": "I_kwDOV_o2ws8AAAABlmRO1w",
+        "number": 364,
+        "title": "[a4a648] hygiene probe no-priority",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/6",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/364",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:28Z",
-        "createdAt": "2026-11-28T21:29:27Z",
+        "updatedAt": "2026-12-05T21:53:20Z",
+        "createdAt": "2026-12-05T21:53:19Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -151,12 +275,40 @@
          "nodes": []
         },
         "milestone": {
-         "number": 4,
-         "title": "hygiene 566394 broken",
+         "number": 116,
+         "title": "hygiene a4a648 broken",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:19Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:20Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
        }
       ]
      }
@@ -164,24 +316,24 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOToyN1rPAAAAAY2kzic=",
+   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoxOVrPAAAAAZZkTtc=",
    "data": {
     "repository": {
      "issues": {
       "pageInfo": {
        "hasNextPage": true,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOTozMlrPAAAAAY2k0Rs="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoyM1rPAAAAAZZkUik="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTPoQ",
-        "number": 7,
-        "title": "[566394] hygiene probe two-priorities",
+        "id": "I_kwDOV_o2ws8AAAABlmRQMw",
+        "number": 365,
+        "title": "[a4a648] hygiene probe two-priorities",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/7",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/365",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:30Z",
-        "createdAt": "2026-11-28T21:29:30Z",
+        "updatedAt": "2026-12-05T21:53:22Z",
+        "createdAt": "2026-12-05T21:53:21Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -203,22 +355,66 @@
          ]
         },
         "milestone": {
-         "number": 4,
-         "title": "hygiene 566394 broken",
+         "number": 116,
+         "title": "hygiene a4a648 broken",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:22Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:22Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
        },
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTRGw",
-        "number": 8,
-        "title": "[566394] hygiene probe no-milestone",
+        "id": "I_kwDOV_o2ws8AAAABlmRSKQ",
+        "number": 366,
+        "title": "[a4a648] hygiene probe standalone-no-milestone",
         "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/8",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/366",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:32Z",
-        "createdAt": "2026-11-28T21:29:32Z",
+        "updatedAt": "2026-12-05T21:53:24Z",
+        "createdAt": "2026-12-05T21:53:23Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -237,7 +433,35 @@
          ]
         },
         "milestone": null,
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:23Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:24Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
        }
       ]
      }
@@ -245,24 +469,94 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOTozMlrPAAAAAY2k0Rs=",
+   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoyM1rPAAAAAZZkUik=",
    "data": {
     "repository": {
      "issues": {
       "pageInfo": {
        "hasNextPage": true,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOTozOFrPAAAAAY2k1GY="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoyN1rPAAAAAZZkVLk="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTSWg",
-        "number": 9,
-        "title": "[566394] hygiene probe no-due-date",
-        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/9",
+        "id": "I_kwDOV_o2ws8AAAABlmRTVQ",
+        "number": 367,
+        "title": "[a4a648] hygiene probe no-milestone",
+        "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/367",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:35Z",
-        "createdAt": "2026-11-28T21:29:34Z",
+        "updatedAt": "2026-12-05T21:53:25Z",
+        "createdAt": "2026-12-05T21:53:25Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": null,
+        "parent": {
+         "number": 361,
+         "repository": {
+          "nameWithOwner": "stefan-jansen/workflow-sandbox"
+         }
+        },
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:25Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:27Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "ParentIssueAddedEvent",
+           "createdAt": "2026-12-05T21:53:35Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABlmRUuQ",
+        "number": 368,
+        "title": "[a4a648] hygiene probe no-due-date",
+        "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/368",
+        "state": "OPEN",
+        "updatedAt": "2026-12-05T21:53:27Z",
+        "createdAt": "2026-12-05T21:53:27Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -281,46 +575,48 @@
          ]
         },
         "milestone": {
-         "number": 5,
-         "title": "hygiene 566394 no due date",
+         "number": 117,
+         "title": "hygiene a4a648 no due date",
          "dueOn": null,
          "state": "OPEN"
         },
-        "parent": null
-       },
-       {
-        "id": "I_kwDOV_o2ws8AAAABjaTUZg",
-        "number": 10,
-        "title": "[566394] hygiene probe no-parent",
-        "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/10",
-        "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:39Z",
-        "createdAt": "2026-11-28T21:29:38Z",
-        "repository": {
-         "nameWithOwner": "stefan-jansen/workflow-sandbox"
-        },
-        "assignees": {
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
          "nodes": [
           {
-           "login": "stefan-jansen"
-          }
-         ]
-        },
-        "labels": {
-         "nodes": [
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:27Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
           {
-           "name": "priority:p1"
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:27Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:28Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
           }
          ]
-        },
-        "milestone": {
-         "number": 4,
-         "title": "hygiene 566394 broken",
-         "dueOn": "2027-01-15T00:00:00Z",
-         "state": "OPEN"
-        },
-        "parent": null
+        }
        }
       ]
      }
@@ -328,24 +624,24 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOTozOFrPAAAAAY2k1GY=",
+   "after": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzoyN1rPAAAAAZZkVLk=",
    "data": {
     "repository": {
      "issues": {
       "pageInfo": {
        "hasNextPage": false,
-       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMS0yOFQyMToyOTo0MVrPAAAAAY2k1pM="
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNVQyMTo1MzozMVrPAAAAAZZkWDo="
       },
       "nodes": [
        {
-        "id": "I_kwDOV_o2ws8AAAABjaTWkw",
-        "number": 11,
-        "title": "[566394] hygiene probe empty-acceptance",
-        "body": "### Acceptance criteria\n\n<!-- fill in -->\n\n### Notes\n\nwritten later\n",
-        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/11",
+        "id": "I_kwDOV_o2ws8AAAABlmRWPQ",
+        "number": 369,
+        "title": "[a4a648] hygiene probe no-parent",
+        "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/369",
         "state": "OPEN",
-        "updatedAt": "2026-11-28T21:29:42Z",
-        "createdAt": "2026-11-28T21:29:41Z",
+        "updatedAt": "2026-12-05T21:53:29Z",
+        "createdAt": "2026-12-05T21:53:29Z",
         "repository": {
          "nameWithOwner": "stefan-jansen/workflow-sandbox"
         },
@@ -364,12 +660,115 @@
          ]
         },
         "milestone": {
-         "number": 4,
-         "title": "hygiene 566394 broken",
+         "number": 116,
+         "title": "hygiene a4a648 broken",
          "dueOn": "2027-01-15T00:00:00Z",
          "state": "OPEN"
         },
-        "parent": null
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:29Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:29Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:31Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          },
+          {
+           "__typename": "ProjectV2ItemStatusChangedEvent"
+          }
+         ]
+        }
+       },
+       {
+        "id": "I_kwDOV_o2ws8AAAABlmRYOg",
+        "number": 370,
+        "title": "[a4a648] hygiene probe empty-acceptance",
+        "body": "### Acceptance criteria\n\n<!-- fill in -->\n\n### Notes\n\nwritten later\n",
+        "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/370",
+        "state": "OPEN",
+        "updatedAt": "2026-12-05T21:53:32Z",
+        "createdAt": "2026-12-05T21:53:31Z",
+        "repository": {
+         "nameWithOwner": "stefan-jansen/workflow-sandbox"
+        },
+        "assignees": {
+         "nodes": [
+          {
+           "login": "stefan-jansen"
+          }
+         ]
+        },
+        "labels": {
+         "nodes": [
+          {
+           "name": "priority:p1"
+          }
+         ]
+        },
+        "milestone": {
+         "number": 116,
+         "title": "hygiene a4a648 broken",
+         "dueOn": "2027-01-15T00:00:00Z",
+         "state": "OPEN"
+        },
+        "parent": null,
+        "lastEditedAt": null,
+        "editor": null,
+        "timelineItems": {
+         "nodes": [
+          {
+           "__typename": "MilestonedEvent",
+           "createdAt": "2026-12-05T21:53:31Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AssignedEvent",
+           "createdAt": "2026-12-05T21:53:32Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "LabeledEvent",
+           "createdAt": "2026-12-05T21:53:34Z",
+           "actor": {
+            "__typename": "User",
+            "login": "stefan-jansen"
+           }
+          },
+          {
+           "__typename": "AddedToProjectV2Event"
+          }
+         ]
+        }
        }
       ]
      }
@@ -387,20 +786,20 @@
       "items": {
        "pageInfo": {
         "hasNextPage": true,
-        "endCursor": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuNc4TLLZc"
+        "endCursor": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuNc4Tsbpz"
        },
        "nodes": [
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTJ_g",
-          "number": 3,
-          "title": "[566394] hygiene probe parent-complete",
+          "id": "I_kwDOV_o2ws8AAAABlmRJ9w",
+          "number": 361,
+          "title": "[a4a648] hygiene probe parent-complete",
           "body": "Objective.\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/3",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/361",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:21Z",
-          "createdAt": "2026-11-28T21:29:20Z",
+          "updatedAt": "2026-12-05T21:53:14Z",
+          "createdAt": "2026-12-05T21:53:13Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -419,25 +818,77 @@
            ]
           },
           "milestone": {
-           "number": 3,
-           "title": "hygiene 566394 complete",
+           "number": 115,
+           "title": "hygiene a4a648 complete",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:13Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:14Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:16Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "SubIssueAddedEvent",
+             "createdAt": "2026-12-05T21:53:34Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "SubIssueAddedEvent",
+             "createdAt": "2026-12-05T21:53:35Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         },
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTL3g",
-          "number": 4,
-          "title": "[566394] hygiene probe child-complete",
+          "id": "I_kwDOV_o2ws8AAAABlmRLvQ",
+          "number": 362,
+          "title": "[a4a648] hygiene probe child-complete",
           "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/4",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/362",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:24Z",
-          "createdAt": "2026-11-28T21:29:24Z",
+          "updatedAt": "2026-12-05T21:53:16Z",
+          "createdAt": "2026-12-05T21:53:16Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -456,16 +907,60 @@
            ]
           },
           "milestone": {
-           "number": 3,
-           "title": "hygiene 566394 complete",
+           "number": 115,
+           "title": "hygiene a4a648 complete",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
           "parent": {
-           "number": 3,
+           "number": 361,
            "repository": {
             "nameWithOwner": "stefan-jansen/workflow-sandbox"
            }
+          },
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:16Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:16Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:18Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "ParentIssueAddedEvent",
+             "createdAt": "2026-12-05T21:53:34Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
           }
          }
         }
@@ -476,7 +971,7 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuNc4TLLZc",
+   "after": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuNc4Tsbpz",
    "data": {
     "user": {
      "projectV2": {
@@ -484,20 +979,20 @@
       "items": {
        "pageInfo": {
         "hasNextPage": true,
-        "endCursor": "Y3Vyc29yOnYyOpKrMDAwMDAwMDAuMjXOEyy2eQ=="
+        "endCursor": "Y3Vyc29yOnYyOpKrMDAwMDAwMDAuMjXOE7G6hw=="
        },
        "nodes": [
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTNGA",
-          "number": 5,
-          "title": "[566394] hygiene probe no-assignee",
+          "id": "I_kwDOV_o2ws8AAAABlmRNqQ",
+          "number": 363,
+          "title": "[a4a648] hygiene probe no-assignee",
           "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/5",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/363",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:26Z",
-          "createdAt": "2026-11-28T21:29:26Z",
+          "updatedAt": "2026-12-05T21:53:18Z",
+          "createdAt": "2026-12-05T21:53:18Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -512,25 +1007,144 @@
            ]
           },
           "milestone": {
-           "number": 4,
-           "title": "hygiene 566394 broken",
+           "number": 116,
+           "title": "hygiene a4a648 broken",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:18Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:19Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         },
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTOJw",
-          "number": 6,
-          "title": "[566394] hygiene probe no-priority",
-          "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/6",
+          "id": "I_kwDOV_o2ws8AAAABlmRTVQ",
+          "number": 367,
+          "title": "[a4a648] hygiene probe no-milestone",
+          "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/367",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:28Z",
-          "createdAt": "2026-11-28T21:29:27Z",
+          "updatedAt": "2026-12-05T21:53:25Z",
+          "createdAt": "2026-12-05T21:53:25Z",
+          "repository": {
+           "nameWithOwner": "stefan-jansen/workflow-sandbox"
+          },
+          "assignees": {
+           "nodes": [
+            {
+             "login": "stefan-jansen"
+            }
+           ]
+          },
+          "labels": {
+           "nodes": [
+            {
+             "name": "priority:p1"
+            }
+           ]
+          },
+          "milestone": null,
+          "parent": {
+           "number": 361,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:25Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:27Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "ParentIssueAddedEvent",
+             "createdAt": "2026-12-05T21:53:35Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "after": "Y3Vyc29yOnYyOpKrMDAwMDAwMDAuMjXOE7G6hw==",
+   "data": {
+    "user": {
+     "projectV2": {
+      "title": "Workflow sandbox",
+      "items": {
+       "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "Y3Vyc29yOnYyOpK5MDAwMDAwMDAuMTY2NjY2NjY2NjY2NjY2Ns4Tsbqt"
+       },
+       "nodes": [
+        {
+         "content": {
+          "__typename": "Issue",
+          "id": "I_kwDOV_o2ws8AAAABlmRO1w",
+          "number": 364,
+          "title": "[a4a648] hygiene probe no-priority",
+          "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/364",
+          "state": "OPEN",
+          "updatedAt": "2026-12-05T21:53:20Z",
+          "createdAt": "2026-12-05T21:53:19Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -545,43 +1159,53 @@
            "nodes": []
           },
           "milestone": {
-           "number": 4,
-           "title": "hygiene 566394 broken",
+           "number": 116,
+           "title": "hygiene a4a648 broken",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:19Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:20Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
-        }
-       ]
-      }
-     }
-    }
-   }
-  },
-  {
-   "after": "Y3Vyc29yOnYyOpKrMDAwMDAwMDAuMjXOEyy2eQ==",
-   "data": {
-    "user": {
-     "projectV2": {
-      "title": "Workflow sandbox",
-      "items": {
-       "pageInfo": {
-        "hasNextPage": true,
-        "endCursor": "Y3Vyc29yOnYyOpK5MDAwMDAwMDAuMTY2NjY2NjY2NjY2NjY2Ns4TLLae"
-       },
-       "nodes": [
+        },
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTPoQ",
-          "number": 7,
-          "title": "[566394] hygiene probe two-priorities",
+          "id": "I_kwDOV_o2ws8AAAABlmRQMw",
+          "number": 365,
+          "title": "[a4a648] hygiene probe two-priorities",
           "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/7",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/365",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:30Z",
-          "createdAt": "2026-11-28T21:29:30Z",
+          "updatedAt": "2026-12-05T21:53:22Z",
+          "createdAt": "2026-12-05T21:53:21Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -603,44 +1227,56 @@
            ]
           },
           "milestone": {
-           "number": 4,
-           "title": "hygiene 566394 broken",
+           "number": 116,
+           "title": "hygiene a4a648 broken",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
-          "parent": null
-         }
-        },
-        {
-         "content": {
-          "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTRGw",
-          "number": 8,
-          "title": "[566394] hygiene probe no-milestone",
-          "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/8",
-          "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:32Z",
-          "createdAt": "2026-11-28T21:29:32Z",
-          "repository": {
-           "nameWithOwner": "stefan-jansen/workflow-sandbox"
-          },
-          "assignees": {
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
            "nodes": [
             {
-             "login": "stefan-jansen"
-            }
-           ]
-          },
-          "labels": {
-           "nodes": [
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:22Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
             {
-             "name": "priority:p1"
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:22Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:23Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:23Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
             }
            ]
-          },
-          "milestone": null,
-          "parent": null
+          }
          }
         }
        ]
@@ -650,7 +1286,7 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpK5MDAwMDAwMDAuMTY2NjY2NjY2NjY2NjY2Ns4TLLae",
+   "after": "Y3Vyc29yOnYyOpK5MDAwMDAwMDAuMTY2NjY2NjY2NjY2NjY2Ns4Tsbqt",
    "data": {
     "user": {
      "projectV2": {
@@ -658,20 +1294,20 @@
       "items": {
        "pageInfo": {
         "hasNextPage": true,
-        "endCursor": "Y3Vyc29yOnYyOpKsMDAwMDAwMDAuMTI1zhMstsU="
+        "endCursor": "Y3Vyc29yOnYyOpKsMDAwMDAwMDAuMTI1zhOxutk="
        },
        "nodes": [
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTSWg",
-          "number": 9,
-          "title": "[566394] hygiene probe no-due-date",
+          "id": "I_kwDOV_o2ws8AAAABlmRSKQ",
+          "number": 366,
+          "title": "[a4a648] hygiene probe standalone-no-milestone",
           "body": "### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/9",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/366",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:35Z",
-          "createdAt": "2026-11-28T21:29:34Z",
+          "updatedAt": "2026-12-05T21:53:24Z",
+          "createdAt": "2026-12-05T21:53:23Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -689,26 +1325,49 @@
             }
            ]
           },
-          "milestone": {
-           "number": 5,
-           "title": "hygiene 566394 no due date",
-           "dueOn": null,
-           "state": "OPEN"
-          },
-          "parent": null
+          "milestone": null,
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:23Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:24Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         },
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTUZg",
-          "number": 10,
-          "title": "[566394] hygiene probe no-parent",
-          "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/10",
+          "id": "I_kwDOV_o2ws8AAAABlmRUuQ",
+          "number": 368,
+          "title": "[a4a648] hygiene probe no-due-date",
+          "body": "### Acceptance criteria\n\n- the change does what the title says\n",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/368",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:39Z",
-          "createdAt": "2026-11-28T21:29:38Z",
+          "updatedAt": "2026-12-05T21:53:27Z",
+          "createdAt": "2026-12-05T21:53:27Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -727,12 +1386,48 @@
            ]
           },
           "milestone": {
-           "number": 4,
-           "title": "hygiene 566394 broken",
-           "dueOn": "2027-01-15T00:00:00Z",
+           "number": 117,
+           "title": "hygiene a4a648 no due date",
+           "dueOn": null,
            "state": "OPEN"
           },
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:27Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:27Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:28Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         }
        ]
@@ -742,28 +1437,28 @@
    }
   },
   {
-   "after": "Y3Vyc29yOnYyOpKsMDAwMDAwMDAuMTI1zhMstsU=",
+   "after": "Y3Vyc29yOnYyOpKsMDAwMDAwMDAuMTI1zhOxutk=",
    "data": {
     "user": {
      "projectV2": {
       "title": "Workflow sandbox",
       "items": {
        "pageInfo": {
-        "hasNextPage": false,
-        "endCursor": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuMc4TLLbi"
+        "hasNextPage": true,
+        "endCursor": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuMc4Tsbr-"
        },
        "nodes": [
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTWkw",
-          "number": 11,
-          "title": "[566394] hygiene probe empty-acceptance",
-          "body": "### Acceptance criteria\n\n<!-- fill in -->\n\n### Notes\n\nwritten later\n",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/11",
+          "id": "I_kwDOV_o2ws8AAAABlmRWPQ",
+          "number": 369,
+          "title": "[a4a648] hygiene probe no-parent",
+          "body": "<!-- plan-issues -->\n\n### Acceptance criteria\n\n- the change does what the title says\n",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/369",
           "state": "OPEN",
-          "updatedAt": "2026-11-28T21:29:42Z",
-          "createdAt": "2026-11-28T21:29:41Z",
+          "updatedAt": "2026-12-05T21:53:29Z",
+          "createdAt": "2026-12-05T21:53:29Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -782,25 +1477,152 @@
            ]
           },
           "milestone": {
-           "number": 4,
-           "title": "hygiene 566394 broken",
+           "number": 116,
+           "title": "hygiene a4a648 broken",
            "dueOn": "2027-01-15T00:00:00Z",
            "state": "OPEN"
           },
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:29Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:29Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:31Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         },
         {
          "content": {
           "__typename": "Issue",
-          "id": "I_kwDOV_o2ws8AAAABjaTYWA",
-          "number": 12,
-          "title": "[566394] hygiene probe closed",
+          "id": "I_kwDOV_o2ws8AAAABlmRYOg",
+          "number": 370,
+          "title": "[a4a648] hygiene probe empty-acceptance",
+          "body": "### Acceptance criteria\n\n<!-- fill in -->\n\n### Notes\n\nwritten later\n",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/370",
+          "state": "OPEN",
+          "updatedAt": "2026-12-05T21:53:32Z",
+          "createdAt": "2026-12-05T21:53:31Z",
+          "repository": {
+           "nameWithOwner": "stefan-jansen/workflow-sandbox"
+          },
+          "assignees": {
+           "nodes": [
+            {
+             "login": "stefan-jansen"
+            }
+           ]
+          },
+          "labels": {
+           "nodes": [
+            {
+             "name": "priority:p1"
+            }
+           ]
+          },
+          "milestone": {
+           "number": 116,
+           "title": "hygiene a4a648 broken",
+           "dueOn": "2027-01-15T00:00:00Z",
+           "state": "OPEN"
+          },
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "MilestonedEvent",
+             "createdAt": "2026-12-05T21:53:31Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AssignedEvent",
+             "createdAt": "2026-12-05T21:53:32Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "LabeledEvent",
+             "createdAt": "2026-12-05T21:53:34Z",
+             "actor": {
+              "__typename": "User",
+              "login": "stefan-jansen"
+             }
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "after": "Y3Vyc29yOnYyOpKqMDAwMDAwMDAuMc4Tsbr-",
+   "data": {
+    "user": {
+     "projectV2": {
+      "title": "Workflow sandbox",
+      "items": {
+       "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "Y3Vyc29yOnYyOpK5MDAwMDAwMDAuMDkwOTA5MDkwOTA5MDkwOc4TsbsM"
+       },
+       "nodes": [
+        {
+         "content": {
+          "__typename": "Issue",
+          "id": "I_kwDOV_o2ws8AAAABlmRbUw",
+          "number": 371,
+          "title": "[a4a648] hygiene probe closed",
           "body": "no fields at all",
-          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/12",
+          "url": "https://github.com/stefan-jansen/workflow-sandbox/issues/371",
           "state": "CLOSED",
-          "updatedAt": "2026-11-28T21:29:45Z",
-          "createdAt": "2026-11-28T21:29:44Z",
+          "updatedAt": "2026-12-05T21:53:35Z",
+          "createdAt": "2026-12-05T21:53:35Z",
           "repository": {
            "nameWithOwner": "stefan-jansen/workflow-sandbox"
           },
@@ -811,7 +1633,25 @@
            "nodes": []
           },
           "milestone": null,
-          "parent": null
+          "parent": null,
+          "lastEditedAt": null,
+          "editor": null,
+          "timelineItems": {
+           "nodes": [
+            {
+             "__typename": "ClosedEvent"
+            },
+            {
+             "__typename": "AddedToProjectV2Event"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            },
+            {
+             "__typename": "ProjectV2ItemStatusChangedEvent"
+            }
+           ]
+          }
          }
         }
        ]
@@ -822,29 +1662,30 @@
   }
  ],
  "seeds": {
-  "[566394] hygiene probe parent-complete": [],
-  "[566394] hygiene probe child-complete": [],
-  "[566394] hygiene probe no-assignee": [
+  "[a4a648] hygiene probe parent-complete": [],
+  "[a4a648] hygiene probe child-complete": [],
+  "[a4a648] hygiene probe no-assignee": [
    "assignee"
   ],
-  "[566394] hygiene probe no-priority": [
+  "[a4a648] hygiene probe no-priority": [
    "priority"
   ],
-  "[566394] hygiene probe two-priorities": [
+  "[a4a648] hygiene probe two-priorities": [
    "priority"
   ],
-  "[566394] hygiene probe no-milestone": [
+  "[a4a648] hygiene probe standalone-no-milestone": [],
+  "[a4a648] hygiene probe no-milestone": [
    "milestone"
   ],
-  "[566394] hygiene probe no-due-date": [
+  "[a4a648] hygiene probe no-due-date": [
    "milestone-due-date"
   ],
-  "[566394] hygiene probe no-parent": [
+  "[a4a648] hygiene probe no-parent": [
    "parent"
   ],
-  "[566394] hygiene probe empty-acceptance": [
+  "[a4a648] hygiene probe empty-acceptance": [
    "acceptance-criteria"
   ]
  },
- "closed_title": "[566394] hygiene probe closed"
+ "closed_title": "[a4a648] hygiene probe closed"
 }

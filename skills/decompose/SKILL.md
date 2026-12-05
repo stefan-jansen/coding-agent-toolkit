@@ -87,6 +87,8 @@ Blocked by: Issue <N>    (only when gated)
 Hard rules:
 
 - Exactly one `### Milestone:` line, with the title inside backticks.
+  A plan with exactly one issue (align's intake chose "one issue") omits it;
+  plan-issues then creates the issue alone, with no milestone and no parent.
 - Every issue heading matches `**Issue <N> - <title>**` on a line of its own,
   numbered from 1 with no gaps. The separator is a plain dash; `--` and an em
   dash also parse, but write a plain dash.
