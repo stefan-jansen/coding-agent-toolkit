@@ -24,6 +24,7 @@ import sys
 from datetime import datetime, timezone
 
 PLAN_MARKER = "<!-- plan-issues -->"
+PARENT_MARKER = "<!-- plan-issues:parent -->"
 PRIORITY = re.compile(r"^priority:p[0-2]$", re.IGNORECASE)
 FIELDS = (
     "assignee",

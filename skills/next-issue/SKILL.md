@@ -201,7 +201,7 @@ claimed by <who>
 
 ## Tests
 
-<for each test: the defect it catches, and the run in which it failed on that defect>
+<each test or command the issue's Tests section names, the defect it catches, and the run in which it failed on that defect>
 ```
 
 Write it with the REST API and mark the PR ready once the suite is green and

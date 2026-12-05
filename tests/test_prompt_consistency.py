@@ -30,6 +30,7 @@ CONTRACT = {
         'check_plan.py" --strict --spec',
         "Covers:",
         "Blocked by: Issue",
+        "starts with the test id or command",
     ],
     "plan-issues": [
         materialize.PARENT_MARKER,
@@ -46,7 +47,15 @@ CONTRACT = {
         "--claim --who",
         "issue-<N>",
     ],
-    "ship": [*check_pr.SECTIONS, "--force", "<details><summary>", "verification milestone-check"],
+    "ship": [
+        *check_pr.SECTIONS,
+        "--force",
+        "<details><summary>",
+        "verification milestone-check",
+        "close_milestone.py",
+        "--jq .visibility",
+        "ask once",
+    ],
     "backlog-review": [
         *br.CLASSES,
         f"{br.STALE_DAYS} days",

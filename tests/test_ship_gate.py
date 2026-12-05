@@ -1,4 +1,4 @@
-"""ship refuses a PR without its evidence sections or closing references, and merges a complete one.
+"""ship refuses a PR without its evidence or the tests its issue names, and merges a complete one.
 
 PR bodies are rendered from the template in next-issue/SKILL.md, so a template
 that dropped a section would fail here too. The GitHub tests open real PRs in
@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 import check_pr
+import close_milestone as cm
 import issue_hygiene as ih
 import pytest
 import sandbox as sb
@@ -29,10 +30,22 @@ def template() -> str:
     return re.search(r"```markdown\n(.*?)```", after, re.S).group(1)
 
 
-def render(milestone: str, issues: list[tuple[int, str]], parent: int) -> str:
+NAMED_ID = "tests/test_probe.py::test_probe_named"
+ISSUE_BODY = f"### Tests\n\n- `{NAMED_ID}`: fails when the probe is unnamed.\n"
+
+
+def render(issue: int) -> str:
     """Fill the template the way next-issue does for the issue it claimed."""
-    body = template().replace("#<N>", f"#{issues[0][0]}")
+    body = template().replace("#<N>", f"#{issue}")
     return re.sub(r"<(?!!--)[^>\n]+>", "Filled in for the probe PR.", body)
+
+
+def name_tests(body: str) -> str:
+    """Name the issue's test in the PR's Tests section, as next-issue must."""
+    return body.replace(
+        "## Tests\n\nFilled in for the probe PR.",
+        "## Tests\n\n`test_probe_named` failed on the unnamed probe.",
+    )
 
 
 def drop_section(body: str, name: str) -> str:
@@ -41,64 +54,73 @@ def drop_section(body: str, name: str) -> str:
 
 # --- offline: the gate on PR bodies people write --------------------------------
 
-ISSUES = [{"number": 7, "title": "Probe", "state": "open"}]
+ISSUES = [{"number": 7, "title": "Probe", "body": ISSUE_BODY}]
 
 
-def pr(body: str, commits=(), milestone=True) -> dict:
-    return {
-        "body": body,
-        "milestone": {"number": 1, "title": "m"} if milestone else None,
-        "commits": {"nodes": [{"commit": {"message": m}} for m in commits]},
-        "closingIssuesReferences": {"nodes": []},
-    }
+def pr(body: str, commits=()) -> dict:
+    return {"body": body, "commits": list(commits)}
 
 
 def test_rendered_template_passes_and_each_dropped_section_is_named():
-    body = render("m", [(7, "Probe")], 7)
-    assert check_pr.gate(pr(body), ISSUES, sb.REPO) == []
+    body = name_tests(render(7))
+    assert check_pr.gate(pr(body), ISSUES) == []
+    unnamed = f"PR Tests section does not name `{NAMED_ID}` from issue #7"
     for name in check_pr.SECTIONS:
-        assert check_pr.gate(pr(drop_section(body, name)), ISSUES, sb.REPO) == [
-            f"PR body has no non-empty '{name}' section"
+        assert check_pr.gate(pr(drop_section(body, name)), ISSUES) == [
+            f"PR body has no non-empty '{name}' section",
+            *([unnamed] if name == "Tests" else []),
         ]
 
 
 @pytest.mark.parametrize(
     "layout",
     [
-        "#### {name}\n\nsearched skills/\n",
-        "**{name}**\nsearched skills/\n",
-        "<details>\n<summary>{name}</summary>\n\nsearched skills/\n</details>\n",
+        "#### {name}\n\nsearched skills/ test_probe_named\n",
+        "**{name}**\nsearched skills/ test_probe_named\n",
+        "<details>\n<summary>{name}</summary>\n\nsearched skills/ test_probe_named\n</details>\n",
     ],
     ids=["h4", "bold", "details"],
 )
 def test_sections_count_at_any_heading_level_and_in_details(layout):
     body = "Closes #7\n\n" + "".join(layout.format(name=n) for n in check_pr.SECTIONS)
-    assert check_pr.gate(pr(body), ISSUES, sb.REPO) == []
+    assert check_pr.gate(pr(body), ISSUES) == []
 
 
 def test_empty_section_is_missing():
-    body = render("m", [(7, "Probe")], 7).replace(
+    body = name_tests(render(7)).replace(
         "## Performance\n\nFilled in for the probe PR.", "## Performance\n\n<!-- todo -->"
     )
-    assert check_pr.gate(pr(body), ISSUES, sb.REPO) == [
-        "PR body has no non-empty 'Performance' section"
+    assert check_pr.gate(pr(body), ISSUES) == ["PR body has no non-empty 'Performance' section"]
+
+
+def test_named_evidence_is_the_leading_backticked_item_of_each_tests_bullet():
+    issue_body = (
+        "### Deliverable\n\n- `skills/x.py`: not evidence\n\n### Tests\n\n"
+        "- `tests/test_a.py::test_one`: fails on A, with `inline` code ignored.\n"
+        "* `uv run pytest -q -m github`: the sandbox run.\n"
+        "Prose naming `not_a_bullet`.\n"
+    )
+    assert check_pr.named_evidence(issue_body) == [
+        "tests/test_a.py::test_one",
+        "uv run pytest -q -m github",
     ]
+    assert check_pr.mentioned("tests/test_a.py::test_one", "test_one failed on A")
+    assert not check_pr.mentioned("uv run pytest -q -m github", "ran pytest")
 
 
 def test_closing_references_come_from_commits_and_body_in_this_repo_only():
     text = "Fixes: #3, resolved stefan-jansen/workflow-sandbox#4, closes other/repo#5, #6"
     assert check_pr.keyword_refs(text, sb.REPO) == {3, 4}
-    body = render("m", [(7, "Probe")], 7).replace("Closes #7", "")
-    issues = ISSUES + [{"number": 8, "title": "Other", "state": "open"}]
-    got = check_pr.gate(pr(body, commits=["feat: x\n\nCloses #7."]), issues, sb.REPO)
-    assert got == ["open issue #8 in milestone 'm' is not in the PR's closing references (Other)"]
+    got = check_pr.closing_refs(pr("Closes #2.", commits=["feat: x\n\nCloses #7."]), sb.REPO)
+    assert got == {2, 7}
 
 
-def test_pr_without_milestone_is_refused():
-    body = render("m", [(7, "Probe")], 7)
-    assert check_pr.gate(pr(body, milestone=False), [], sb.REPO) == [
-        "PR has no milestone, so its issues cannot be checked"
-    ]
+def test_milestone_closes_only_when_nothing_but_parents_is_open():
+    parent = {"number": 1, "body": f"{cm.ih.PARENT_MARKER}\n### Objective"}
+    sub = {"number": 2, "body": "<!-- plan-issues -->"}
+    assert cm.parents_to_close([parent, sub]) is None
+    assert cm.parents_to_close([parent]) == [1]
+    assert cm.parents_to_close([]) == []
 
 
 # --- GitHub: real PRs in the sandbox ---------------------------------------------
@@ -152,22 +174,25 @@ def ship_check(number: int) -> subprocess.CompletedProcess:
 @pytest.fixture(scope="module")
 def prs():
     run = sb.token()
-    m1, m2 = f"sandbox {run} - ship probe", f"sandbox {run} - ship extra issue"
+    m1, m2 = f"sandbox {run} - ship probe", f"sandbox {run} - ship one of two"
     made = {"issues": [], "milestones": [], "prs": [], "run": run}
     try:
         made["milestones"] += [sb.create_milestone(m1, None), sb.create_milestone(m2, None)]
-        i1 = sb.gh_issue_create(f"{run} shipped issue", "probe", milestone=m1)
-        i2 = sb.gh_issue_create(f"{run} referenced issue", "probe", milestone=m2)
-        i3 = sb.gh_issue_create(f"{run} unreferenced issue", "probe", milestone=m2)
-        made["issues"] += [i1, i2, i3]
-        complete = render(m1, [(i1, "shipped issue")], i1)
+        parent = sb.gh_issue_create(
+            f"{run} parent", f"{ih.PARENT_MARKER}\n### Objective\n\nprobe", milestone=m1
+        )
+        i1 = sb.gh_issue_create(f"{run} shipped issue", ISSUE_BODY, milestone=m1)
+        i2 = sb.gh_issue_create(f"{run} issue in its own PR", ISSUE_BODY, milestone=m2)
+        i3 = sb.gh_issue_create(f"{run} issue still open", ISSUE_BODY, milestone=m2)
+        made["issues"] += [parent, i1, i2, i3]
+        complete = name_tests(render(i1))
         bodies = {name: drop_section(complete, name) for name in check_pr.SECTIONS}
         bodies["complete"] = complete
+        bodies["unnamed"] = render(i1)
         for k, (case, body) in enumerate(bodies.items()):
             made["prs"].append((case, open_pr(run, k, m1, body, [i1])))
-        extra = render(m2, [(i2, "referenced issue")], i2)
-        made["prs"].append(("extra", open_pr(run, 9, m2, extra, [i2])))
-        made.update(m1=m1, m1_number=made["milestones"][0], i1=i1, i3=i3)
+        made["prs"].append(("one of two", open_pr(run, 9, m2, name_tests(render(i2)), [i2])))
+        made.update(m1=m1, m1_number=made["milestones"][0], i1=i1, parent=parent)
         made["checks"] = {case: ship_check(n) for case, n in made["prs"]}
         yield made
     finally:
@@ -200,15 +225,22 @@ def prs():
 def test_ship_refuses_pr_missing_a_section(prs, name):
     proc = prs["checks"][name]
     assert proc.returncode == 1, proc.stdout
-    assert proc.stdout.splitlines()[1:] == [f"  PR body has no non-empty '{name}' section"]
+    assert proc.stdout.splitlines()[1] == f"  PR body has no non-empty '{name}' section"
 
 
 @pytest.mark.github
-def test_ship_refuses_pr_leaving_a_milestone_issue_unreferenced(prs):
-    proc = prs["checks"]["extra"]
+def test_missing_named_evidence_fails(prs):
+    proc = prs["checks"]["unnamed"]
     assert proc.returncode == 1, proc.stdout
-    assert f"open issue #{prs['i3']} in milestone" in proc.stdout
-    assert len(proc.stdout.splitlines()) == 2
+    assert proc.stdout.splitlines()[1:] == [
+        f"  PR Tests section does not name `{NAMED_ID}` from issue #{prs['i1']}"
+    ]
+
+
+@pytest.mark.github
+def test_one_issue_pr_in_open_milestone_passes(prs):
+    proc = prs["checks"]["one of two"]
+    assert proc.returncode == 0, proc.stdout
 
 
 @pytest.mark.github
@@ -240,11 +272,8 @@ def test_ship_merges_complete_pr_and_the_merge_closes_the_issue(prs):
         f"Probe ship.\n\n{footers}",
         "--delete-branch",
     )
-    ih.rest(f"repos/{sb.REPO}/milestones/{prs['m1_number']}", "PATCH", state="closed")
-
     merged = ih.rest(f"repos/{sb.REPO}/pulls/{number}")
     assert merged["merged"] is True
-    assert ih.rest(f"repos/{sb.REPO}/milestones/{prs['m1_number']}")["state"] == "closed"
     # GitHub closes the referenced issue asynchronously after the merge.
     closed = []
     for _ in range(15):
@@ -257,3 +286,20 @@ def test_ship_merges_complete_pr_and_the_merge_closes_the_issue(prs):
     # GitHub no longer puts the merge commit on the closed event (commit_id is null,
     # checked 2026-12-05); one close, no earlier than the merge, is what remains.
     assert len(closed) == 1 and closed[0]["created_at"] >= merged["merged_at"]
+    # ship's last step: the milestone and its parent close once no sub-issue is open.
+    close = subprocess.run(
+        [sys.executable, str(Path(cm.__file__)), "--repo", sb.REPO],
+        capture_output=True,
+        text=True,
+    )
+    assert close.returncode == 2  # --milestone is required
+    out = subprocess.run(
+        [sys.executable, str(Path(cm.__file__)), "--repo", sb.REPO, "--milestone"]
+        + [str(prs["m1_number"])],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert out.strip() == f"closed milestone '{prs['m1']}', parent #{prs['parent']}"
+    assert ih.rest(f"repos/{sb.REPO}/milestones/{prs['m1_number']}")["state"] == "closed"
+    assert sb.issue(prs["parent"])["state"] == "closed"

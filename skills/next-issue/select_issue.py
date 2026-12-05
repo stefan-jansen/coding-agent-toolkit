@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backlog-review"
 import issue_hygiene as ih  # noqa: E402
 from issue_hygiene import GhError  # noqa: E402
 
-PARENT_MARKER = "<!-- plan-issues:parent -->"
+PARENT_MARKER = ih.PARENT_MARKER
 CLAIM_MARKER = "<!-- next-issue:claim -->"
 PLAN_NUMBER = re.compile(r"\*\*Plan reference\*\*: .* - Issue (\d+) in milestone")
 LOST = "claimed by another session during this run"

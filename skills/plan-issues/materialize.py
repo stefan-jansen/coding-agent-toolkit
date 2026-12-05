@@ -36,7 +36,7 @@ import check_plan  # noqa: E402
 import issue_hygiene as ih  # noqa: E402
 from issue_hygiene import GhError, graphql, rest, rest_list  # noqa: E402
 
-PARENT_MARKER = "<!-- plan-issues:parent -->"
+PARENT_MARKER = ih.PARENT_MARKER
 SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone, no parent
 LABEL_COLORS = {"p0": "b60205", "p1": "d93f0b", "p2": "fbca04"}
 TARGET_DATE = "Target date"
@@ -93,7 +93,7 @@ def parent_body(plan: dict) -> str:
     return (
         f"{PARENT_MARKER}\n{prio}### Objective\n\n{plan['objective']}\n\n{spec}"
         "### Acceptance criteria\n\n"
-        "- Every sub-issue of this issue is closed by the milestone's PR.\n"
+        "- Every sub-issue of this issue is closed by its own merged PR.\n"
         "- The acceptance criteria the sub-issues state hold on the merged result.\n\n"
         f"---\n\n**Plan reference**: `{plan['path']}` - parent of milestone `{plan['milestone']}`."
     )

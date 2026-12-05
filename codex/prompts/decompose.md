@@ -77,6 +77,9 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   criteria its tests verify, and copies those criteria's Verification rows (check,
   evidence, failure) into its `Tests` section. Every spec criterion is covered by
   at least one issue.
+- Each bullet of an issue's `Tests` section starts with the test id or command
+  in backticks (`` - `test_gate.py::test_refuses_x`: fails when ... ``). `ship` refuses
+  a PR whose own `Tests` section does not name each one.
 - An issue that cannot start until others land carries `Blocked by: Issue <N>`
   (comma-separated for several). `plan-issues` turns it into GitHub "blocked by"
   links and `next-issue` never picks a blocked issue. No cycles.
