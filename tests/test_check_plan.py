@@ -125,3 +125,84 @@ def test_due_line_inside_an_issue_is_not_the_plan_due_date(tmp_path):
     proc = run(plan, "--strict")
     assert proc.returncode == 1
     assert "plan: no 'Due:' line" in proc.stderr
+
+
+# autorun-spec.md / autorun-plan.md: the spec and plan of workflow 1.9.0, which
+# introduced `Covers:` and `Blocked by:` lines and the spec's Verification section.
+AUTORUN_SPEC = PLANS / "autorun-spec.md"
+AUTORUN = (PLANS / "autorun-plan.md").read_text()
+
+
+def write(tmp_path: Path, name: str, text: str) -> Path:
+    path = tmp_path / name
+    path.write_text(text)
+    return path
+
+
+def test_autorun_plan_covers_its_spec():
+    proc = run(PLANS / "autorun-plan.md", "--strict", "--spec", str(AUTORUN_SPEC))
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_uncovered_criterion_fails(tmp_path):
+    """A plan that drops the only issue covering a criterion must not reach plan-issues."""
+    plan = write(tmp_path, "plan.md", drop_line(AUTORUN, "Covers: 6"))
+    proc = run(plan, "--spec", str(AUTORUN_SPEC))
+    assert proc.returncode == 1
+    assert "criterion 6 is covered by no issue" in proc.stderr
+
+
+def test_covers_unknown_criterion_fails(tmp_path):
+    plan = write(tmp_path, "plan.md", AUTORUN.replace("Covers: 6", "Covers: 6, 9", 1))
+    proc = run(plan, "--spec", str(AUTORUN_SPEC))
+    assert proc.returncode == 1
+    assert "covers criterion 9, which the spec does not have" in proc.stderr
+
+
+def test_spec_without_verification_row_fails(tmp_path):
+    spec = AUTORUN_SPEC.read_text().splitlines()
+    row = next(ln for ln in spec if ln.startswith("| 4 |"))
+    spec_path = write(tmp_path, "spec.md", drop_line("\n".join(spec), row))
+    proc = run(PLANS / "autorun-plan.md", "--spec", str(spec_path))
+    assert proc.returncode == 1
+    assert "criterion 4 has no Verification row" in proc.stderr
+
+
+def test_blocked_by_cycle_fails(tmp_path):
+    """Issue 3 is blocked by issue 2; making 2 wait for 3 leaves neither selectable."""
+    text = AUTORUN.replace(
+        "Priority: p1\nCovers: 2\nPremises",
+        "Priority: p1\nCovers: 2\nBlocked by: Issue 3\nPremises",
+        1,
+    )
+    assert text != AUTORUN
+    proc = run(write(tmp_path, "plan.md", text))
+    assert proc.returncode == 1
+    assert "Blocked by cycle: issue 2 -> issue 3 -> issue 2" in proc.stderr
+
+
+def test_blocked_by_unknown_issue_fails(tmp_path):
+    proc = run(
+        write(
+            tmp_path,
+            "plan.md",
+            AUTORUN.replace("Blocked by: Issue 5\n", "Blocked by: Issue 11\n", 1),
+        )
+    )
+    assert proc.returncode == 1
+    assert "blocked by issue 11, which the plan does not have" in proc.stderr
+
+
+def test_plan_without_new_lines_still_passes():
+    for name in ("complete.md", "old-shape.md"):
+        assert run(PLANS / name).returncode == 0
+    assert all(
+        i["covers"] == [] and i["blocked_by"] == []
+        for i in check_plan.parse(COMPLETE.splitlines())["issues"]
+    )
+
+
+def test_parse_reads_covers_and_blocked_by():
+    issues = check_plan.parse(AUTORUN.splitlines())["issues"]
+    assert issues[0]["covers"] == [1, 2]
+    assert issues[6]["blocked_by"] == [1, 2, 3, 4, 5, 6]

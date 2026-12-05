@@ -26,7 +26,9 @@ CONTRACT = {
         *(f"{name}:" for name in check_plan.PLAN_FIELDS),
         "Priority: p0",
         *check_plan.ISSUE_SECTIONS,
-        'check_plan.py" --strict',
+        'check_plan.py" --strict --spec',
+        "Covers:",
+        "Blocked by: Issue",
     ],
     "plan-issues": [
         materialize.PARENT_MARKER,

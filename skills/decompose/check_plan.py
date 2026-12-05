@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Validate that a plan.md is in the shape /plan-issues parses.
 
-    check_plan.py [--strict] <path/to/plan.md>
+    check_plan.py [--strict] [--spec <path/to/spec.md>] <path/to/plan.md>
 
-Exits 1 and names the offending line on a shape violation. The issue-contract
+Exits 1 and names the offending line on a shape violation, including a
+`Blocked by:` line that names a missing issue, the issue itself, or a cycle. The issue-contract
 fields (plan-level `Due:`, `Assignee:`, `Project:`; per issue `Priority:` and
 the `Deliverable`, `Acceptance criteria` and `Tests` sections) print one
 warning each when missing and leave the exit code at 0, so a plan written
@@ -11,6 +12,10 @@ before the contract still materialises; `--strict` makes them fail too.
 
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
 same rules; change both together. plan-issues/materialize.py imports `parse`.
+
+With `--spec`, it also fails when the spec has no Verification row for one of
+its acceptance criteria, when a criterion is named by no issue's `Covers:`
+line, or when a `Covers:` line names a criterion the spec does not have.
 """
 
 from __future__ import annotations
@@ -32,6 +37,11 @@ PLAN_FIELDS = {
     "Project": re.compile(r"^Project:\s*(\S.*?)\s*$"),
 }
 PRIORITY = re.compile(r"^Priority:\s*(\S+)\s*$")
+# `Covers: 1, 3` names spec acceptance criteria; `Blocked by: Issue 2, Issue 4` plan issues.
+COVERS = re.compile(r"^Covers:\s*(.*?)\s*$")
+BLOCKED_BY = re.compile(r"^Blocked by:\s*(.*?)\s*$")
+SPEC_CRITERION = re.compile(r"^(\d+)\.\s")
+VERIFICATION_ROW = re.compile(r"^\|\s*(\d+)\s*\|")
 ISSUE_SECTIONS = ("Deliverable", "Acceptance criteria", "Tests")
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
@@ -42,6 +52,10 @@ def _section_heading(name: str) -> re.Pattern:
 
 
 SECTION_HEADINGS = {name: _section_heading(name) for name in ISSUE_SECTIONS}
+
+
+def _numbers(body: list[str], rx: re.Pattern) -> list[int]:
+    return [int(n) for b in body if (m := rx.match(b)) for n in re.findall(r"\d+", m.group(1))]
 
 
 def parse(lines: list[str]) -> dict:
@@ -69,7 +83,17 @@ def parse(lines: list[str]) -> dict:
         while body and not body[-1].strip():
             body.pop()
         prio = next((m.group(1) for b in body if (m := PRIORITY.match(b))), None)
-        issues.append({"line": ln, "number": num, "title": title, "body": body, "priority": prio})
+        issues.append(
+            {
+                "line": ln,
+                "number": num,
+                "title": title,
+                "body": body,
+                "priority": prio,
+                "covers": _numbers(body, COVERS),
+                "blocked_by": _numbers(body, BLOCKED_BY),
+            }
+        )
     return {"milestones": milestones, "fields": fields, "issues": issues}
 
 
@@ -126,6 +150,83 @@ def check(lines: list[str]) -> list[str]:
                     f"line {interrupting[0]}: '## ' section between issue {num} and issue "
                     f"{num + 1}; plan-issues would truncate the body there"
                 )
+    return errors + dependency_errors(parse(lines)["issues"])
+
+
+def dependency_errors(issues: list[dict]) -> list[str]:
+    """`Blocked by:` must name other issues of this plan and form no cycle."""
+    known = {i["number"] for i in issues}
+    errors = []
+    for i in issues:
+        for b in i["blocked_by"]:
+            if b == i["number"]:
+                errors.append(f"line {i['line']}: issue {b} is blocked by itself")
+            elif b not in known:
+                errors.append(
+                    f"line {i['line']}: issue {i['number']} is blocked by issue {b}, "
+                    "which the plan does not have"
+                )
+    graph = {
+        i["number"]: [b for b in i["blocked_by"] if b in known and b != i["number"]] for i in issues
+    }
+    state: dict[int, int] = {}  # 1 on the current path, 2 finished
+
+    def visit(n: int, path: list[int]) -> list[int] | None:
+        state[n] = 1
+        for b in graph[n]:
+            if state.get(b) == 1:
+                return path[path.index(b) :] + [b]
+            if b not in state and (cycle := visit(b, path + [b])):
+                return cycle
+        state[n] = 2
+        return None
+
+    for n in graph:
+        if n not in state and (cycle := visit(n, [n])):
+            errors.append("Blocked by cycle: " + " -> ".join(f"issue {c}" for c in cycle))
+            break
+    return errors
+
+
+def _spec_section(lines: list[str], heading: str) -> list[str] | None:
+    rx = re.compile(rf"^##\s+{re.escape(heading)}\s*$", re.I)
+    start = next((i for i, ln in enumerate(lines) if rx.match(ln)), None)
+    if start is None:
+        return None
+    end = next((i for i in range(start + 1, len(lines)) if SECTION.match(lines[i])), len(lines))
+    return lines[start + 1 : end]
+
+
+def coverage_errors(plan: dict, spec_lines: list[str]) -> list[str]:
+    """Every spec criterion has a Verification row and an issue that covers it."""
+    criteria_lines = _spec_section(spec_lines, "Acceptance criteria")
+    if criteria_lines is None:
+        return ["spec: no '## Acceptance criteria' section"]
+    criteria = [int(m.group(1)) for ln in criteria_lines if (m := SPEC_CRITERION.match(ln))]
+    if not criteria:
+        return ["spec: no numbered acceptance criteria ('1. ...')"]
+    errors = []
+    rows = _spec_section(spec_lines, "Verification")
+    if rows is None:
+        errors.append("spec: no '## Verification' section (check, evidence, failure per criterion)")
+    else:
+        verified = {int(m.group(1)) for ln in rows if (m := VERIFICATION_ROW.match(ln))}
+        errors += [
+            f"spec: criterion {c} has no Verification row" for c in criteria if c not in verified
+        ]
+    covered = {c for i in plan["issues"] for c in i["covers"]}
+    errors += [
+        f"spec: criterion {c} is covered by no issue (add it to a 'Covers:' line)"
+        for c in criteria
+        if c not in covered
+    ]
+    for i in plan["issues"]:
+        for c in i["covers"]:
+            if c not in criteria:
+                errors.append(
+                    f"line {i['line']}: issue {i['number']} covers criterion {c}, "
+                    "which the spec does not have"
+                )
     return errors
 
 
@@ -160,8 +261,18 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     strict = "--strict" in args
     args = [a for a in args if a != "--strict"]
+    spec = None
+    if "--spec" in args:
+        at = args.index("--spec")
+        spec = Path(args[at + 1]) if at + 1 < len(args) else None
+        args = args[:at] + args[at + 2 :]
+        if spec is None or not spec.is_file():
+            print(f"check_plan: no such spec: {spec}", file=sys.stderr)
+            return 2
     if len(args) != 1:
-        print("usage: check_plan.py [--strict] <path/to/plan.md>", file=sys.stderr)
+        print(
+            "usage: check_plan.py [--strict] [--spec <spec.md>] <path/to/plan.md>", file=sys.stderr
+        )
         return 2
     path = Path(args[0])
     if not path.is_file():
@@ -174,6 +285,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     errors = check(lines)
+    if spec is not None and not errors:
+        errors = coverage_errors(parse(lines), spec.read_text().splitlines())
     if errors:
         print(f"check_plan: FAIL {path}", file=sys.stderr)
         for e in errors:
@@ -195,6 +308,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"check_plan: OK {path}")
     print(f"  milestone: {plan['milestones'][0][1]}")
     print(f"  issues:    {len(plan['issues'])}")
+    if spec is not None:
+        print(f"  coverage:  every acceptance criterion in {spec} has a covering issue")
     if warnings:
         print(f"  contract:  {len(warnings)} fields missing (see warnings; --strict fails on them)")
     return 0

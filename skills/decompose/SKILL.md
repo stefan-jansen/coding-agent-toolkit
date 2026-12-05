@@ -64,6 +64,8 @@ Project: <GitHub Project title>
 **Issue 1 - <issue title>**
 
 Priority: p1
+Covers: <spec criterion numbers>
+Blocked by: Issue <N>    (only when gated)
 
 ### Deliverable
 
@@ -102,6 +104,13 @@ Issue contract (`plan-issues` turns these into GitHub fields):
 - Every issue carries a `Priority: p0`, `p1` or `p2` line (p0 blocks other work,
   p1 belongs in this milestone, p2 can slip) and three `###` sections:
   `Deliverable`, `Acceptance criteria` and `Tests`.
+- Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
+  criteria its tests verify, and copies those criteria's Verification rows (check,
+  evidence, failure) into its `Tests` section. Every spec criterion is covered by
+  at least one issue.
+- An issue that cannot start until others land carries `Blocked by: Issue <N>`
+  (comma-separated for several). `plan-issues` turns it into GitHub "blocked by"
+  links and `next-issue` never picks a blocked issue. No cycles.
 
 ## Content rules
 
@@ -110,8 +119,8 @@ Issue contract (`plan-issues` turns these into GitHub fields):
   list, split it.
 - **State verification per issue**, in a form that can fail. "Add tests" is not
   verification; the command to run and the expected result is.
-- **Order by gating.** If issue B cannot start until issue A lands, say so in
-  B's body. Do not rely on issue numbers to imply it.
+- **Order by gating.** If issue B cannot start until issue A lands, write
+  `Blocked by: Issue A` in B's body. Do not rely on issue numbers to imply it.
 - **Do not design what the spec left open.** An open question in the spec stays
   an open question; name it in the plan and say who decides.
 - **State premises where the code relies on them.** Every issue whose code
@@ -143,7 +152,7 @@ Issue contract (`plan-issues` turns these into GitHub fields):
 Validate the file. The check is deterministic and lives beside this skill:
 
 ```bash
-python3 "<skill-dir>/check_plan.py" --strict <work-unit>/plan.md
+python3 "<skill-dir>/check_plan.py" --strict --spec <work-unit>/spec.md <work-unit>/plan.md
 verification premises check <work-unit>/plan.md
 verification claims list <work-unit>/plan.md
 verification closure check <work-unit>/plan.md
@@ -153,7 +162,8 @@ The three `verification` checks need the `verification` plugin; if it is not
 installed, say so in the report rather than skipping silently.
 
 It exits non-zero and names the offending line on a shape violation, and with
-`--strict` also on each missing issue-contract field. Without `--strict` those
+`--strict` also on each missing issue-contract field. With `--spec` it also fails when a spec
+criterion has no Verification row or no covering issue. Without `--strict` those
 print as warnings only, so a plan written before the contract still passes;
 a plan this step writes must pass `--strict`. Fix the file and re-run until it
 passes. Do not hand off a plan that fails it, because

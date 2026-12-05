@@ -36,6 +36,8 @@ Project: <GitHub Project title>
 **Issue 1 - <issue title>**
 
 Priority: p1
+Covers: <spec criterion numbers>
+Blocked by: Issue <N>    (only when gated)
 
 ### Deliverable
 
@@ -69,23 +71,32 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
 - Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
   belongs in this milestone, p2 can slip) and three `###` sections:
   `Deliverable`, `Acceptance criteria` and `Tests`.
+- Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
+  criteria its tests verify, and copies those criteria's Verification rows (check,
+  evidence, failure) into its `Tests` section. Every spec criterion is covered by
+  at least one issue.
+- An issue that cannot start until others land carries `Blocked by: Issue <N>`
+  (comma-separated for several). `plan-issues` turns it into GitHub "blocked by"
+  links and `next-issue` never picks a blocked issue. No cycles.
 
 ## Content rules
 
 - One coherent, separately verifiable change per issue. If an issue needs its
   own milestone list, split it.
 - State verification per issue as a command and an expected result.
-- Say in the body when an issue is gated on another; numbering does not imply it.
+- Write `Blocked by: Issue <N>` when an issue is gated on another; numbering does
+  not imply it.
 - Do not decide what the spec left open. Name the open question and its owner.
 
 ## Before you finish
 
 ```bash
-python3 "<toolkit>/skills/decompose/check_plan.py" --strict <work-unit>/plan.md
+python3 "<toolkit>/skills/decompose/check_plan.py" --strict --spec <work-unit>/spec.md <work-unit>/plan.md
 ```
 
 It exits non-zero and names the offending line, and with `--strict` each
-missing issue-contract field. Do not hand off a plan that
+missing issue-contract field; with `--spec`, each spec criterion without a
+Verification row or a covering issue. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the plan path, milestone title, issue count, and that the check passed.
