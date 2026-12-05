@@ -7,9 +7,10 @@ contract as the Claude `next-issue` skill
 
 ---
 
-Run the NEXT-ISSUE step. Pick ONE open issue from the active milestone of the
-current GitHub repo, implement it on a feature branch, commit with `Closes #N`,
-and push. Host-neutral: same contract on Claude and Codex.
+Run the NEXT-ISSUE step. Claim ONE ready issue of the active milestone of the
+current GitHub repo by pushing branch `issue-<N>`, implement it there, and
+deliver it as one PR that closes it. Host-neutral: same contract on Claude and
+Codex.
 
 ## Arguments
 
@@ -18,9 +19,8 @@ Parse from the user's invocation (any order):
 - `--repo <owner/name>` - defaults to current repo from
   `gh repo view --json nameWithOwner --jq .nameWithOwner`.
 - `--milestone <title>` - defaults to the most recently active open milestone.
-- `--issue <N>` - defaults to the lowest-numbered open issue in the milestone.
-- `--branch <name>` - defaults to reusing the milestone's existing PR branch,
-  else `feat/<milestone-slug>` from the default branch.
+- `--issue <N>` - defaults to the first ready issue; also how a one-issue plan,
+  which has no milestone, is run.
 - `--dry-run` - print what would happen; touch nothing.
 
 **Act by default** (no `--apply` flag). `--dry-run` is the preview.
@@ -33,23 +33,30 @@ gh api "repos/<owner>/<repo>/milestones?state=open" --jq '.[].title'
 
 - One open → pick it.
 - Multiple → ask, list with open-issue counts.
-- Zero → suggest `/plan-issues`, abort.
+- Zero → suggest `/plan-issues`, abort. A one-issue plan has no milestone: use
+  `--issue <N>`.
 
-## Pick issue
+## Pick and claim
+
+`select_issue.py` picks and claims; never pick by hand. `<who>` names this
+machine and session: `"$(hostname -s) codex <session id>"`.
 
 ```bash
-gh issue list --repo <owner>/<repo> --milestone "<title>" --state open \
-  --json number,title,body --jq 'sort_by(.number)'
+python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --milestone "<title>" --claim --who "<who>"
+python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --issue <N> --claim --who "<who>"   # one issue
 ```
 
-Skip the parent issue (body contains `<!-- plan-issues:parent -->`); it closes
-with the PR. Issues stay open until the milestone PR merges, so skip any candidate already
-committed on the milestone branch (resolved below):
-`git log --format=%B "<default>..<branch>" | grep -qE '^Closes #<N>\.?$'`.
-If all are shipped, point at `/ship`.
-
-If `--issue <N>` given, fetch that one and verify it's in the milestone + open,
-and ask before redoing it if it is already shipped on the branch.
+Ready = open, not the parent (`<!-- plan-issues:parent -->`; it closes when its
+last sub-issue merges), every "blocked by" issue closed, no `issue-<N>` branch
+on the remote. The pick is the first ready issue in plan order (the Plan
+reference footer's `Issue N`); a claim this session already holds (PR says
+`claimed by <who>`) is resumed first. `--claim` pushes `issue-<N>` from the
+default branch with one empty commit `claim #<N> by <who>`, without force, and
+opens a draft PR (plain where drafts are unavailable) whose body is
+`Closes #<N>.` plus the claim marker. Git refuses a second push of the branch,
+so of two concurrent claims one wins; the loser moves on by itself. Exit 3 =
+nothing ready: report each listed reason and stop. Never take over or delete
+another session's branch.
 
 ## GitHub remote
 
@@ -60,13 +67,12 @@ and ask before redoing it if it is already shipped on the branch.
 GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
 ```
 
-## Branch (one PR per milestone, one commit per issue)
+## Branch (one branch and one PR per issue)
 
-1. Look up an existing PR for this milestone:
-   `gh pr list --state open --json number,headRefName,milestone --jq '.[] | select(.milestone.title == "<title>")'`
-2. If found → `git fetch "$GH_REMOTE" <headRefName>` + `git switch <headRefName>`.
-3. Else → derive `feat/<milestone-slug>` (lowercase, non-alphanum → `-`,
-   trim). `git switch -c <branch>` from the default branch.
+```bash
+git fetch "$GH_REMOTE" issue-<N>
+git switch issue-<N> 2>/dev/null || git switch -c issue-<N> --track "$GH_REMOTE/issue-<N>"
+```
 
 Never commit to default branch.
 
@@ -86,7 +92,10 @@ Run the project's test runner (`uv run pytest -q`, `npm test`, etc.). Full
 suite green before commit. If anything is red, fix or abort - never commit
 red.
 
-## Commit (one per issue)
+## Commit
+
+Commit as you go on `issue-<N>`; the PR is squash-merged into one commit with
+this message:
 
 ```
 <type>(<scope>): <imperative summary>
@@ -96,9 +105,8 @@ red.
 Closes #<N>.
 ```
 
-`<type>` follows conventional commits. **Important caveat**: `Closes #N` only
-fires at PR merge to the default branch. On a feature branch the issue stays
-open. Do NOT `gh issue close` manually - the closing trace happens at merge.
+`<type>` follows conventional commits. `Closes #N` fires when the PR merges. Do
+NOT `gh issue close` manually - the merge is the trace.
 
 ## Push + PR
 
@@ -110,25 +118,17 @@ Connector preference is a documented Codex behaviour that the
 orchestration prompt must explicitly suppress.
 
 ```bash
-git push -u "$GH_REMOTE" <branch>   # first push
-git push                            # subsequent
+git push "$GH_REMOTE" issue-<N>
 ```
 
-If no PR yet, open a draft PR (`gh pr create --draft --title "<milestone title>"
---milestone "<milestone title>" --body "$BODY"`) with this body. If a PR exists,
-tick this issue's box and add its entries to the three evidence sections.
-`/ship` refuses to merge without them (`skills/ship/check_pr.py`).
+The claim opened the PR. Fill its body with the evidence `/ship` checks
+(`skills/ship/check_pr.py`), keeping the first line and claim marker:
 
 ```markdown
-Milestone: `<title>`
+Closes #<N>.
 
-- [<x or space>] #<n1> <issue 1 title>
-- [<x or space>] #<n2> <issue 2 title>
-
-Closes #<parent>
-
-Each box is ticked when its commit lands on this branch; the `Closes #N`
-footers fire when this PR merges to <default branch>.
+<!-- next-issue:claim -->
+claimed by <who>
 
 ## Reuse
 
@@ -143,14 +143,11 @@ footers fire when this PR merges to <default branch>.
 <for each test: the defect it catches, and the run in which it failed on that defect>
 ```
 
-`#<parent>` is the milestone's parent issue (`<!-- plan-issues:parent -->`); it
-has no commit of its own, so this line is its closing reference. Drop it when
-there is no parent. List only sub-issues in the checklist.
-
 To update the body, use the REST API:
 
 ```bash
 gh api -X PATCH "/repos/<owner>/<repo>/pulls/<num>" -f body="$NEW_BODY"
+gh pr ready <num> --repo <owner>/<repo>   # once the suite is green
 ```
 
 Do **not** use `gh pr edit --body[-file]`. On repos with classic-projects
@@ -164,9 +161,9 @@ REST PATCH form bypasses GraphQL and works on every repo.
 next-issue - DRY RUN
   repo:        <owner>/<repo>
   milestone:   <title>           (<k> open issues)
-  picking:     #<N> <title>
-  branch:      <name>            (exists / will create)
-  PR:          #<n> (draft) | will create
+  picking:     #<N> <title>      (select_issue.py without --claim)
+  branch:      issue-<N>         (yours, resumed / will claim)
+  skipped:     #<M> <reason>, ...
 
   Body of issue (first 30 lines):
   ...
@@ -174,7 +171,7 @@ next-issue - DRY RUN
 Re-run without --dry-run to implement.
 ```
 
-No tests, no file writes, no `gh` writes.
+No claim, no tests, no file writes, no `gh` writes.
 
 ## Output
 
@@ -192,18 +189,17 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - milestone: <title>
 - issue: #<N> <title>
 - commit: <sha7>
-- branch: <name>
-- PR: #<n> (draft)
+- branch: issue-<N>
+- PR: #<n>
 - tests: <count> passed
 ```
 
-Tell the user: which issue shipped, what's next (next open issue, or `/ship`
-if milestone is empty), and any frictions in the step itself, as candidate
+Tell the user: which issue is ready for review, its PR (for `/ship`), and any frictions in the step itself, as candidate
 issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Failure modes
 
 Fail loud. `gh` unauth → abort with `gh auth login` hint. No active milestone →
-suggest `/plan-issues`. All milestone issues closed → suggest `/ship`. Tests
+suggest `/plan-issues`. Nothing ready (exit 3) → report the reasons, stop. Tests
 red → leave tree dirty, surface output, no commit. On default branch with no
 feature branch resolvable → abort.

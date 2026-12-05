@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Pick the next issue of a milestone, and optionally claim it.
+"""Pick the next ready issue and optionally claim it with a branch.
 
-    select_issue.py --repo <owner/name> [--milestone <title>] [--range <base>..<branch>]
-                    [--claim --who <text>] [--stale-hours 2] [--json]
+    select_issue.py --repo <owner/name> (--milestone <title> | --issue <N>)
+                    [--claim --who <text>] [--checkout <path>] [--json]
 
-The next issue is the first open sub-issue in plan order (the `Issue N` of its
-Plan reference footer) that is not yet committed on the milestone branch, has
-no blocker still open, and is not claimed by another session. An issue counts
-as shipped when `git log <range>` holds its `Closes #N` footer, and a blocker
-shipped on the branch counts as resolved, since every issue of a milestone
-merges in one PR.
+Ready means open, not the plan's parent, every "blocked by" issue closed, and no
+`issue-<N>` branch on the remote. The pick is the first ready issue in plan order (the
+`Issue N` of its Plan reference footer, else its GitHub number). An issue whose open
+claim PR names `--who` is this session's own and is returned before any ready issue,
+so a resumed session continues its work.
 
-Claimed means Project Status "In progress" with a claim comment newer than
-`--stale-hours`. An older claim, or one whose comment names `--who`, does not
-block: the first is abandoned, the second is this session's own.
+`--claim` pushes branch `issue-<N>` from the default branch with one empty commit
+`claim #<N> by <who>`, without force, then opens a draft PR that closes the issue
+(a plain PR where the plan has no drafts). Git rejects the push when the branch
+already exists, so of two concurrent claims exactly one wins; the loser tries the
+next ready issue. git and REST only: no GraphQL, no Project writes.
 
-`--claim` sets the issue's Project Status to In progress and comments
-`claimed by <who>`. Exit 0 with a pick, 3 when nothing is selectable (each
-open issue is listed with the reason), 2 on a usage or `gh` error.
+Exit 0 with a pick, 3 when nothing is ready (each open issue is listed with the
+reason), 2 on a usage, git or `gh` error.
 
 Stdlib plus `gh`. Reuses ../backlog-review/issue_hygiene.py by relative path.
 """
@@ -29,43 +29,22 @@ import json
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backlog-review"))
 
 import issue_hygiene as ih  # noqa: E402
-from issue_hygiene import GhError, graphql  # noqa: E402
+from issue_hygiene import GhError  # noqa: E402
 
 PARENT_MARKER = "<!-- plan-issues:parent -->"
 CLAIM_MARKER = "<!-- next-issue:claim -->"
 PLAN_NUMBER = re.compile(r"\*\*Plan reference\*\*: .* - Issue (\d+) in milestone")
-CLOSES = re.compile(r"^Closes #(\d+)\.?\s*$", re.MULTILINE | re.IGNORECASE)
-IN_PROGRESS = "in progress"
+LOST = "claimed by another session during this run"
+CLAIMED_BY = re.compile(r"^claimed by (.+)$", re.MULTILINE)
 
-QUERY = """
-query($owner: String!, $name: String!, $number: Int!, $first: Int!, $after: String) {
-  repository(owner: $owner, name: $name) {
-    milestone(number: $number) {
-      issues(states: OPEN, first: $first, after: $after) {
-        pageInfo { hasNextPage endCursor }
-        nodes {
-          id number title body
-          blockedBy(first: 50) { nodes { number state } }
-          comments(last: 30) { nodes { body createdAt } }
-          projectItems(first: 10) { nodes {
-            id
-            project { id title field(name: "Status") {
-              ... on ProjectV2SingleSelectField { id options { id name } } } }
-            fieldValueByName(name: "Status") {
-              ... on ProjectV2ItemFieldSingleSelectValue { name } }
-          } }
-        }
-      }
-    }
-  }
-}
-"""
+
+def branch(number: int) -> str:
+    return f"issue-{number}"
 
 
 def plan_number(issue: dict) -> int:
@@ -73,166 +52,187 @@ def plan_number(issue: dict) -> int:
     return int(m.group(1)) if m else issue["number"]
 
 
-def last_claim(issue: dict) -> dict | None:
-    claims = [c for c in issue["comments"]["nodes"] if CLAIM_MARKER in (c.get("body") or "")]
-    return max(claims, key=lambda c: c["createdAt"]) if claims else None
+def claimant(pr: dict | None) -> str | None:
+    if pr is None or CLAIM_MARKER not in (pr.get("body") or ""):
+        return None
+    m = CLAIMED_BY.search(pr["body"])
+    return m.group(1).strip() if m else None
 
 
-def status(issue: dict) -> str | None:
-    for item in issue["projectItems"]["nodes"]:
-        value = item.get("fieldValueByName") or {}
-        if value.get("name"):
-            return value["name"]
-    return None
-
-
-def skip_reason(
-    issue: dict, shipped: set[int], now: datetime, who: str | None, stale: timedelta
-) -> str | None:
-    """Why `issue` cannot be picked now, or None when it can."""
+def skip_reason(issue: dict, blockers: list[dict], branches: set[str], pr: dict | None) -> str:
+    """Why `issue` is not ready, or "" when it is."""
     if PARENT_MARKER in (issue.get("body") or ""):
-        return "parent issue; closes with the PR"
-    if issue["number"] in shipped:
-        return "already committed on the branch"
-    open_blockers = [
-        b["number"]
-        for b in issue["blockedBy"]["nodes"]
-        if b["state"] == "OPEN" and b["number"] not in shipped
-    ]
-    if open_blockers:
-        return "blocked by " + ", ".join(f"#{n}" for n in sorted(open_blockers))
-    if (status(issue) or "").lower() == IN_PROGRESS:
-        claim = last_claim(issue)
-        if claim is None:
-            return "In progress with no claim comment"
-        if who and f"claimed by {who}" in claim["body"]:
-            return None
-        claimed_at = datetime.fromisoformat(claim["createdAt"].replace("Z", "+00:00"))
-        if now - claimed_at < stale:
-            return "claimed: " + claim["body"].replace(CLAIM_MARKER, "").strip()
-    return None
+        return "parent issue; closes when its last sub-issue merges"
+    still_open = sorted(b["number"] for b in blockers if b["state"] == "open")
+    if still_open:
+        return "blocked by " + ", ".join(f"#{n}" for n in still_open)
+    if branch(issue["number"]) in branches:
+        who = claimant(pr)
+        return f"claimed by {who}" if who else f"branch {branch(issue['number'])} exists"
+    return ""
 
 
 def choose(
     issues: list[dict],
-    shipped: set[int],
-    now: datetime,
+    blockers: dict[int, list[dict]],
+    branches: set[str],
+    prs: dict[str, dict],
     who: str | None = None,
-    stale: timedelta = timedelta(hours=2),
-) -> tuple[dict | None, list[tuple[dict, str]]]:
-    """The first selectable issue in plan order, and the reason each earlier one was skipped."""
+) -> tuple[dict | None, bool, list[tuple[dict, str]]]:
+    """(pick, is_own_claim, skipped): this session's claim first, else the first ready issue."""
+    ordered = sorted(issues, key=lambda i: (plan_number(i), i["number"]))
+    if who:
+        for issue in ordered:
+            if claimant(prs.get(branch(issue["number"]))) == who:
+                return issue, True, []
     skipped = []
-    for issue in sorted(issues, key=lambda i: (plan_number(i), i["number"])):
-        reason = skip_reason(issue, shipped, now, who, stale)
-        if reason is None:
-            return issue, skipped
+    for issue in ordered:
+        pr = prs.get(branch(issue["number"]))
+        reason = skip_reason(issue, blockers.get(issue["number"], []), branches, pr)
+        if not reason:
+            return issue, False, skipped
         skipped.append((issue, reason))
-    return None, skipped
+    return None, False, skipped
 
 
-def shipped_numbers(rev_range: str | None) -> set[int]:
-    if not rev_range:
-        return set()
-    out = subprocess.run(
-        ["git", "log", "--format=%B", rev_range], capture_output=True, text=True, check=True
-    ).stdout
-    return {int(n) for n in CLOSES.findall(out)}
+def git(checkout: Path, *args: str) -> str:
+    proc = subprocess.run(["git", "-C", str(checkout), *args], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise GhError(f"git {' '.join(args[:2])}: {proc.stderr.strip()}")
+    return proc.stdout.strip()
 
 
-def milestone_number(repo: str, title: str | None) -> tuple[int, str]:
-    open_ms = ih.rest_list(f"repos/{repo}/milestones?state=open&per_page=100")
-    if title is not None:
-        hit = next((m for m in open_ms if m["title"] == title), None)
-        if hit is None:
-            raise SystemExit(f"select_issue: no open milestone titled '{title}' in {repo}")
-        return hit["number"], hit["title"]
-    if len(open_ms) != 1:
-        names = "\n  ".join(f"{m['title']} ({m['open_issues']} open)" for m in open_ms)
-        raise SystemExit(
-            f"select_issue: {len(open_ms)} open milestones in {repo}; pass --milestone:\n  {names}"
-        )
-    return open_ms[0]["number"], open_ms[0]["title"]
+def remote_branches(checkout: Path) -> set[str]:
+    out = git(checkout, "ls-remote", "--heads", "origin", "issue-*")
+    return {line.split("refs/heads/", 1)[1] for line in out.splitlines() if "refs/heads/" in line}
 
 
-def load(repo: str, number: int) -> list[dict]:
-    owner, name = repo.split("/", 1)
-
-    def page(after):
-        data = graphql(QUERY, owner=owner, name=name, number=number, first=50, after=after)
-        return data["repository"]["milestone"]["issues"]
-
-    return ih._pages(page)
-
-
-def claim(repo: str, issue: dict, who: str) -> list[str]:
-    """Set Status to In progress on every Project holding the issue; comment the claim."""
-    done = []
-    for item in issue["projectItems"]["nodes"]:
-        field = item["project"].get("field") or {}
-        option = next(
-            (o["id"] for o in field.get("options", []) if o["name"].lower() == IN_PROGRESS), None
-        )
-        if not option:
-            continue
-        graphql(
-            "mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue("
-            "input: {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}})"
-            " { projectV2Item { id } } }",
-            p=item["project"]["id"],
-            i=item["id"],
-            f=field["id"],
-            o=option,
-        )
-        done.append(item["project"]["title"])
-    ih.rest(
-        f"repos/{repo}/issues/{issue['number']}/comments",
-        "POST",
-        body=f"{CLAIM_MARKER}\nclaimed by {who}",
+def open_issues(repo: str, milestone: str | None, number: int | None) -> list[dict]:
+    if number is not None:
+        issue = ih.rest(f"repos/{repo}/issues/{number}")
+        return [issue] if issue["state"] == "open" else []
+    found = [
+        m
+        for m in ih.rest_list(f"repos/{repo}/milestones?state=open&per_page=100")
+        if m["title"] == milestone
+    ]
+    if not found:
+        raise SystemExit(f"select_issue: no open milestone titled '{milestone}' in {repo}")
+    items = ih.rest_list(
+        f"repos/{repo}/issues?milestone={found[0]['number']}&state=open&per_page=100"
     )
-    return done
+    return [i for i in items if "pull_request" not in i]
+
+
+def load(repo: str, milestone: str | None, number: int | None, checkout: Path):
+    issues = open_issues(repo, milestone, number)
+    blockers = {
+        i["number"]: ih.rest_list(f"repos/{repo}/issues/{i['number']}/dependencies/blocked_by")
+        for i in issues
+        if PARENT_MARKER not in (i.get("body") or "")
+    }
+    prs = {
+        p["head"]["ref"]: p
+        for p in ih.rest_list(f"repos/{repo}/pulls?state=open&per_page=100")
+        if p["head"]["ref"].startswith("issue-")
+    }
+    return issues, blockers, remote_branches(checkout), prs
+
+
+def push_claim(checkout: Path, repo: str, number: int, who: str) -> bool:
+    """Push issue-<N> with one empty claim commit; False when another session holds it."""
+    base = ih.rest(f"repos/{repo}")["default_branch"]
+    git(checkout, "fetch", "-q", "origin", base)
+    tree = git(checkout, "rev-parse", "FETCH_HEAD^{tree}")
+    parent = git(checkout, "rev-parse", "FETCH_HEAD")
+    sha = git(checkout, "commit-tree", tree, "-p", parent, "-m", f"claim #{number} by {who}")
+    proc = subprocess.run(
+        ["git", "-C", str(checkout), "push", "-q", "origin", f"{sha}:refs/heads/{branch(number)}"],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode == 0:
+        return True
+    if branch(number) in remote_branches(checkout):
+        return False
+    raise GhError(f"git push {branch(number)}: {proc.stderr.strip()}")
+
+
+def open_pr(repo: str, issue: dict, who: str) -> tuple[dict, bool]:
+    """Open the claim PR, as a draft where the plan allows it; (pr, is_draft)."""
+    base = ih.rest(f"repos/{repo}")["default_branch"]
+    fields = {
+        "title": issue["title"],
+        "head": branch(issue["number"]),
+        "base": base,
+        "body": f"Closes #{issue['number']}.\n\n{CLAIM_MARKER}\nclaimed by {who}\n",
+    }
+    try:
+        return ih.rest(f"repos/{repo}/pulls", "POST", draft=True, **fields), True
+    except GhError as exc:
+        if "draft" not in str(exc).lower():
+            raise
+        return ih.rest(f"repos/{repo}/pulls", "POST", **fields), False
+
+
+def claim_first(repo: str, checkout: Path, who: str, data) -> tuple:
+    """(pick, own, pr, skipped): resume this session's claim, else claim the first ready
+    issue; on a lost race, record it and try the next."""
+    issues, blockers, branches, prs = data
+    lost: set[int] = set()
+    while True:
+        pick, own, skipped = choose(issues, blockers, branches, prs, who)
+        skipped = [(i, LOST if i["number"] in lost else r) for i, r in skipped]
+        if pick is None or own:
+            pr = prs.get(branch(pick["number"])) if pick else None
+            return pick, own, pr, skipped
+        if push_claim(checkout, repo, pick["number"], who):
+            pr, _ = open_pr(repo, pick, who)
+            return pick, False, pr, skipped
+        branches = branches | {branch(pick["number"])}
+        lost.add(pick["number"])
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", required=True)
-    ap.add_argument("--milestone")
-    ap.add_argument("--range", dest="rev_range", help="<base>..<branch> for shipped issues")
+    scope = ap.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--milestone")
+    scope.add_argument("--issue", type=int, help="a single-issue plan's issue")
     ap.add_argument("--claim", action="store_true")
-    ap.add_argument("--who", help="machine and session id, written in the claim comment")
-    ap.add_argument("--stale-hours", type=float, default=2.0)
+    ap.add_argument("--who", help="machine and session id, recorded in the claim")
+    ap.add_argument("--checkout", type=Path, default=Path.cwd(), help="git checkout of --repo")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     if args.claim and not args.who:
         ap.error("--claim needs --who")
     try:
-        number, title = milestone_number(args.repo, args.milestone)
-        issues = load(args.repo, number)
-        shipped = shipped_numbers(args.rev_range)
-        now = datetime.now(timezone.utc)
-        pick, skipped = choose(issues, shipped, now, args.who, timedelta(hours=args.stale_hours))
-        projects = claim(args.repo, pick, args.who) if pick and args.claim else []
-    except (GhError, subprocess.CalledProcessError) as exc:
+        data = load(args.repo, args.milestone, args.issue, args.checkout)
+        if args.claim:
+            pick, own, pr, skipped = claim_first(args.repo, args.checkout, args.who, data)
+        else:
+            pick, own, skipped = choose(*data, args.who)
+            pr = data[3].get(branch(pick["number"])) if pick else None
+    except GhError as exc:
         print(f"select_issue: {exc}", file=sys.stderr)
         return 2
+    result = {
+        "pick": pick and {"number": pick["number"], "title": pick["title"]},
+        "branch": pick and branch(pick["number"]),
+        "pr": pr and pr["number"],
+        "resumed": own,
+        "skipped": [{"number": i["number"], "reason": r} for i, r in skipped],
+    }
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "milestone": title,
-                    "pick": pick and {"number": pick["number"], "title": pick["title"]},
-                    "claimed_on": projects,
-                    "skipped": [{"number": i["number"], "reason": r} for i, r in skipped],
-                }
-            )
-        )
+        print(json.dumps(result))
     else:
         for issue, reason in skipped:
             print(f"  skip #{issue['number']} {issue['title']}: {reason}")
         if pick:
-            note = f" (claimed; In progress on {', '.join(projects)})" if args.claim else ""
-            print(f"next: #{pick['number']} {pick['title']}{note}")
+            how = f"; PR #{pr['number']}" if pr else ""
+            print(f"next: #{pick['number']} {pick['title']} (branch {branch(pick['number'])}{how})")
         else:
-            print(f"next: none - no selectable open issue in '{title}'")
+            print("next: none - no ready open issue")
     return 0 if pick else 3
 
 

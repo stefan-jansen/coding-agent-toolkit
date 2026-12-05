@@ -15,6 +15,7 @@ import check_pr
 import issue_hygiene as ih
 import materialize
 import pytest
+import select_issue
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
@@ -40,7 +41,10 @@ CONTRACT = {
     "next-issue": [
         *(f"## {name}" for name in check_pr.SECTIONS),
         materialize.PARENT_MARKER,
-        "Closes #<parent>",
+        select_issue.CLAIM_MARKER,
+        "select_issue.py",
+        "--claim --who",
+        "issue-<N>",
     ],
     "ship": [*check_pr.SECTIONS, "--force", "<details><summary>", "verification milestone-check"],
     "backlog-review": [

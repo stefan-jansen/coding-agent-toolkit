@@ -30,18 +30,9 @@ def template() -> str:
 
 
 def render(milestone: str, issues: list[tuple[int, str]], parent: int) -> str:
-    """Fill the template the way next-issue does after its last issue."""
-    lines = []
-    for line in template().splitlines():
-        if line.startswith("- [<x or space>]"):
-            if "<n1>" in line:
-                lines += [f"- [x] #{n} {title}" for n, title in issues]
-            continue
-        lines.append(line)
-    body = "\n".join(lines)
-    body = body.replace("<title>", milestone).replace("#<parent>", f"#{parent}")
-    body = body.replace("<default branch>", "main")
-    return re.sub(r"<[^>\n]+>", "Filled in for the probe PR.", body)
+    """Fill the template the way next-issue does for the issue it claimed."""
+    body = template().replace("#<N>", f"#{issues[0][0]}")
+    return re.sub(r"<(?!!--)[^>\n]+>", "Filled in for the probe PR.", body)
 
 
 def drop_section(body: str, name: str) -> str:
@@ -221,7 +212,7 @@ def test_ship_refuses_pr_leaving_a_milestone_issue_unreferenced(prs):
 
 
 @pytest.mark.github
-def test_ship_merges_complete_pr_and_merge_commit_closes_the_issue(prs):
+def test_ship_merges_complete_pr_and_the_merge_closes_the_issue(prs):
     assert prs["checks"]["complete"].returncode == 0, prs["checks"]["complete"].stdout
     number = dict(prs["prs"])["complete"]
     # The commands ship/SKILL.md gives: mark ready, squash with the footers, close the milestone.
@@ -253,7 +244,6 @@ def test_ship_merges_complete_pr_and_merge_commit_closes_the_issue(prs):
 
     merged = ih.rest(f"repos/{sb.REPO}/pulls/{number}")
     assert merged["merged"] is True
-    sha = merged["merge_commit_sha"]
     assert ih.rest(f"repos/{sb.REPO}/milestones/{prs['m1_number']}")["state"] == "closed"
     # GitHub closes the referenced issue asynchronously after the merge.
     closed = []
@@ -264,4 +254,6 @@ def test_ship_merges_complete_pr_and_merge_commit_closes_the_issue(prs):
             break
         time.sleep(2)
     assert sb.issue(prs["i1"])["state"] == "closed"
-    assert [e["commit_id"] for e in closed] == [sha]
+    # GitHub no longer puts the merge commit on the closed event (commit_id is null,
+    # checked 2026-12-05); one close, no earlier than the merge, is what remains.
+    assert len(closed) == 1 and closed[0]["created_at"] >= merged["merged_at"]
