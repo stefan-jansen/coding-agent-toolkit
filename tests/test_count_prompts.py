@@ -31,7 +31,9 @@ def test_codex_trial_ran_to_three_merges_without_a_prompt():
 
 
 def test_claude_trial_ran_to_three_merges_without_a_prompt():
-    assert after_approval(FIXTURES / "claude-1.9.0.jsonl") == ([], 3)
+    """Four merge commands: the merge guard refused the first try at #586, which passed the
+    repo as `$R`, and the agent retried with the name written out."""
+    assert after_approval(FIXTURES / "claude-1.9.0.jsonl") == ([], 4)
 
 
 def test_baseline_needed_one_typed_command_after_approval():
@@ -64,7 +66,7 @@ def test_a_message_typed_while_the_agent_works_counts(tmp_path):
     }
     path = tmp_path / "t.jsonl"
     path.write_text("\n".join(lines[: go + 2] + [json.dumps(queued)] + lines[go + 2 :]) + "\n")
-    assert after_approval(path) == (["also handle tabs"], 3)
+    assert after_approval(path) == (["also handle tabs"], 4)
 
 
 def test_an_automation_turn_in_codex_is_not_typed(tmp_path):
@@ -104,3 +106,24 @@ def test_reduce_keeps_every_event(tmp_path, capsys):
         again = tmp_path / f"{name}.jsonl"
         again.write_text(capsys.readouterr().out)
         assert cp.events(again) == cp.events(FIXTURES / f"{name}.jsonl")
+
+
+def test_a_task_notification_is_not_typed(tmp_path):
+    """Fails if a user entry Claude Code injects when a background task ends counts as typed;
+    it carries `origin.kind: task-notification`, as this session's own transcript shows."""
+    lines = (FIXTURES / "claude-1.9.0.jsonl").read_text().splitlines()
+    go = next(
+        i for i, ln in enumerate(lines) if json.loads(ln).get("message", {}).get("content") == "go"
+    )
+    notification = {
+        "type": "user",
+        "origin": {"kind": "task-notification"},
+        "message": {
+            "content": "<task-notification>\n<status>completed</status>\n</task-notification>"
+        },
+    }
+    path = tmp_path / "t.jsonl"
+    path.write_text(
+        "\n".join(lines[: go + 2] + [json.dumps(notification)] + lines[go + 2 :]) + "\n"
+    )
+    assert after_approval(path) == ([], 4)

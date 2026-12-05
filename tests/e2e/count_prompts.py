@@ -246,7 +246,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     merges = sum(e.kind == "merge" for e in found)
     print(
-        f"{len(prompts)} typed messages between the approval and the last merge ({merges} merges)"
+        f"{len(prompts)} typed messages between the approval and the last merge"
+        f" ({merges} merge commands)"
     )
     for e in prompts:
         print(f"  line {e.line}: {e.text[:100]!r}")
