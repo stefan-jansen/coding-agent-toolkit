@@ -109,9 +109,9 @@ rewrite and link counts.
 
 ### Acceptance criteria
 
-- On the sandbox, a two-issue plan whose Issue 2 says "Needs Issue 1" and
-  `Blocked by: Issue 1` ends with Issue 2's body naming the first sub-issue's GitHub
-  number and a blocked-by link between them.
+- On the sandbox, a two-issue fixture plan whose second issue says "Needs Issue 1"
+  and `Blocked by: Issue 1` ends with the second issue's body naming the first
+  sub-issue's GitHub number, and a blocked-by link between them.
 - A second `--apply` prints `found` for every body and link and makes no edit call.
 
 ### Tests

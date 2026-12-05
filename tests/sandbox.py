@@ -139,6 +139,11 @@ def issues_mentioning(text: str) -> list[int]:
     return [i["number"] for i in nodes if text in i["body"]]
 
 
+def blocked_by(number: int) -> list[int]:
+    path = f"repos/{REPO}/issues/{number}/dependencies/blocked_by?per_page=100"
+    return sorted(i["number"] for i in ih.rest_list(path))
+
+
 def sub_issue_links(issues: list[dict]) -> int:
     return sum(
         len(ih.rest_list(f"repos/{REPO}/issues/{i['number']}/sub_issues?per_page=100"))

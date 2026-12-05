@@ -15,6 +15,10 @@ issue contract on GitHub:
   `Acceptance criteria` section, marked `<!-- plan-issues:parent -->`;
 - one sub-issue per plan issue, marked `<!-- plan-issues -->`, with the plan's
   assignee and its `priority:` label, linked under the parent;
+- plan references in sub-issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
+  3`) rewritten to GitHub numbers, the **Plan reference** footer, code spans and
+  quoted text left as written;
+- a GitHub "blocked by" link for each `Blocked by: Issue <N>` line;
 - every issue on the plan's GitHub Project, with Status Todo and `Target date`
   set to the due date.
 
@@ -62,7 +66,8 @@ python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <
 
 Each object is matched before it is created: labels case-insensitively, the
 milestone by title, the parent by its marker, sub-issues by exact title in the
-milestone, links and Project items by presence, the Project by title. A
+milestone, sub-issue and blocked-by links and Project items by presence, the
+Project by title; a body is edited only when the reference rewrite changes it. A
 re-run creates nothing and every output line reads `found`. A closed milestone
 aborts the run. The script ends with the
 `<toolkit>/skills/backlog-review/issue_hygiene.py` report for the
