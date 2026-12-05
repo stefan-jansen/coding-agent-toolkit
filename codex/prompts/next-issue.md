@@ -57,7 +57,7 @@ and ask before redoing it if it is already shipped on the branch.
 `<owner>/<repo>` for every fetch and push; abort if none matches:
 
 ```bash
-GH_REMOTE=$(git remote -v | awk -v r="<owner>/<repo>" '$2 ~ ("github\\.com[:/]" r "(\\.git)?$") {print $1; exit}')
+GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
 ```
 
 ## Branch (one PR per milestone, one commit per issue)
