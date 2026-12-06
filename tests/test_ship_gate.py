@@ -7,6 +7,7 @@ the sandbox repo with the commands the skills give.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -21,6 +22,7 @@ import sandbox as sb
 from pr_probe import ISSUE_BODY, NAMED_ID, gh, name_tests, open_pr, render
 
 SCRIPT = Path(check_pr.__file__)
+CHECKS = json.loads((Path(__file__).parent / "fixtures" / "checks_recorded.json").read_text())
 
 
 def drop_section(body: str, name: str) -> str:
@@ -90,6 +92,35 @@ def test_closing_references_come_from_commits_and_body_in_this_repo_only():
     assert got == {2, 7}
 
 
+@pytest.mark.parametrize(
+    "case, expected",
+    [
+        ("running", ["check 'pytest (3.x)' is in_progress", "check 'pytest (3.9)' is queued"]),
+        (
+            "failed",
+            ["check 'pytest (3.9)' concluded failure", "check 'pytest (3.x)' concluded failure"],
+        ),
+        (
+            "statuses",
+            [
+                "status 'ci/lint' is failure",
+                "status 'ci/deploy' is pending",
+                "status 'ci/build' is error",
+            ],
+        ),
+        ("green", []),
+        ("none", []),
+    ],
+    ids=["running", "failed", "statuses", "green", "none"],
+)
+def test_gate_refuses_pending_or_failed_checks(case, expected):
+    """Fails on a gate that ignores the head commit's checks, as check_pr did before 1.10.0
+    (only merge_guard read them), or that counts a queued or running check as green."""
+    body = name_tests(render(7))
+    checks = CHECKS.get(case, {"check_runs": [], "statuses": []})
+    assert check_pr.gate({**pr(body), "checks": checks}, ISSUES) == expected
+
+
 def test_milestone_closes_only_when_nothing_but_parents_is_open():
     parent = {"number": 1, "body": f"{cm.ih.PARENT_MARKER}\n### Objective"}
     sub = {"number": 2, "body": "<!-- plan-issues -->"}
@@ -130,6 +161,10 @@ def prs():
         for k, (case, body) in enumerate(bodies.items()):
             made["prs"].append((case, open_pr(run, k, m1, body, [i1])))
         made["prs"].append(("one of two", open_pr(run, 9, m2, name_tests(render(i2)), [i2])))
+        red = open_pr(run, 10, m1, complete, [i1])
+        head = ih.rest(f"repos/{sb.REPO}/pulls/{red}")["head"]["sha"]
+        ih.rest(f"repos/{sb.REPO}/statuses/{head}", "POST", state="failure", context="probe/red")
+        made["prs"].append(("red check", red))
         made.update(m1=m1, m1_number=made["milestones"][0], i1=i1, parent=parent)
         made["checks"] = {case: ship_check(n) for case, n in made["prs"]}
         yield made
@@ -173,6 +208,14 @@ def test_missing_named_evidence_fails(prs):
     assert proc.stdout.splitlines()[1:] == [
         f"  PR Tests section does not name `{NAMED_ID}` from issue #{prs['i1']}"
     ]
+
+
+@pytest.mark.github
+def test_gate_refuses_red_check_in_sandbox(prs):
+    """A PR complete in every section but with a failing status on its head is refused."""
+    proc = prs["checks"]["red check"]
+    assert proc.returncode == 1, proc.stdout
+    assert proc.stdout.splitlines()[1:] == ["  status 'probe/red' is failure"]
 
 
 @pytest.mark.github

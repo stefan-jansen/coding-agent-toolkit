@@ -100,6 +100,18 @@ def test_a_merge_the_guard_cannot_resolve_is_denied(monkeypatch):
     assert "write the repo and PR number literally" in reason
 
 
+def test_guard_and_ship_give_one_verdict_on_checks(monkeypatch):
+    """Fails if merge_guard judges checks with its own copy instead of check_pr's gate:
+    a second copy drifts, as merge_guard's did from the gate ship runs before 1.10.0."""
+    checks = {"check_runs": [], "statuses": [{"context": "ci/lint", "state": "failure"}]}
+    pr = {"body": name_tests(render(7)), "commits": [], "head_sha": "abc", "checks": checks}
+    issues = [{"number": 7, "body": ISSUE_BODY}]
+    monkeypatch.setattr(mg, "resolve", lambda merge: ("o/r", 5))
+    monkeypatch.setattr(mg.check_pr, "fetch", lambda repo, n: (pr, issues))
+    assert mg.problems_for(mg.Merge("o/r", "5", "/w")) == ["o/r#5: status 'ci/lint' is failure"]
+    assert mg.check_pr.gate(pr, issues) == ["status 'ci/lint' is failure"]
+
+
 # --- GitHub: the hook on real PRs ------------------------------------------------
 
 
