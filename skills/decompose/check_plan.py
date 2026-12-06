@@ -55,6 +55,40 @@ def _section_heading(name: str) -> re.Pattern:
 
 
 SECTION_HEADINGS = {name: _section_heading(name) for name in ISSUE_SECTIONS}
+# A section ends at the next `###`-or-deeper heading or a bold line naming another issue
+# section; other bold lines are labels inside it. Issue field lines (`Closes:`, `Premises:`)
+# may sit in a section but are not its content.
+ANY_HEADING = re.compile(r"^#{3,6}\s+\S")
+FIELD_LINE = re.compile(
+    r"^(?:Closes|Advances|Priority|Covers|Blocked by|Premises|Simulates trading|Key):", re.I
+)
+COMMENT = re.compile(r"<!--.*?-->", re.S)
+PLACEHOLDERS = {"todo", "tbd", "-", "n/a", "..."}
+LIST_MARKER = re.compile(r"^(?:[-*+]|\d+\.)\s+")
+
+
+def section_lines(body: list[str], heading: re.Pattern) -> list[str] | None:
+    """The lines under the first heading matching `heading`; None when there is none."""
+    for i, line in enumerate(body):
+        if heading.match(line):
+            out = []
+            for rest in body[i + 1 :]:
+                if ANY_HEADING.match(rest) or any(h.match(rest) for h in SECTION_HEADINGS.values()):
+                    break
+                if not FIELD_LINE.match(rest):
+                    out.append(rest)
+            return out
+    return None
+
+
+def is_empty(lines: list[str]) -> bool:
+    """True when no line holds more than blanks, comments or a placeholder (TODO, TBD, -, n/a,
+    ...), whole line, case-insensitive, with or without a list marker."""
+    for line in COMMENT.sub("", "\n".join(lines)).splitlines():
+        text = line.strip().lower()
+        if text and text not in PLACEHOLDERS and LIST_MARKER.sub("", text) not in PLACEHOLDERS:
+            return False
+    return True
 
 
 def _numbers(body: list[str], rx: re.Pattern) -> list[int]:
@@ -256,8 +290,11 @@ def contract_warnings(lines: list[str]) -> list[str]:
         elif issue["priority"].lower() not in ("p0", "p1", "p2"):
             out.append(f"{where}: 'Priority: {issue['priority']}' is not p0, p1 or p2")
         for name, rx in SECTION_HEADINGS.items():
-            if not any(rx.match(b) for b in issue["body"]):
+            lines = section_lines(issue["body"], rx)
+            if lines is None:
                 out.append(f"{where}: no '### {name}' section")
+            elif is_empty(lines):
+                out.append(f"{where}: '### {name}' section is empty or only a placeholder")
     return out
 
 
