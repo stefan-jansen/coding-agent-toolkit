@@ -36,10 +36,20 @@ Parse these from the user's invocation (any order):
 
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
-| `--out <path>` | no | `.workspace/transitions/$(date -u +%Y-%m-%d)/$(date -u +%H%M%S).md` | Where to write |
+| `--out <path>` | no | the path `transition_path.py` prints: the first free of `HHMMSS.md`, `HHMMSS-2.md`, ... in `.workspace/transitions/<UTC date>/`, created empty and exclusively | Where to write |
 | `--why <reason>` | no | "session boundary" | Short label appearing in TL;DR |
 | `--title <text>` | no | inferred from recent commits and tasks | H1 title |
 | `--dry-run` | no | false (write) | Print the file to stdout instead of writing |
+
+Without `--out`, reserve the file from the project root and write the handoff into the
+path it prints:
+
+```bash
+python3 "<skill-dir>/transition_path.py"
+```
+
+Never name the file yourself: a handoff in the same second as another handoff or as the
+compaction hook's summary would replace it. With `--dry-run`, do not run it.
 
 **Always write under `.workspace/transitions/`** — never under `.claude/` or
 `.codex/`. The shared path is load-bearing for cross-host continuation.
@@ -272,9 +282,9 @@ filesystem.
 
 - Re-running with the same `--out` path → overwrite (assume the user
   wants the latest version).
-- Re-running without `--out` and within the same minute → a new file
-  with the next `HHMMSS`. This is intentional — handoffs are not
-  unique per session; the timestamp suffix de-dupes.
+- Re-running without `--out` → a new file, never a replaced one: a
+  later second gets its own `HHMMSS.md`, the same second the next free
+  `HHMMSS-<k>.md`. Handoffs are not unique per session.
 
 ## Failure modes — fail loud
 

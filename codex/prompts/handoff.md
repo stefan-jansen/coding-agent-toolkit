@@ -15,8 +15,10 @@ Host-neutral: same contract on Claude and Codex.
 
 Parse from the user's invocation (any order):
 
-- `--out <path>` — defaults to
-  `.workspace/transitions/$(date -u +%Y-%m-%d)/$(date -u +%H%M%S).md`.
+- `--out <path>` — defaults to the path `transition_path.py` prints: the first free of `HHMMSS.md`, `HHMMSS-2.md`, ... in `.workspace/transitions/<UTC date>/`, created empty and exclusively:
+  run `python3 "<toolkit>/skills/handoff/transition_path.py"` from the project root and
+  write into the path it prints. Never name the file yourself; with `--dry-run`, do not
+  run it.
 - `--why <reason>` — defaults to "session boundary"; surfaces in TL;DR.
 - `--title <text>` — defaults to inferred from recent commits/tasks.
 - `--dry-run` — print to stdout instead of writing.
@@ -146,8 +148,8 @@ If `--dry-run`, print the file contents (prefixed by
 ## Idempotency
 
 - `--out` to same path → overwrite.
-- Without `--out`, twice within the same minute → second one gets the
-  next `HHMMSS`. Intentional.
+- Without `--out` → a new file, never a replaced one: the same second
+  gets the next free `HHMMSS-<k>.md`.
 
 ## Failure modes — fail loud
 
