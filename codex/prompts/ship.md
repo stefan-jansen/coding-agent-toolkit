@@ -62,7 +62,9 @@ failed with its reasons. Merge only the PRs the user approves.
 
    It refuses (exit 1), naming each missing item, when the PR body lacks a
    non-empty `Reuse`, `Performance` or `Tests` section, or when its `Tests`
-   section leaves out a test or command that an issue it closes names. An issue
+   section leaves out a test or command that an issue it closes names, or when
+   a check run or commit status on the PR's head commit is failed, cancelled,
+   queued or still running (a repo with no checks passes). An issue
    names one by starting a bullet of its `Tests` section with it in backticks;
    for a pytest id the test's name is enough in the PR. A section counts under
    any heading level, a bold line or a `<details><summary>` block. On a
@@ -73,8 +75,10 @@ failed with its reasons. Merge only the PRs the user approves.
    surface the state and skip this PR. A `BEHIND` branch is updated first:
    `gh api -X PUT "repos/<owner>/<repo>/pulls/<PR>/update-branch"`, then wait
    for its checks.
-3. **Status checks green** (if any). `gh pr checks <PR>`. Failing or pending →
-   surface and skip this PR. A repo with no checks configured skips this gate.
+3. **Status checks green.** `check_pr.py` in gate 1 already refuses a head
+   commit whose checks are not all green, naming each one. After an
+   `update-branch` the head changes: run `check_pr.py` again once its checks
+   finish.
 4. **No item still deferred**, before the PR that closes the milestone's last
    open sub-issue. When the plan uses the verification regime (its issues carry
    `Closes:` lines), run:

@@ -65,11 +65,47 @@ def mentioned(item: str, text: str) -> bool:
     return item in text or ("::" in item and item.rsplit("::", 1)[1] in text)
 
 
+PASSED = ("success", "neutral", "skipped")
+
+
+def check_problems(checks: dict | None) -> list[str]:
+    """One message per check run or commit status on the head that is not green.
+
+    A run still queued or in progress is not green. No checks at all passes.
+    """
+    checks = checks or {}
+    problems = []
+    for run in checks.get("check_runs", []):
+        if run["status"] != "completed":
+            problems.append(f"check '{run['name']}' is {run['status']}")
+        elif run["conclusion"] not in PASSED:
+            problems.append(f"check '{run['name']}' concluded {run['conclusion']}")
+    for status in checks.get("statuses", []):
+        if status["state"] != "success":
+            problems.append(f"status '{status['context']}' is {status['state']}")
+    return problems
+
+
+def fetch_checks(repo: str, sha: str) -> dict:
+    """The check runs and the latest commit status per context on `sha`."""
+    out = ih.gh(
+        "api",
+        "--paginate",
+        f"repos/{repo}/commits/{sha}/check-runs?per_page=100",
+        "--jq",
+        ".check_runs[]",
+    )
+    runs = [json.loads(line) for line in out.splitlines() if line.strip()]
+    statuses = ih.rest(f"repos/{repo}/commits/{sha}/status?per_page=100")["statuses"]
+    return {"check_runs": runs, "statuses": statuses}
+
+
 def gate(pr: dict, issues: list[dict]) -> list[str]:
     """One message per reason the PR must not merge; `issues` are the ones it closes."""
     problems = [
         f"PR body has no non-empty '{name}' section" for name in missing_sections(pr["body"])
     ]
+    problems += check_problems(pr.get("checks"))
     tests = ih.section(pr["body"], "Tests") or ""
     for issue in sorted(issues, key=lambda i: i["number"]):
         for item in named_evidence(issue.get("body")):
@@ -81,7 +117,7 @@ def gate(pr: dict, issues: list[dict]) -> list[str]:
 
 
 def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
-    """The PR (title, body, commit messages) and the issues it closes."""
+    """The PR (title, body, commit messages, head checks) and the issues it closes."""
     raw = ih.rest(f"repos/{repo}/pulls/{number}")
     commits = ih.rest_list(f"repos/{repo}/pulls/{number}/commits")
     pr = {
@@ -91,6 +127,7 @@ def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
         "milestone": raw["milestone"],
         "head_sha": raw["head"]["sha"],
         "commits": [c["commit"]["message"] for c in commits],
+        "checks": fetch_checks(repo, raw["head"]["sha"]),
     }
     issues = [ih.rest(f"repos/{repo}/issues/{n}") for n in sorted(closing_refs(pr, repo))]
     return pr, issues
