@@ -33,7 +33,9 @@ Continuation footer — recognizing it is part of the contract.
 
 Omitted:
 1. Walk `.workspace/transitions/` newest-dated subdir first.
-2. Pick newest `.md` file.
+2. Pick the most recently modified `.md` file. On a tie, the highest `HHMMSS`, and within
+   one `HHMMSS` the highest suffix (`HHMMSS-2.md` is newer than `HHMMSS.md`, although `-`
+   sorts before `.`).
 3. Tie → alphabetically last (highest `HHMMSS`).
 4. Empty tree → abort with a `/handoff` suggestion or ask for
    `--from`.
