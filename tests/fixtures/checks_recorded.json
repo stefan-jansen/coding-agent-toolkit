@@ -1,0 +1,69 @@
+{
+  "_source": "GET commits/<sha>/check-runs and commits/<sha>/status, 2026-12-06, reduced to the fields check_pr reads. running, failed and green: stefan-jansen/coding-agent-toolkit PR #40 (a rerun in progress, the commit with a failing test, its revert). statuses: four statuses posted on a probe commit in stefan-jansen/workflow-sandbox.",
+  "running": {
+    "check_runs": [
+      {
+        "name": "pytest (3.x)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "name": "pytest (3.9)",
+        "status": "queued",
+        "conclusion": null
+      }
+    ],
+    "statuses": []
+  },
+  "failed": {
+    "check_runs": [
+      {
+        "name": "pytest (3.9)",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "name": "pytest (3.x)",
+        "status": "completed",
+        "conclusion": "failure"
+      }
+    ],
+    "statuses": []
+  },
+  "green": {
+    "check_runs": [
+      {
+        "name": "pytest (3.x)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "pytest (3.9)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "statuses": []
+  },
+  "statuses": {
+    "check_runs": [],
+    "statuses": [
+      {
+        "context": "ci/lint",
+        "state": "failure"
+      },
+      {
+        "context": "ci/deploy",
+        "state": "pending"
+      },
+      {
+        "context": "ci/docs",
+        "state": "success"
+      },
+      {
+        "context": "ci/build",
+        "state": "error"
+      }
+    ]
+  }
+}

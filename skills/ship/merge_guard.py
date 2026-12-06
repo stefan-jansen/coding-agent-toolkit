@@ -228,26 +228,11 @@ def resolve(merge: Merge) -> tuple[str, int]:
     return repo, int(run_gh(merge.cwd, *view))
 
 
-def check_failures(repo: str, sha: str) -> list[str]:
-    """One message per status check on `sha` that has not passed."""
-    problems = []
-    runs = ih.rest(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")["check_runs"]
-    for run in runs:
-        if run["status"] != "completed":
-            problems.append(f"check '{run['name']}' is {run['status']}")
-        elif run["conclusion"] not in ("success", "neutral", "skipped"):
-            problems.append(f"check '{run['name']}' concluded {run['conclusion']}")
-    for status in ih.rest(f"repos/{repo}/commits/{sha}/status")["statuses"]:
-        if status["state"] != "success":
-            problems.append(f"status '{status['context']}' is {status['state']}")
-    return problems
-
-
 def problems_for(merge: Merge) -> list[str]:
     try:
         repo, number = resolve(merge)
         pr, issues = check_pr.fetch(repo, number)
-        found = check_pr.gate(pr, issues) + check_failures(repo, pr["head_sha"])
+        found = check_pr.gate(pr, issues)
     except (Unresolved, ih.GhError, ValueError) as exc:
         return [str(exc)]
     return [f"{repo}#{number}: {p}" for p in found]
