@@ -33,6 +33,32 @@ Activity is creation, a body edit, or a comment, label, assignment, milestone,
 rename, reference or sub-issue change by a person; a bot's comment does not
 count.
 
+## Reconciliation
+
+The report ends with a `reconciliation` section from `reconcile.py`, one
+subsection per invariant, each instance with its R-number:
+
+| R-number | Reported when |
+|---|---|
+| R2 | branch `issue-<N>` has an open draft PR and its head commit's committer date is more than 24 hours old |
+| R3 | a merged PR closes an issue that is open |
+| R4 | an issue closed as completed is closed by no merged PR |
+| R5 | a closed parent issue has an open sub-issue |
+| R6 | an open milestone is past its due day with open issues, or has every issue closed |
+| R9 | two or more open PRs close the same issue |
+| R11 | branch `issue-<N>` exists and issue N is closed |
+
+"Closes" is GitHub's closing reference: a closing keyword in a PR aimed at the
+default branch, or a manual link. A Project covers the repos its items live in,
+each read whole.
+
+Report-only: `apply` has no action for these; fix one by hand once the user
+approves it. Alone, for a repo or a Project (GraphQL queries only):
+
+```bash
+python3 <toolkit>/skills/backlog-review/reconcile.py --repo <owner/name>    # or --project <owner/number>; --json
+```
+
 ## Report
 
 ```bash
@@ -43,7 +69,7 @@ python3 <toolkit>/skills/backlog-review/backlog_review.py report --repo <owner/n
 `<work-unit>` is the active `.workspace/work/` unit, else
 `.workspace/work/backlog-review/`. Use `--project <owner/number>` for a
 Project. The report states its read time and always has all four class
-sections with counts, plus overdue milestones. Show it. With `--report-only`,
+sections with counts, plus overdue milestones and the reconciliation section. Show it. With `--report-only`,
 stop here.
 
 ## Approve and apply

@@ -1,6 +1,6 @@
 ---
 name: backlog-review
-description: '"Review the backlog", "clean up the issues", "find duplicate or stale issues", or `/backlog-review`. Puts every open issue of a repo or GitHub Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, and applies only the actions the user approves. plan-issues and ship run it report-only.'
+description: '"Review the backlog", "clean up the issues", "find duplicate or stale issues", or `/backlog-review`. Puts every open issue of a repo or GitHub Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, reports lifecycle states that contradict each other (merged PR with an open issue, quiet claim branch, closed parent with open sub-issues), and applies only the actions the user approves. plan-issues and ship run it report-only.'
 user-invocable: true
 ---
 
@@ -13,7 +13,8 @@ the user approves in this conversation.
 
 This step is **host-neutral**: same contract on Claude and Codex. The work is
 done by `backlog_review.py` beside this file (stdlib plus `gh`), which uses
-`issue_hygiene.py` for the missing-field check.
+`issue_hygiene.py` for the missing-field check and `reconcile.py` for the
+reconciliation section.
 
 ## Arguments
 
@@ -39,6 +40,35 @@ rename, reference or sub-issue change by a person. A bot's comment does not
 count, so an issue kept "fresh" by a reminder bot still reads as stale. The
 report also lists open milestones past their due day.
 
+## Reconciliation
+
+The report ends with a `reconciliation` section from `reconcile.py`: issues,
+PRs, branches and milestones whose states contradict each other, one
+subsection per invariant, each instance with its R-number:
+
+| R-number | Reported when |
+|---|---|
+| R2 | branch `issue-<N>` has an open draft PR and its head commit's committer date is more than 24 hours old |
+| R3 | a merged PR closes an issue that is open |
+| R4 | an issue closed as completed is closed by no merged PR |
+| R5 | a closed parent issue has an open sub-issue |
+| R6 | an open milestone is past its due day with open issues, or has every issue closed |
+| R9 | two or more open PRs close the same issue |
+| R11 | branch `issue-<N>` exists and issue N is closed |
+
+"Closes" is GitHub's closing reference: a closing keyword in a PR aimed at the
+default branch, or a manual link. A Project covers the repos its items live in,
+each read whole.
+
+These findings are report-only: `apply` has no action for them. Fix one by
+hand once the user approves it (reopen or close the issue, push to or release
+the claim, close the milestone). `reconcile.py` alone prints the same section
+for a repo or a Project; it makes only GraphQL queries:
+
+```bash
+python3 "<skill-dir>/reconcile.py" --repo <owner/name>    # or --project <owner/number>; --json
+```
+
 ## Report
 
 ```bash
@@ -49,7 +79,8 @@ python3 "<skill-dir>/backlog_review.py" report --repo <owner/name> \
 `<work-unit>` is the active `.workspace/work/` unit; without one, write to
 `.workspace/work/backlog-review/`. Use `--project <owner/number>` instead of
 `--repo` for a Project. The report states its read time, has one section per
-class (always all four, with counts) plus overdue milestones, and gives each
+class (always all four, with counts), overdue milestones and the
+reconciliation section, and gives each
 flagged issue its proposal and, where the script can apply it, an `apply`
 string. Show the report to the user.
 

@@ -357,6 +357,15 @@ def load(repo: str | None, project: str | None, milestone: str | None = None) ->
     return issues
 
 
+def parse_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def past_due(due: str | None, now: datetime) -> bool:
+    """A milestone is due through the whole of its due day; GitHub stores a time with it."""
+    return bool(due) and parse_time(due).date() < now.date()
+
+
 def now_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

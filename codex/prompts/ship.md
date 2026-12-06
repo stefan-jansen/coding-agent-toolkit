@@ -169,11 +169,12 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
    completed and then the milestone.
 
 When the milestone closed, print the backlog state for the whole repo. Both
-commands only read; a hygiene violation is reported and undoes nothing:
+commands only read; a hygiene violation or a reconciliation finding (R2-R11,
+the report's last section) is reported and undoes nothing:
 
 ```bash
-python3 <toolkit>/skills/backlog-review/issue_hygiene.py" --repo <owner/name>
-python3 <toolkit>/skills/backlog-review/backlog_review.py" report --repo <owner/name>
+python3 <toolkit>/skills/backlog-review/issue_hygiene.py --repo <owner/name>
+python3 <toolkit>/skills/backlog-review/backlog_review.py report --repo <owner/name>
 ```
 
 ## Dry-run

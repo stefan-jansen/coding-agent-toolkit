@@ -264,3 +264,62 @@ def bot_comment(number: int, timeout: float = 300) -> str:
             return bots[-1]["created_at"]
         time.sleep(5)
     raise TimeoutError(f"no bot comment on #{number} after {timeout}s")
+
+
+def _post(path: str, body: dict) -> dict:
+    return json.loads(ih.gh("api", "-X", "POST", path, "--input", "-", stdin=json.dumps(body)))
+
+
+def branch_with_commit(branch: str, path: str, committed_at: str | None = None) -> str:
+    """Branch `branch` off main with one commit adding `path`; `committed_at` (ISO) sets the
+    commit's author and committer dates, which the contents API ignores. Returns the sha."""
+    main = ih.rest(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"]
+    base_tree = ih.rest(f"repos/{REPO}/git/commits/{main}")["tree"]["sha"]
+    tree = _post(
+        f"repos/{REPO}/git/trees",
+        {
+            "base_tree": base_tree,
+            "tree": [{"path": path, "mode": "100644", "type": "blob", "content": path + "\n"}],
+        },
+    )["sha"]
+    commit: dict = {"message": f"test: {path}", "tree": tree, "parents": [main]}
+    if committed_at:
+        who = {"name": "sandbox", "email": "sandbox@example.invalid", "date": committed_at}
+        commit |= {"author": who, "committer": who}
+    sha = _post(f"repos/{REPO}/git/commits", commit)["sha"]
+    _post(f"repos/{REPO}/git/refs", {"ref": f"refs/heads/{branch}", "sha": sha})
+    return sha
+
+
+def open_pr(branch: str, title: str, body: str, draft: bool = False) -> int:
+    return ih.rest(
+        f"repos/{REPO}/pulls", "POST", title=title, head=branch, base="main", body=body, draft=draft
+    )["number"]
+
+
+def merge_pr(number: int) -> None:
+    ih.rest(f"repos/{REPO}/pulls/{number}/merge", "PUT", merge_method="squash")
+
+
+def close_pr(number: int) -> None:
+    subprocess.run(
+        ["gh", "api", "-X", "PATCH", f"repos/{REPO}/pulls/{number}", "-f", "state=closed"],
+        capture_output=True,
+        check=False,
+    )
+
+
+def close_issue(number: int, reason: str) -> None:
+    ih.rest(f"repos/{REPO}/issues/{number}", "PATCH", state="closed", state_reason=reason)
+
+
+def reopen_issue(number: int) -> None:
+    ih.rest(f"repos/{REPO}/issues/{number}", "PATCH", state="open")
+
+
+def delete_branch(branch: str) -> None:
+    subprocess.run(
+        ["gh", "api", "-X", "DELETE", f"repos/{REPO}/git/refs/heads/{branch}"],
+        capture_output=True,
+        check=False,
+    )
