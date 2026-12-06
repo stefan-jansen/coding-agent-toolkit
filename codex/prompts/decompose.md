@@ -29,13 +29,15 @@ If no spec path was given, take the most recently modified work unit under
 
 Due: <YYYY-MM-DD>
 Assignee: <GitHub login>
-Project: <GitHub Project title>
+Project: <GitHub Project title>    (only when the product has one)
 
 ### Milestone: `<version> - <title>`
 
 **Issue 1 - <issue title>**
 
 Priority: p1
+Covers: <spec criterion numbers>
+Blocked by: Issue <N>    (only when gated)
 
 ### Deliverable
 
@@ -55,6 +57,8 @@ Priority: p1
 ```
 
 - Exactly one `### Milestone:` line, title in backticks.
+  A plan with exactly one issue (align's intake chose "one issue") omits it;
+  plan-issues then creates the issue alone, with no milestone and no parent.
 - `**Issue <N> - <title>**` on its own line, numbered from 1, no gaps, plain dash.
 - An issue's body runs to the next `**Issue N`, the next `## ` heading, or EOF.
   Every issue needs a body, and no `## ` section may sit between two issues.
@@ -65,28 +69,52 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
 - `Due:`, `Assignee:` and `Project:` each on a line of their own before the
   milestone heading. `Due` is the milestone's due date; `Assignee` is the human
   accountable for every issue, not the agent session; `Project` names the one
-  GitHub Project per client or product.
+  GitHub Project per client or product, and is left out when the spec names none.
 - Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
   belongs in this milestone, p2 can slip) and three `###` sections:
   `Deliverable`, `Acceptance criteria` and `Tests`.
+- Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
+  criteria its tests verify, and copies those criteria's Verification rows (check,
+  evidence, failure) into its `Tests` section. Every spec criterion is covered by
+  at least one issue.
+- Each bullet of an issue's `Tests` section starts with the test id or command
+  in backticks (`` - `test_gate.py::test_refuses_x`: fails when ... ``). `ship` refuses
+  a PR whose own `Tests` section does not name each one.
+- An issue that cannot start until others land carries `Blocked by: Issue <N>`
+  (comma-separated for several). `plan-issues` turns it into GitHub "blocked by"
+  links and `next-issue` never picks a blocked issue. No cycles.
 
 ## Content rules
 
 - One coherent, separately verifiable change per issue. If an issue needs its
   own milestone list, split it.
 - State verification per issue as a command and an expected result.
-- Say in the body when an issue is gated on another; numbering does not imply it.
+- Write `Blocked by: Issue <N>` when an issue is gated on another; numbering does
+  not imply it.
 - Do not decide what the spec left open. Name the open question and its owner.
 
 ## Before you finish
 
 ```bash
-python3 "<toolkit>/skills/decompose/check_plan.py" --strict <work-unit>/plan.md
+python3 "<toolkit>/skills/decompose/check_plan.py" --strict --spec <work-unit>/spec.md <work-unit>/plan.md
 ```
 
 It exits non-zero and names the offending line, and with `--strict` each
-missing issue-contract field. Do not hand off a plan that
+missing issue-contract field; with `--spec`, each spec criterion without a
+Verification row or a covering issue. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the plan path, milestone title, issue count, and that the check passed.
-Next step is `/plan-issues --repo <owner>/<name>` (dry-run), then `--apply`.
+
+## Continue
+
+Once `check_plan.py` passes, run plan-issues: read and follow `~/.codex/prompts/plan-issues.md`. Run its
+dry run first, then `--apply` when the dry run reports no problem.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

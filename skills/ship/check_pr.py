@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""The ship gate: refuse a PR whose evidence or closing references are incomplete.
+"""The ship gate: refuse a PR whose evidence is incomplete.
 
     check_pr.py --repo owner/name --pr N [--json]
 
-Refuses, naming each missing item, when the PR body lacks a non-empty
-Reuse, Performance or Tests section, when the PR has no milestone, or when an
-open issue in the PR's milestone is not in its closing references. A section
-counts under a heading of any level, a bold line, or a <details><summary>
-block. Closing references are the union of GitHub's closingIssuesReferences and
-the `close/fix/resolve #N` keywords in the PR body and commit messages.
+Refuses, naming each missing item, when the PR body lacks a non-empty Reuse,
+Performance or Tests section, or when its Tests section leaves out a test or
+command that an issue it closes names. A section counts under a heading of any
+level, a bold line, or a <details><summary> block. The issues a PR closes are
+the `close/fix/resolve #N` keywords in its body and commit messages. An issue
+names a test or command by starting a bullet of its Tests section with it in
+backticks, as in `- `tests/test_x.py::test_y`: fails when ...`; the PR's Tests
+section must contain it, or for a pytest id the test's name.
 
 Exit status: 0 the PR may merge, 1 refused, 2 gh or usage error.
-Stdlib plus `gh`; reuses ../backlog-review/issue_hygiene.py.
+Stdlib plus `gh`, REST only; reuses ../backlog-review/issue_hygiene.py.
 """
 
 from __future__ import annotations
@@ -31,20 +33,7 @@ KEYWORD = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+([\w.-]+/[\w.-]+)?#(\d+)\b", re.I
 )
 
-PR_QUERY = """
-query($owner: String!, $name: String!, $pr: Int!) {
-  repository(owner: $owner, name: $name) {
-    pullRequest(number: $pr) {
-      number title body state
-      milestone { number title }
-      commits(first: 250) { nodes { commit { message } } }
-      closingIssuesReferences(first: 100) {
-        nodes { number repository { nameWithOwner } }
-      }
-    }
-  }
-}
-"""
+NAMED = re.compile(r"^\s*[-*]\s+`([^`\n]+)`", re.M)
 
 
 def keyword_refs(text: str, repo: str) -> set[int]:
@@ -58,11 +47,8 @@ def keyword_refs(text: str, repo: str) -> set[int]:
 
 def closing_refs(pr: dict, repo: str) -> set[int]:
     refs = keyword_refs(pr["body"], repo)
-    for node in pr["commits"]["nodes"]:
-        refs |= keyword_refs(node["commit"]["message"], repo)
-    for node in pr["closingIssuesReferences"]["nodes"]:
-        if node["repository"]["nameWithOwner"].lower() == repo.lower():
-            refs.add(node["number"])
+    for message in pr["commits"]:
+        refs |= keyword_refs(message, repo)
     return refs
 
 
@@ -70,35 +56,43 @@ def missing_sections(body: str) -> list[str]:
     return [name for name in SECTIONS if not ih.has_content(ih.section(body, name))]
 
 
-def gate(pr: dict, open_issues: list[dict], repo: str) -> list[str]:
-    """One message per reason the PR must not merge."""
+def named_evidence(issue_body: str | None) -> list[str]:
+    """The tests and commands an issue's Tests section names, in order."""
+    return NAMED.findall(ih.section(issue_body, "Tests") or "")
+
+
+def mentioned(item: str, text: str) -> bool:
+    return item in text or ("::" in item and item.rsplit("::", 1)[1] in text)
+
+
+def gate(pr: dict, issues: list[dict]) -> list[str]:
+    """One message per reason the PR must not merge; `issues` are the ones it closes."""
     problems = [
         f"PR body has no non-empty '{name}' section" for name in missing_sections(pr["body"])
     ]
-    if not pr["milestone"]:
-        problems.append("PR has no milestone, so its issues cannot be checked")
-        return problems
-    refs = closing_refs(pr, repo)
-    for issue in sorted(open_issues, key=lambda i: i["number"]):
-        if issue["number"] not in refs:
-            problems.append(
-                f"open issue #{issue['number']} in milestone '{pr['milestone']['title']}'"
-                f" is not in the PR's closing references ({issue['title']})"
-            )
+    tests = ih.section(pr["body"], "Tests") or ""
+    for issue in sorted(issues, key=lambda i: i["number"]):
+        for item in named_evidence(issue.get("body")):
+            if not mentioned(item, tests):
+                problems.append(
+                    f"PR Tests section does not name `{item}` from issue #{issue['number']}"
+                )
     return problems
 
 
 def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
-    owner, name = repo.split("/", 1)
-    data = ih.graphql(PR_QUERY, owner=owner, name=name, pr=number)
-    pr = data["repository"]["pullRequest"]
-    if pr is None:
-        raise ih.GhError(f"{repo} has no PR #{number}")
-    issues = []
-    if pr["milestone"]:
-        issues = [
-            i for i in ih.milestone_issues(repo, pr["milestone"]["number"]) if i["state"] == "open"
-        ]
+    """The PR (title, body, commit messages) and the issues it closes."""
+    raw = ih.rest(f"repos/{repo}/pulls/{number}")
+    commits = ih.rest_list(f"repos/{repo}/pulls/{number}/commits")
+    pr = {
+        "number": number,
+        "title": raw["title"],
+        "body": raw["body"] or "",
+        "milestone": raw["milestone"],
+        "head_sha": raw["head"]["sha"],
+        "commits": [c["commit"]["message"] for c in commits],
+    }
+    issues = [ih.rest(f"repos/{repo}/issues/{n}") for n in sorted(closing_refs(pr, repo))]
     return pr, issues
 
 
@@ -113,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     except ih.GhError as exc:
         print(f"check_pr: {exc}", file=sys.stderr)
         return 2
-    problems = gate(pr, issues, args.repo)
+    problems = gate(pr, issues)
     if args.json:
         print(
             json.dumps(
@@ -121,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                     "repo": args.repo,
                     "pr": args.pr,
                     "milestone": (pr["milestone"] or {}).get("title"),
-                    "open_issues": [i["number"] for i in issues],
+                    "closes": [i["number"] for i in issues],
                     "problems": problems,
                 },
                 indent=2,

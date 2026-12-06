@@ -31,6 +31,16 @@ A reader must be able to mark each pass/fail without judgment calls.>
 1. ...
 2. ...
 
+## Verification
+
+<One row per acceptance criterion, by number. Shown in the approval playback;
+`decompose` copies each row into the Tests section of the issue that covers the
+criterion, and `ship` refuses a PR whose body lacks the evidence named here.>
+
+| Criterion | Check | Evidence | Failure looks like |
+|---|---|---|---|
+| 1 | test, command or inspection | test name and run, file, PR section, screenshot | what the check shows when the criterion is not met |
+
 ## In scope
 
 - ...

@@ -97,8 +97,9 @@ python3 "<skill-dir>/materialize.py" --repo <owner/name> --plan <plan-path>
 ```
 
 It prints the milestone and due date, assignee, Project, the parent and each
-sub-issue with its label and body length, plus one warning per missing contract
-field. It does not call `gh`. Show the output and stop.
+sub-issue with its label and body length, the blocked-by links, the count of
+plan references it will rewrite, plus one warning per missing contract field.
+It does not call `gh`. Show the output and stop.
 
 ## --apply
 
@@ -119,11 +120,22 @@ In order, each step matching existing objects before creating anything:
 4. One sub-issue per plan issue, matched by exact title in the milestone (open
    or closed), with a **Plan reference** footer naming the plan and its issue number.
 5. Each sub-issue linked under the parent, unless already linked.
-6. The Project, matched by title among the repo owner's Projects, created and
+6. Plan references in sub-issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
+   3`, any case) rewritten to the GitHub numbers, printed as a number map. The
+   **Plan reference** footer, code spans and quoted text keep plan numbering; a
+   body is edited only when the rewrite changes it.
+7. A GitHub "blocked by" link for each `Blocked by: Issue <N>` line, unless
+   present. `next-issue` never picks an issue with an open blocker.
+8. The Project, matched by title among the repo owner's Projects, created and
    linked to the repo if absent, with a `Target date` field; each issue added
    as an item unless present, with Target date = the due date and Status = Todo.
 
-A plan without a `Project:` line skips step 6 and says so. The script ends with
+**One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
+(align's intake chose "one issue") becomes one issue with the plan's assignee,
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
+title and marker on a re-run. No milestone, no parent, no links.
+
+A plan without a `Project:` line skips step 8 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
 the new shape it reads `0 violations`. Show it, then the backlog-review report
 for the whole repo, report-only:
@@ -153,7 +165,7 @@ Do NOT push the branch; that is `/next-issue`'s job.
 ## Idempotency
 
 Re-running `--apply` on the same plan and repo creates no issue, sub-issue link,
-label, Project or Project item; every line of its output reads `found`. That
+blocked-by link, label, Project or Project item and edits no body; every line of its output reads `found`. That
 makes it safe to re-run after a partial failure: a `gh` error stops the run,
 names the failing call, and the next run picks up where it stopped.
 
@@ -190,7 +202,22 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - branch: <name or none>
 ```
 
-Then tell the user: issues are open, the milestone and Project are wired, the
-hygiene result, and that `/next-issue` is the next verb. If frictions surfaced
+Then report: issues are open, the milestone and Project are wired, and the
+hygiene result. If frictions surfaced
 (parse ambiguity, naming clash, anything hand-massaged), list them as candidate
 issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+
+## Continue
+
+After `--apply`, run next-issue on the milestone just created: invoke the `next-issue` skill
+with `--milestone '<title>'` (a one-issue plan: `--issue <N>`), since another
+milestone may be open. A dry run the user asked for on its own ends with its report; in the chain, decompose runs the dry
+run and then `--apply`.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

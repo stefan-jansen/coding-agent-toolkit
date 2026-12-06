@@ -27,9 +27,10 @@ Priority: p1
 
 **Issue 2 - Probe issue two**
 
-Gated on issue 1.
+Gated on issue 1: needs Issue 1's file, quoted as "Issue 1" and `Issue 1` here.
 
 Priority: p2
+Blocked by: Issue 1
 
 ### Deliverable
 

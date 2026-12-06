@@ -20,6 +20,33 @@ exist. Explore, then interrogate, then write.
 A separate headless `decompose` step will turn this spec into milestones and issues and
 **must not need to ask the user anything**, so kill every ambiguity now.
 
+## Intake
+
+Before exploring in depth, decide two things and tell the user both in one line.
+
+1. **Interview or not.** Interview only when a decision that belongs to the user
+   is open:
+   - what counts as done;
+   - a scope boundary;
+   - a tradeoff (cost, risk, audience);
+   - two readings of the request that would produce different deliverables.
+
+   Otherwise write the acceptance criteria and the verification plan yourself
+   from the request and what exploring finds, list each default you took under
+   Open questions as "default taken", and go straight to the playback. The
+   question floor applies only to an interview.
+2. **Structure.** Pick the row that fits; the plan and plan-issues follow it.
+
+   | Work | GitHub objects |
+   |---|---|
+   | One deliverable, one PR, no ordering | One issue with acceptance criteria, verification, assignee and priority. No milestone, no parent. On the product's Project if one exists. |
+   | Several issues toward one outcome in one repo, a required order, or a date for the whole | Milestone with a due date, a parent issue, sub-issues; order as "blocked by" links. |
+   | Work across repos or several milestones, or more than one agent or machine at once | The product's one long-lived Project (never one per milestone), with fields Status, Priority and Target date, holding the issues and milestones above. |
+
+The intake line reads, for example: "Intake: clear enough to plan without an
+interview; one milestone; Agent toolkit Project." The user can overrule either
+part; take the correction and continue.
+
 ## Entry modes
 
 **Cold** (default, no argument): interrogate from scratch per the rules below.
@@ -62,10 +89,13 @@ Rules:
   test against ("better performance" → measured how, current vs target number).
 - Force at least one explicit **out-of-scope** exclusion. Ask what must NOT break.
 - **Do not design.** Convert any implementation idea into a requirement instead.
-- Ask at least **6** substantive questions before offering to write the spec
-  (cold mode only — brief mode fills most sections from the file and only
-  questions the gaps).
-- Before writing, play the spec back in 5-8 bullets and get an explicit "yes".
+- In an interview (see Intake), ask at least **6** substantive questions before
+  offering to write the spec (cold mode only — brief mode fills most sections
+  from the file and only questions the gaps).
+- Before writing, play the spec back in 5-8 bullets followed by its
+  Verification table (one row per acceptance criterion: the check, the evidence
+  it leaves, what failure looks like) and get an explicit "yes", which approves
+  both.
 - **Atomicity in error paths.** If the spec names an error condition, the
   Acceptance section must include an explicit atomicity clause: when the error
   fires, no prior step in the same logical operation may be half-applied.
@@ -74,15 +104,27 @@ Rules:
 Write `<work-unit>/spec.md` with these sections, every one filled with verifiable
 content (no TODO/??? placeholders):
 
-Objective · Why · Acceptance criteria (numbered, each verifiable) · In scope ·
+Objective · Why · Acceptance criteria (numbered, each verifiable) · Verification
+(per criterion: check, evidence, failure looks like) · In scope ·
 Out of scope (≥1 exclusion) · Constraints · Environment / prior art (what to
 build on, from the explore phase) · Existing surface (must not break — verified,
 not just recalled) · Open questions (each with a decision rule + owner, or
 marked deferred).
 
-Finish by telling the user: spec is written. Next step is `/decompose`, which
-turns this spec into `<work-unit>/plan.md` (the prompt is in
-`~/.codex/prompts/decompose.md`; a Claude session runs the same step as the
-`decompose` skill; it is not called `/plan` because on Claude Code that prefix
-enters built-in plan mode). The plan step must not need to ask the user anything - if it does,
-return to align.
+## Continue
+
+Once the user approved the playback and the spec is written, run the decompose
+step in this session without waiting for another prompt: read and follow `~/.codex/prompts/decompose.md`.
+That approval covers the whole chain: decompose, plan-issues, next-issue and
+ship run in turn until the milestone is merged. The step is named `decompose`
+because on Claude Code the `/plan` prefix enters built-in plan mode. It must
+not need to ask the user anything; if it does, the spec was incomplete and the
+chain returns here.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

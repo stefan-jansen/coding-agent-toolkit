@@ -1,15 +1,15 @@
 ---
 name: ship
-description: 'After every milestone issue has a commit on the PR branch: "ship the milestone", "merge the PR", "close out the milestone", or `/ship`. Refuses a PR without Reuse, Performance and Tests sections or with an unreferenced milestone issue; squash-merges, closes the milestone, reports backlog hygiene.'
+description: 'After `/next-issue` marked an issue PR ready: "ship it", "merge the PR", "close out the milestone", or `/ship`. Merges each ready issue PR whose gate passes (Reuse, Performance and Tests sections, the tests its issue names), then closes the milestone and its parent once no sub-issue is open.'
 user-invocable: true
 ---
 
-# ship - close out the active milestone
+# ship - merge ready issue PRs, close the milestone when it is done
 
-You are running the **SHIP** step of the workflow. Your job is to take
-the milestone's open PR - built up one commit at a time by `/next-issue` - and
-land it on the default branch, then verify that all milestone issues auto-closed
-and close the milestone.
+You are running the **SHIP** step of the workflow. `/next-issue` delivers each
+issue as its own branch `issue-<N>` and PR. Your job is to merge every PR that
+is ready and passes the gate, so its issue closes, and to close the milestone
+and its parent issue once no sub-issue is left open.
 
 This step is **host-neutral**: same contract on Claude and Codex. The verbs are
 `gh` and `git`.
@@ -21,131 +21,98 @@ Parse these from the user's invocation (any order):
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
 | `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner --jq .nameWithOwner` | Target GitHub repo |
-| `--milestone <title>` | no | the active milestone (resolved as in `/next-issue`) | Restrict to this milestone |
-| `--pr <N>` | no | the open PR whose milestone matches | Override PR pick |
-| `--no-delete-branch` | no | false (delete) | Keep the feature branch after merge |
-| `--no-close-milestone` | no | false (close) | Leave the milestone open after merge |
+| `--milestone <title>` | no | the active milestone (resolved as in `/next-issue`) | Ship the ready PRs of this milestone |
+| `--pr <N>` | no | every ready PR of the milestone | Ship this one PR |
+| `--no-delete-branch` | no | false (delete) | Keep the issue branch after merge |
 | `--dry-run` | no | false (act) | Print what would happen, change nothing |
 
-**Default behavior** is to act, not dry-run - landing the PR is the point of
-the verb. `--dry-run` is for "show me the ship checklist" without merging.
+**Default behavior** is to act, not dry-run - landing the PRs is the point of
+the verb. `--dry-run` prints the gate results without merging.
 
-## What "active milestone" means
+## Which PRs
 
-Same resolution as `/next-issue`:
-
-1. List open milestones: `gh api "repos/<owner>/<repo>/milestones?state=open" --jq '.[].title'`.
-2. One open → pick it.
-3. Multiple → ask the user, listing them with open-issue counts.
-4. Zero → tell the user there's nothing to ship and stop.
-
-## What "the milestone's PR" means
+With `--pr <N>`, that PR. Otherwise every open, non-draft PR whose body closes
+an open issue of the milestone (`Closes #<N>.`, as `/next-issue` writes it), in
+plan order (the `Issue N` of each issue's Plan reference footer). A draft PR is
+still being worked on; leave it. A one-issue plan has no milestone: use `--pr`.
 
 ```bash
-gh pr list --repo <owner>/<repo> --state open \
-  --json number,headRefName,milestone,isDraft,title \
-  --jq '.[] | select(.milestone.title == "<title>")'
+gh api "repos/<owner>/<repo>/pulls?state=open&per_page=100" \
+  --jq '.[] | select(.draft == false) | {number, title, head: .head.ref, body}'
 ```
 
-- Exactly one open PR with that milestone → use it.
-- More than one → ask the user which to ship.
-- Zero → suggest `/next-issue` (no work has landed yet) and abort.
+No ready PR → say which issues are open and which of them have a draft PR, and
+stop.
 
-If `--pr <N>` is passed, fetch that PR and verify its milestone matches.
+## Confirmation in public repos
 
-## Readiness checklist (pre-merge)
+`gh repo view <owner>/<repo> --json visibility --jq .visibility`. In a private
+repo, merge every PR whose gates pass without asking. In a public repo, merging
+to the default branch needs the user's OK: run every gate first, then ask once,
+listing each PR that passed (number, title, the issue it closes) and each that
+failed with its reasons. Merge only the PRs the user approves.
 
-Ship is the gate. Verify ALL of these before merging:
+## Gates (per PR, before merge)
 
-1. **Evidence and closing references.** Run the gate beside this file:
+1. **Evidence.** Run the gate beside this file:
 
    ```bash
    python3 "<skill-dir>/check_pr.py" --repo <owner/name> --pr <PR>
    ```
 
    It refuses (exit 1), naming each missing item, when the PR body lacks a
-   non-empty `Reuse`, `Performance` or `Tests` section, when the PR has no
-   milestone, or when an open issue in the milestone (the parent issue
-   included) is not in the PR's closing references: `close/fix/resolve #N` in
-   the PR body or a commit message, or GitHub's linked closing issues. A
-   section counts under any heading level, a bold line or a
-   `<details><summary>` block. On a refusal, list the items and point at
-   `/next-issue`, which writes the sections and the footers.
+   non-empty `Reuse`, `Performance` or `Tests` section, or when its `Tests`
+   section leaves out a test or command that an issue it closes names. An issue
+   names one by starting a bullet of its `Tests` section with it in backticks;
+   for a pytest id the test's name is enough in the PR. A section counts under
+   any heading level, a bold line or a `<details><summary>` block. On a
+   refusal, list the items and point at `/next-issue`, which writes the
+   sections.
 2. **Mergeable.** `gh pr view <PR> --json mergeable,mergeStateStatus`. If
    `mergeable` is `CONFLICTING` or `mergeStateStatus` is `DIRTY` or `BLOCKED`,
-   surface the state and abort (resolution is out of band).
-3. **Status checks green** (if any). `gh pr checks <PR>`. If any check is
-   failing or pending, surface and abort. If the repo has zero checks
-   configured, skip this gate.
-4. **PR body checklist consistent.** Optional: read the PR body. If it
-   contains a `- [ ] #<N>` for a milestone issue, that's a hint the PR isn't
-   ready - surface and ask whether to proceed anyway. `check_pr.py` above is
-   the load-bearing gate; the checkboxes are a courtesy.
-
-5. **No item still deferred.** When the milestone's plan uses the
-   verification regime (its issues carry `Closes:` lines), run:
+   surface the state and skip this PR. A `BEHIND` branch is updated first:
+   `gh api -X PUT "repos/<owner>/<repo>/pulls/<PR>/update-branch"`, then wait
+   for its checks.
+3. **Status checks green** (if any). `gh pr checks <PR>`. Failing or pending →
+   surface and skip this PR. A repo with no checks configured skips this gate.
+4. **No item still deferred**, before the PR that closes the milestone's last
+   open sub-issue. When the plan uses the verification regime (its issues carry
+   `Closes:` lines), run:
 
    ```bash
-   verification milestone-check <plan-path> --closed <plan numbers of closed issues>
+   verification milestone-check <plan-path> --closed <closed plan issue numbers and this one, comma-separated: 1,2,3>
    ```
 
    It exits non-zero while any item in `<unit>/evidence.jsonl` is still
-   `deferred`, naming the item and the issue it was deferred to, and says when
-   that issue closed without verifying it. This is the only verification check
-   at milestone close: every other item was gated by its own issue. A plan
-   without `Closes:` lines predates the regime and skips this gate.
+   `deferred`, naming the item and the issue it was deferred to. A plan without
+   `Closes:` lines skips this gate.
 
-If any gate fails and the user has not passed `--force`, abort with a clear
-explanation of which gate failed. `--force` does not override gates 1 and 5. A
-PR without its evidence or with an unreferenced issue is fixed on the branch,
-never merged as it stands. Nor does it override gate 5: an item
-still deferred is resolved by verifying it, or by the author recording a
-waiver or `test-unreachable` for it, before the milestone ships. A refusal
-merges nothing, closes no issue or milestone and deletes no branch.
+`--force` overrides gates 2 and 3 only. A PR without its evidence is fixed on
+its branch, never merged as it stands; a deferred item is verified, or the
+author records a waiver or `test-unreachable` for it. A refusal merges nothing,
+closes nothing and deletes no branch.
 
-## Mark ready (if draft)
+The same gate runs when a merge is started any other way in a Claude session
+(`gh pr merge`, the merge API): the workflow plugin's merge guard refuses it
+with the gate's reasons.
 
-If `gh pr view <PR> --json isDraft --jq .isDraft` is `true`:
+## Merge (each PR that passed)
 
-```bash
-gh pr ready <PR>
-```
-
-If already ready, skip.
-
-## Squash merge
-
-The convention is **one PR per milestone, squashed into one commit on
-the default branch**. The squash subject defaults to the PR title (which by
-`/next-issue` convention is the milestone title). The squash body should
-preserve every `Closes #<N>` footer so GitHub closes all milestone issues.
+Mark it ready if it is still a draft, then squash it into one commit whose body
+keeps the closing footer:
 
 ```bash
-gh pr merge <PR> --squash \
-  $( [ "<no-delete-branch>" = "false" ] && echo "--delete-branch" )
-```
-
-`gh pr merge --squash` opens an editor by default for the squash message. To
-keep this non-interactive, build the squash body explicitly:
-
-```bash
-# Collect all Closes footers from the PR commits
-FOOTERS=$(gh pr view <PR> --json commits \
-  --jq '.commits[].messageBody' | grep -Ei '^(closes|fixes|resolves) #[0-9]+' | sort -u)
-
-# Use the PR title as subject; one short paragraph + all footers as body
-gh pr merge <PR> --squash \
+gh pr ready <PR>   # only if draft
+FOOTERS=$( { gh api "repos/<owner>/<repo>/pulls/<PR>" --jq .body
+             gh api "repos/<owner>/<repo>/pulls/<PR>/commits" --jq '.[].commit.message'; } \
+  | grep -Ei '^(closes|fixes|resolves) #[0-9]+' | sort -u)
+gh pr merge <PR> --repo <owner>/<repo> --squash \
   --subject "<PR title>" \
   --body "<one-line summary>
 
 $FOOTERS" \
   $( [ "<no-delete-branch>" = "false" ] && echo "--delete-branch" )
-```
-
-Capture the resulting merge commit SHA:
-
-```bash
-MERGE_SHA=$(gh pr view <PR> --json mergeCommit --jq .mergeCommit.oid)
+MERGE_SHA=$(gh api "repos/<owner>/<repo>/pulls/<PR>" --jq .merge_commit_sha)
 ```
 
 ### Sandbox fallback
@@ -165,59 +132,41 @@ gh api -X PUT "repos/<owner>/<repo>/pulls/<PR>/merge" \
 gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
 ```
 
-Codex discovered this fallback unprompted during the 0.3.0 dogfood
-ship - documenting it here makes the skill self-contained when the
-host can't run `gh pr merge` directly.
+## After each merge
 
-## Post-merge verification
-
-1. **All milestone issues now closed.** Re-list:
-   `gh issue list --repo <owner>/<repo> --milestone "<title>" --state open --json number`.
-   Expect an empty array. If anything is still open, the squash body may have
-   lost a footer - surface the open issue list, close manually with
-   `gh issue close <N> --reason completed --comment "Shipped in <MERGE_SHA>"`,
+1. **The issue closed.** GitHub closes it a few seconds after the merge:
+   `gh api "repos/<owner>/<repo>/issues/<N>" --jq .state` until `closed` (up to
+   30 s). Still open → close it with
+   `gh issue close <N> --reason completed --comment "Shipped in <MERGE_SHA>"`
    and report the lost footer as a candidate toolkit issue.
 2. **Default branch advanced.** Fetch from the remote whose URL is
-   `<owner>/<repo>`, not from `origin`, which can be a fork or a local mirror
-   and would then confirm the merge against the wrong repository:
+   `<owner>/<repo>`, not from `origin`, which can be a fork or a local mirror:
 
    ```bash
    GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
    git fetch "$GH_REMOTE" && git log -1 "$GH_REMOTE/<default>" --format='%H %s'
    ```
 
-   Verify the most recent commit is the merge.
-3. **Local default branch synced.** If the user is on the default branch
-   locally, `git pull --ff-only`. If they're on the now-deleted feature
-   branch, `git switch <default> && git pull --ff-only && git branch -D <feature>`.
-
-4. **Backlog state.** Run the hygiene check and the backlog-review report on
-   the whole repo, and print both to the user:
+3. **Local checkout.** If the user is on the merged `issue-<N>` branch,
+   `git switch <default> && git pull --ff-only && git branch -D issue-<N>`.
+4. **Close the milestone when it is done.** GitHub never closes a milestone or
+   a parent issue by itself:
 
    ```bash
-   python3 "<skill-dir>/../backlog-review/issue_hygiene.py" --repo <owner/name>
-   python3 "<skill-dir>/../backlog-review/backlog_review.py" report --repo <owner/name>
+   python3 "<skill-dir>/close_milestone.py" --repo <owner/name> --milestone <milestone-number>
    ```
 
-   Both only read. A non-zero exit from `issue_hygiene.py` means open issues
-   lack contract fields; report them, it does not undo the ship.
+   While a sub-issue is open it prints them and changes nothing. Once only the
+   parent (`<!-- plan-issues:parent -->`) is left, it closes the parent as
+   completed and then the milestone.
 
-## Close the milestone (unless `--no-close-milestone`)
-
-```bash
-gh api -X PATCH "repos/<owner>/<repo>/milestones/<milestone-number>" \
-  -f state=closed
-```
-
-Where `<milestone-number>` comes from:
+When the milestone closed, print the backlog state for the whole repo. Both
+commands only read; a hygiene violation is reported and undoes nothing:
 
 ```bash
-gh api "repos/<owner>/<repo>/milestones?state=open" \
-  --jq '.[] | select(.title=="<title>") | .number'
+python3 "<skill-dir>/../backlog-review/issue_hygiene.py" --repo <owner/name>
+python3 "<skill-dir>/../backlog-review/backlog_review.py" report --repo <owner/name>
 ```
-
-GitHub does NOT auto-close milestones when all their issues close - the verb
-has to do this explicitly.
 
 ## Dry-run
 
@@ -225,48 +174,34 @@ If `--dry-run` is passed, print this and stop:
 
 ```
 ship - DRY RUN
-  repo:           <owner>/<repo>
-  milestone:      <title>           (<k> open issues, each in the closing references)
-  PR:             #<N> "<title>"    (draft|ready)
-  branch:         <head>            (will delete: yes|no)
-  close milestone: yes|no
-
-  Readiness:
-    check_pr.py:             OK | REFUSE: <each missing item>
-    mergeable:               <MERGEABLE | CONFLICTING | UNKNOWN>
-    mergeStateStatus:        <CLEAN | DIRTY | BLOCKED | …>
-    checks:                  <p passing, f failing, q pending>
-
-Re-run without --dry-run to ship.
+  repo:        <owner>/<repo>   (private: merge on green | public: one question)
+  milestone:   <title>          (<k> open sub-issues)
+  PR #<N> "<title>" closes #<n>:
+    check_pr.py:       OK | REFUSE: <each missing item>
+    mergeable:         <MERGEABLE | CONFLICTING | UNKNOWN> / <CLEAN | BEHIND | DIRTY | BLOCKED>
+    checks:            <p passing, f failing, q pending>
+  closes milestone:  yes | no (<open sub-issues left>)
 ```
 
-Do not run `gh pr ready`, `gh pr merge`, or close the milestone in dry-run.
+Do not run `gh pr ready`, `gh pr merge` or `close_milestone.py` in dry-run.
 
 ## Idempotency
 
-- Re-running after the PR is already merged → detect via `gh pr view <PR> --json state --jq .state == "MERGED"`,
-  skip the merge step, run the post-merge verification + milestone close
-  anyway. (Useful when the previous run merged but failed before closing the
-  milestone.)
-- Re-running with no open PR but the milestone still has open issues → suggest
-  `/next-issue`.
-- Re-running with everything already done (PR merged, milestone closed) → tell
-  the user there is nothing to do; suggest the next milestone or
-  `/plan-issues` for new work.
+- A PR already merged → skip its merge, run the steps after it anyway (this
+  recovers a run that stopped between the merge and the milestone close).
+- No ready PR and open sub-issues → run next-issue (below).
+- Milestone already closed → `close_milestone.py` says so; nothing to do.
 
 ## Failure modes - fail loud
 
 - `gh` not authenticated → print `gh auth login` hint, abort.
-- No active milestone → tell user, abort.
-- No open PR for the milestone → suggest `/next-issue`, abort.
-- `check_pr.py` refuses -> list each missing section or unreferenced issue,
-  suggest `/next-issue` to fill them, abort (not overridden by `--force`).
-- PR has conflicts / failing checks → surface state, abort.
+- `check_pr.py` refuses → list each missing item, point at `/next-issue`,
+  skip the PR (not overridden by `--force`).
+- PR has conflicts / failing checks → surface state, skip the PR.
 - `verification milestone-check` refuses → name each deferred item and its
   issue, merge nothing, abort (not overridden by `--force`).
 - `gh pr merge` fails → surface stderr, abort. Do NOT retry destructively.
-- Post-merge: issues still open → surface, close manually, report the missing
-  footer as a candidate toolkit issue.
+- Issue still open after its merge → close it, report the lost footer.
 
 ## Output to the user
 
@@ -280,16 +215,29 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 ```
 
 ```markdown
-## HH:MM - ship - milestone <title> closed
+## HH:MM - ship - <k> PRs merged in <milestone title>
 - repo: <owner>/<repo>
-- PR: #<N> squash-merged as <merge-sha7>
-- issues closed: #<n1>, #<n2>, …
-- milestone: closed
-- branch: <name> deleted
+- merged: #<PR> (closes #<n>) as <merge-sha7>, ...
+- skipped: #<PR> <reason>, ...
+- milestone: closed with parent #<p> | open (<open sub-issues>)
 ```
 
-Then tell the user: the merge SHA, the closed issues, and what's next
-(`/plan-issues` for the next milestone, or `/align` for a new scope). If
-anything fell out of spec (a missing footer caught at post-merge, a milestone
-that had to be hand-closed), list it as a candidate issue for the toolkit at
+Then report: the merges, anything skipped and why, and whether the milestone
+closed. If anything fell out of spec (a lost footer, a milestone that had to be
+hand-closed), list it as a candidate issue for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
+
+## Continue
+
+After the merges, while the milestone is open, run next-issue on it: invoke the `next-issue` skill
+with `--milestone '<title>'`, since another milestone may be open.
+Issues whose blockers just closed are ready now. Once the milestone closed, the
+chain is done: report it.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.

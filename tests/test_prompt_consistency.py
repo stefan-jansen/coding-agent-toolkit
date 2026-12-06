@@ -15,6 +15,7 @@ import check_pr
 import issue_hygiene as ih
 import materialize
 import pytest
+import select_issue
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
@@ -26,7 +27,10 @@ CONTRACT = {
         *(f"{name}:" for name in check_plan.PLAN_FIELDS),
         "Priority: p0",
         *check_plan.ISSUE_SECTIONS,
-        'check_plan.py" --strict',
+        'check_plan.py" --strict --spec',
+        "Covers:",
+        "Blocked by: Issue",
+        "starts with the test id or command",
     ],
     "plan-issues": [
         materialize.PARENT_MARKER,
@@ -38,9 +42,20 @@ CONTRACT = {
     "next-issue": [
         *(f"## {name}" for name in check_pr.SECTIONS),
         materialize.PARENT_MARKER,
-        "Closes #<parent>",
+        select_issue.CLAIM_MARKER,
+        "select_issue.py",
+        "--claim --who",
+        "issue-<N>",
     ],
-    "ship": [*check_pr.SECTIONS, "--force", "<details><summary>", "verification milestone-check"],
+    "ship": [
+        *check_pr.SECTIONS,
+        "--force",
+        "<details><summary>",
+        "verification milestone-check",
+        "close_milestone.py",
+        "--jq .visibility",
+        "ask once",
+    ],
     "backlog-review": [
         *br.CLASSES,
         f"{br.STALE_DAYS} days",
@@ -80,3 +95,65 @@ def test_prompt_runs_the_scripts_the_skill_runs(step):
     assert sorted(scripts(skill) - scripts(prompt)) == []
     on_disk = {p.name for p in SKILLS.glob("*/*.py")}
     assert sorted(scripts(skill) - on_disk) == []
+
+
+def section(markdown: str, heading: str) -> str:
+    start = markdown.find(f"\n## {heading}\n")
+    if start < 0:
+        return ""
+    end = markdown.find("\n## ", start + 1)
+    return markdown[start : end if end > 0 else None]
+
+
+def test_align_intake_rules_in_both_surfaces():
+    """Codex and Claude must classify a request the same way at intake."""
+    skill, prompt = text("align")
+    intake = section(skill, "Intake")
+    assert "| Work | GitHub objects |" in intake
+    assert intake.count("\n   |") == 5  # header, rule, three structure rows
+    assert intake == section(prompt, "Intake")
+
+
+CHAIN = {
+    "align": "decompose",
+    "decompose": "plan-issues",
+    "plan-issues": "next-issue",
+    "next-issue": "ship",
+    "ship": "next-issue",
+}
+STOP = """Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached."""
+HANDS_BACK = re.compile(
+    r"(?i)next step is `/|name the next step|is the next verb|`/\S+` is next"
+    r"|tell(?:ing)? the user[^\n]*`/|suggest `/(?:decompose|next-issue|ship)`"
+)
+
+
+@pytest.mark.parametrize("step", [s for s in CHAIN if s != "align"])
+def test_no_step_after_the_approval_enters_plan_mode(step):
+    """Leaving Claude Code's plan mode asks the user to approve the plan. In the 1.8.2 trial
+    run decompose stopped on that question; in the 1.9.0 run Claude skipped the step's own
+    instruction to avoid it."""
+    skill, _ = text(step)
+    assert "EnterPlanMode" not in skill
+    assert not re.search(r"(?i)(?<!not )\benter plan mode\b", skill)
+
+
+@pytest.mark.parametrize("step", sorted(CHAIN))
+def test_chain_continues(step):
+    """Each step runs the next one itself, under the same four stop conditions."""
+    skill, prompt = text(step)
+    after = CHAIN[step]
+    assert STOP in skill and STOP in prompt, "stop conditions differ from the canonical list"
+    assert f"invoke the `{after}` skill" in skill
+    assert f"read and follow `~/.codex/prompts/{after}.md`" in prompt
+    assert HANDS_BACK.findall(skill) == [], "canonical skill hands the next step to the user"
+    assert HANDS_BACK.findall(prompt) == [], "Codex prompt hands the next step to the user"
+    if after == "next-issue":  # with two milestones open, the default picks either
+        for surface in (skill, prompt):
+            assert "--milestone '<title>'" in section(surface, "Continue")

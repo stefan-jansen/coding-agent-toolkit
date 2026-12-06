@@ -35,10 +35,10 @@ the work; the toolkit keeps the state.
 ## The eight steps
 
 ```
-align ──▶ decompose ──▶ plan-issues ──▶ next-issue ──▶ ship
-spec.md   plan.md       milestone,      branch, impl,   gate, squash-merge,
-                        parent, sub-    tests, PR with  close milestone,
-                        issues, Project evidence        backlog report
+align ──▶ decompose ──▶ plan-issues ──▶ next-issue ◀──▶ ship
+spec.md   plan.md       milestone,      claim issue-<N>, gate, squash-merge
+approved  checked       parent, sub-    impl, tests, PR  each issue PR; close
+once                    issues, Project with evidence    milestone when done
 
 backlog-review - on request, and report-only at plan-issues and ship
 handoff / continue - at any session, host, or day boundary
@@ -49,15 +49,16 @@ handoff / continue - at any session, host, or day boundary
 | `align` | Surveys the codebase / prior work read-only, then interrogates you into `spec.md` - a verifiable end-state aligned to both your intent and what already exists. Seed it from a brief and it asks only what the brief left open. |
 | `decompose` | Breaks the spec into issue-sized chunks (`plan.md`) carrying the issue contract below; `check_plan.py --strict` validates it. Named `decompose` because `/plan` is Claude Code's built-in plan mode. |
 | `plan-issues` | Creates the milestone with its due date, a parent issue, one sub-issue per chunk with assignee and priority, and the GitHub Project items. Dry-run by default; `--apply` to write; a re-run creates nothing. |
-| `next-issue` | Takes the lowest-numbered open sub-issue in the active milestone → branch, implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
-| `ship` | Refuses a PR missing those sections or leaving a milestone issue unreferenced; otherwise squash-merges, closes the milestone, and prints the hygiene and backlog reports. |
+| `next-issue` | Claims the first ready sub-issue (open, blockers closed, no branch yet, in plan order) by pushing branch `issue-<N>` with a draft PR, so two sessions never take the same issue; then implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
+| `ship` | Merges each ready issue PR whose gate passes: the three sections, and every test or command its issue names. Closes the milestone and its parent once no sub-issue is open. In a Claude session the plugin's merge guard runs the same gate on any other merge. |
 | `backlog-review` | Puts every open issue of a repo or Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, and applies only the closures you approve. |
 | `handoff` | Writes a transition file: prose summary plus a bash snapshot of read-only checks with inline `# expect:` values. |
 | `continue` | Replays a transition's snapshot, flags any drift, and surfaces next steps and open code reviews. Never auto-executes. |
 | `delegate` | Coordinate your other Claude Code sessions over `ListAgents` / `SendMessage`: discover peers, address the right one, send an actionable message, monitor the reply. Claude-only (Codex has no cross-session messaging), so it ships no `codex/prompts/` mirror. |
 
-`Closes #N` in PR bodies is the bubble-up signal: a merged PR closes its
-issues, including the milestone's parent. GitHub is the state machine; the
+`Closes #N` in each issue PR's body closes that issue when the PR merges;
+`ship` then closes the milestone's parent and the milestone once no sub-issue
+is open. GitHub is the state machine; the
 file each step writes on disk is the contract the next step (or the next
 agent) reads instead of re-deriving state.
 
@@ -114,7 +115,7 @@ non-destructively and backs up your settings first; re-run any time. Needs
 
 ```bash
 /setup:project  # bootstrap this folder: .workspace/ + AGENTS.md (interview-driven)
-/align      # start a piece of work; then /decompose → /plan-issues → /next-issue → /ship
+/align      # start a piece of work; once you approve the spec, the rest runs to a merged result
 /handoff    # at a session/host/day boundary; resume with /continue
 ```
 

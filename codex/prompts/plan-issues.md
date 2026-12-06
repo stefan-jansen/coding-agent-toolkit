@@ -15,6 +15,10 @@ issue contract on GitHub:
   `Acceptance criteria` section, marked `<!-- plan-issues:parent -->`;
 - one sub-issue per plan issue, marked `<!-- plan-issues -->`, with the plan's
   assignee and its `priority:` label, linked under the parent;
+- plan references in sub-issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
+  3`) rewritten to GitHub numbers, the **Plan reference** footer, code spans and
+  quoted text left as written;
+- a GitHub "blocked by" link for each `Blocked by: Issue <N>` line;
 - every issue on the plan's GitHub Project, with Status Todo and `Target date`
   set to the due date.
 
@@ -60,9 +64,15 @@ gh auth status --hostname github.com
 python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <plan-path> --apply
 ```
 
+**One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
+(align's intake chose "one issue") becomes one issue with the plan's assignee,
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
+title and marker on a re-run. No milestone, no parent, no links.
+
 Each object is matched before it is created: labels case-insensitively, the
 milestone by title, the parent by its marker, sub-issues by exact title in the
-milestone, links and Project items by presence, the Project by title. A
+milestone, sub-issue and blocked-by links and Project items by presence, the
+Project by title; a body is edited only when the reference rewrite changes it. A
 re-run creates nothing and every output line reads `found`. A closed milestone
 aborts the run. The script ends with the
 `<toolkit>/skills/backlog-review/issue_hygiene.py` report for the
@@ -89,7 +99,7 @@ directory first (`mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"`):
 - branch: <name or none>
 ```
 
-Tell the user the hygiene result and that `/next-issue` is next.
+Report the hygiene result.
 
 ## Failure modes
 
@@ -99,3 +109,18 @@ where it stopped. Never invent content.
 A plan with a `Project:` line needs the `project` scope on the `gh` token;
 without it `materialize.py` creates nothing and prints
 `gh auth refresh -h github.com -s project` for the user to run.
+
+## Continue
+
+After `--apply`, run next-issue on the milestone just created: read and follow `~/.codex/prompts/next-issue.md`
+with `--milestone '<title>'` (a one-issue plan: `--issue <N>`), since another
+milestone may be open. A dry run the user asked for on its own ends with its report; in the chain, decompose runs the dry
+run and then `--apply`.
+
+Stop and ask the user only when:
+
+- a check still fails after two fix attempts;
+- the work needs a decision the spec does not settle;
+- an action needs the user's confirmation: merging to the default branch or
+  releasing in a public repo, deleting or overwriting work, sending email;
+- a usage limit is reached.
