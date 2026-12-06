@@ -229,3 +229,57 @@ def test_two_issue_plan_without_milestone_still_fails(tmp_path):
     proc = run(write(tmp_path, "plan.md", text + "\n"))
     assert proc.returncode == 1
     assert "no '### Milestone:" in proc.stderr
+
+
+SINGLE = (PLANS / "single.md").read_text()
+SINGLE_SECTIONS = {
+    "Deliverable": "`probe-single.txt` in the repo root.",
+    "Acceptance criteria": "- `probe-single.txt` exists.",
+    "Tests": "`test -f probe-single.txt` fails while the file is missing.",
+}
+
+
+@pytest.mark.parametrize("filler", ["", "TODO", "tbd", "-", "N/A", "...", "- TODO", "<!-- x -->"])
+@pytest.mark.parametrize("section", list(SINGLE_SECTIONS))
+def test_strict_refuses_empty_sections(tmp_path, section, filler):
+    """Fails on check_plan before 1.10.0, which accepted a section whose heading existed with
+    nothing under it: blanking all three sections of single.md exited 0 on 2026-12-06."""
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(SINGLE_SECTIONS[section], filler))
+    message = f"issue 1: '### {section}' section is empty or only a placeholder"
+    strict = run(plan, "--strict")
+    assert strict.returncode == 1
+    assert message in strict.stderr
+    plain = run(plan)
+    assert plain.returncode == 0
+    assert f"WARN line 10: {message}" in plain.stderr
+
+
+def test_a_field_line_or_bold_label_is_not_the_end_of_a_section(tmp_path):
+    """Fails if a `Premises:` line opening a section, or a bold label inside it, hides the
+    text after it, as in ml4t/courses' funnel-loop plan and complete.md."""
+    body = "Premises: none - no data.\nRead each cited figure.\n\n**Scope:**\n- one file"
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(SINGLE_SECTIONS["Tests"], body))
+    assert run(plan, "--strict").returncode == 0
+    plan.write_text(SINGLE.replace(SINGLE_SECTIONS["Tests"], "Premises: none - no data.\n"))
+    assert run(plan, "--strict").returncode == 1
+
+
+@pytest.mark.parametrize(
+    "name, strict, plain",
+    [
+        ("autorun-plan.md", 0, 0),
+        ("autorun-spec.md", 1, 1),
+        ("complete.md", 0, 0),
+        ("old-shape.md", 1, 0),
+        ("sandbox.md", 0, 0),
+        ("select.md", 0, 0),
+        ("single.md", 0, 0),
+    ],
+)
+def test_existing_fixtures_still_pass(name, strict, plain):
+    """Each fixture's verdict as check_plan gave it before the empty-section rule; fails if the
+    rule flags a section that has content."""
+    assert run(PLANS / name, "--strict").returncode == strict
+    assert run(PLANS / name).returncode == plain

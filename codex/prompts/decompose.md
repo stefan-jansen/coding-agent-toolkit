@@ -72,7 +72,9 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   GitHub Project per client or product, and is left out when the spec names none.
 - Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
   belongs in this milestone, p2 can slip) and three `###` sections:
-  `Deliverable`, `Acceptance criteria` and `Tests`.
+  `Deliverable`, `Acceptance criteria` and `Tests`. A section holding nothing but
+  blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`, `...`) counts as
+  missing; `Closes:` and other field lines inside it are not its content.
 - Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
   criteria its tests verify, and copies those criteria's Verification rows (check,
   evidence, failure) into its `Tests` section. Every spec criterion is covered by
