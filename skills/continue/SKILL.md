@@ -43,8 +43,10 @@ If `--from` is omitted:
 
 1. Walk `.workspace/transitions/` (newest dated subdirectory first).
 2. Pick the most recently modified `.md` file.
-3. If there are multiple files in the same minute, pick the
-   alphabetically last (highest `HHMMSS`).
+3. On a tie, pick the highest `HHMMSS`, and within one `HHMMSS` the
+   highest suffix: `HHMMSS-3.md` is newer than `HHMMSS-2.md`, which is
+   newer than `HHMMSS.md` (plain alphabetical order gets this last step
+   wrong, since `-` sorts before `.`).
 4. If `.workspace/transitions/` is empty or missing → abort with a
    suggestion to run `/handoff` first or to specify `--from`
    explicitly.
