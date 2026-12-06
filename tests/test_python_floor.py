@@ -21,6 +21,7 @@ PLANS = Path(__file__).parent / "fixtures" / "plans"
 ARGPARSE_SCRIPTS = [
     "backlog-review/backlog_review.py",
     "backlog-review/issue_hygiene.py",
+    "backlog-review/reconcile.py",
     "plan-issues/materialize.py",
     "ship/check_pr.py",
 ]

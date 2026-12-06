@@ -138,7 +138,8 @@ title and marker on a re-run. No milestone, no parent, no links.
 A plan without a `Project:` line skips step 8 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
 the new shape it reads `0 violations`. Show it, then the backlog-review report
-for the whole repo, report-only:
+for the whole repo, report-only; its last section lists contradictory
+lifecycle states (R2-R11):
 
 ```bash
 python3 "<skill-dir>/../backlog-review/backlog_review.py" report --repo <owner/name>

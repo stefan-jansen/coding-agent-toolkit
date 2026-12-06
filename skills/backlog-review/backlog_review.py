@@ -16,7 +16,9 @@ Classes, first match wins:
 Activity is the issue's creation, a body edit, or a timeline event (comment,
 label, assignment, milestone, rename, reference, sub-issue link) by a person; a
 bot's comment or event is not activity. The report also lists open milestones
-past their due date, and proposes one action per flagged issue.
+past their due date, proposes one action per flagged issue, and appends
+reconcile.py's findings: lifecycle states of issues, PRs, branches and
+milestones that contradict each other (report-only).
 
 ACTION is `duplicate:N:M` (comment "Duplicate of #M", close N as a duplicate)
 or `close:N` (close N as not planned). apply re-reads every named issue and
@@ -24,7 +26,7 @@ refuses all actions, changing nothing, if any one names an issue that is not
 open.
 
 Exit status: report 0; apply 0, or 1 on a refused action; 2 on a gh or usage error.
-Stdlib plus `gh`; reuses issue_hygiene.py beside it.
+Stdlib plus `gh`; reuses issue_hygiene.py and reconcile.py beside it.
 """
 
 from __future__ import annotations
@@ -39,20 +41,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import issue_hygiene as ih  # noqa: E402
+import reconcile  # noqa: E402
+from issue_hygiene import parse_time, past_due  # noqa: E402
 
 CLASSES = ("likely-duplicate", "stale", "missing-fields", "complete")
 JACCARD = 0.6
 STALE_DAYS = 30
 ACTION = re.compile(r"^(?:duplicate:(\d+):(\d+)|close:(\d+))$")
-
-
-def parse_time(value: str) -> datetime:
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
-
-
-def past_due(due: str | None, now: datetime) -> bool:
-    """A milestone is due through the whole of its due day; GitHub stores a time with it."""
-    return bool(due) and parse_time(due).date() < now.date()
 
 
 def words(title: str) -> set[str]:
@@ -164,6 +159,12 @@ def overdue_milestones(issues: list[dict], now: datetime) -> list[dict]:
     return sorted(seen.values(), key=lambda m: (m["repo"], m["due"]))
 
 
+RECONCILE_NOTE = (
+    "Lifecycle states that contradict each other (reconcile.py), by invariant. Report-only:"
+    " `apply` changes none of them."
+)
+
+
 def render(scope: str, read_at: str, entries: list[dict], milestones: list[dict]) -> str:
     lines = [
         f"# Backlog review: {scope}",
@@ -202,6 +203,7 @@ def report(args) -> int:
     read_at = ih.now_utc()
     try:
         issues = ih.load(args.repo, args.project)
+        findings = reconcile.detect(reconcile.load(args.repo, args.project), now)
     except ih.GhError as exc:
         print(f"backlog_review: {exc}", file=sys.stderr)
         return 2
@@ -216,11 +218,19 @@ def report(args) -> int:
                 "now": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "issues": entries,
                 "overdue_milestones": milestones,
+                "reconcile": {"counts": reconcile.counts(findings), "findings": findings},
             },
             indent=2,
         )
     else:
         text = render(scope, read_at, entries, milestones)
+        text += (
+            "\n".join(
+                ["", f"## reconciliation ({len(findings)})", "", RECONCILE_NOTE]
+                + reconcile.render_lines(findings, "###")
+            )
+            + "\n"
+        )
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text if text.endswith("\n") else text + "\n")

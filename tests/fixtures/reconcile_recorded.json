@@ -1,0 +1,1077 @@
+{
+ "now": "2026-12-06T16:42:24Z",
+ "repo": "stefan-jansen/workflow-sandbox",
+ "seeds": {
+  "expected": {
+   "R2": "branch issue-763",
+   "R3": "PR #769",
+   "R4": "issue #771",
+   "R5": "issue #773",
+   "R6-due": "milestone 'reconcile ed21a6 past'",
+   "R6-done": "milestone 'reconcile ed21a6 done'",
+   "R9": "issue #780",
+   "R11": "branch issue-783"
+  },
+  "near_misses": [
+   "branch issue-765",
+   "PR #770",
+   "PR #766",
+   "issue #768",
+   "issue #772",
+   "issue #775",
+   "issue #765",
+   "milestone 'reconcile ed21a6 current'"
+  ],
+  "clean": {
+   "issues": [
+    765,
+    768,
+    772,
+    775,
+    776,
+    779
+   ],
+   "branches": [
+    "issue-765"
+   ],
+   "milestones": [
+    "reconcile ed21a6 current"
+   ]
+  },
+  "quiet_branch": "issue-763"
+ },
+ "pages": [
+  {
+   "op": "ReconcileIssues",
+   "after": null,
+   "data": {
+    "repository": {
+     "issues": {
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpK0MjAyNi0xMi0wNlQxNjo0MjoyMVrPAAAAAZcVcTM="
+      },
+      "nodes": [
+       {
+        "number": 576,
+        "title": "trial-codex textstats",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": [
+          {
+           "number": 577,
+           "title": "Add textstats counting API",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 578,
+           "title": "Add textstats file CLI and totals",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 579,
+           "title": "Add top word frequencies to textstats CLI",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 577,
+        "title": "Add textstats counting API",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 580,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 578,
+        "title": "Add textstats file CLI and totals",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 581,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 587,
+           "merged": false,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 579,
+        "title": "Add top word frequencies to textstats CLI",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 588,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 582,
+        "title": "trial-claude textstats",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": [
+          {
+           "number": 583,
+           "title": "textstats.count: wc-style line, word and character counts",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 584,
+           "title": "python -m textstats: per-file rows, total row, exit 2 on bad files",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 585,
+           "title": "--top N word frequencies and whole-deliverable checks",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 583,
+        "title": "textstats.count: wc-style line, word and character counts",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 586,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 584,
+        "title": "python -m textstats: per-file rows, total row, exit 2 on bad files",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 589,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 585,
+        "title": "--top N word frequencies and whole-deliverable checks",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 590,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 763,
+        "title": "reconcile ed21a6 quiet-claim",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 764,
+           "merged": false,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 765,
+        "title": "reconcile ed21a6 fresh-claim",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 766,
+           "merged": false,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 767,
+        "title": "reconcile ed21a6 merged-open",
+        "state": "OPEN",
+        "stateReason": "REOPENED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 769,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 768,
+        "title": "reconcile ed21a6 merged-closed",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 770,
+           "merged": true,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 771,
+        "title": "reconcile ed21a6 completed-no-pr",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 772,
+        "title": "reconcile ed21a6 not-planned",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 773,
+        "title": "reconcile ed21a6 parent-open-child",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": [
+          {
+           "number": 774,
+           "title": "reconcile ed21a6 open-child",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 774,
+        "title": "reconcile ed21a6 open-child",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 775,
+        "title": "reconcile ed21a6 parent-closed-child",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": [
+          {
+           "number": 776,
+           "title": "reconcile ed21a6 closed-child",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 776,
+        "title": "reconcile ed21a6 closed-child",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 777,
+        "title": "reconcile ed21a6 in-past-milestone",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 778,
+        "title": "reconcile ed21a6 in-done-milestone",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 779,
+        "title": "reconcile ed21a6 in-current-milestone",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 780,
+        "title": "reconcile ed21a6 contested",
+        "state": "OPEN",
+        "stateReason": null,
+        "closedByPullRequestsReferences": {
+         "nodes": [
+          {
+           "number": 781,
+           "merged": false,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          },
+          {
+           "number": 782,
+           "merged": false,
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 783,
+        "title": "reconcile ed21a6 closed-claim",
+        "state": "CLOSED",
+        "stateReason": "NOT_PLANNED",
+        "closedByPullRequestsReferences": {
+         "nodes": []
+        },
+        "subIssues": {
+         "nodes": []
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "op": "ReconcilePulls",
+   "after": null,
+   "data": {
+    "repository": {
+     "pullRequests": {
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpHPAAAAAVJse1Q="
+      },
+      "nodes": [
+       {
+        "number": 176,
+        "title": "sandbox ebade5 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/ebade5-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 194,
+        "title": "sandbox 3bc2c9 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/3bc2c9-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 205,
+        "title": "sandbox 485a9e - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/485a9e-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 216,
+        "title": "sandbox 2d2627 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/2d2627-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 224,
+        "title": "sandbox fda1e2 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/fda1e2-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 298,
+        "title": "sandbox 117684 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/117684-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 345,
+        "title": "sandbox 67c549 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/67c549-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 449,
+        "title": "sandbox 6a0d91 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/6a0d91-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 457,
+        "title": "sandbox 53e5eb - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/53e5eb-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 460,
+        "title": "close probe",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/a79aff-close",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 462,
+        "title": "close probe",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/e7858f-close",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 469,
+        "title": "sandbox f26566 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/f26566-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 478,
+        "title": "sandbox d8cf66 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/d8cf66-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 488,
+        "title": "sandbox 4b23f3 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/4b23f3-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 508,
+        "title": "sandbox eaa8d6 - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/eaa8d6-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 523,
+        "title": "sandbox 51eb4b - merge guard (1)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/51eb4b-1",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 580,
+        "title": "Add textstats counting API",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-577",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 577,
+           "title": "Add textstats counting API",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 581,
+        "title": "Add textstats file CLI and totals",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-578",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 578,
+           "title": "Add textstats file CLI and totals",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 586,
+        "title": "textstats.count: wc-style line, word and character counts",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-583",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 583,
+           "title": "textstats.count: wc-style line, word and character counts",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 588,
+        "title": "Add top word frequencies to textstats CLI",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-579",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 579,
+           "title": "Add top word frequencies to textstats CLI",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 589,
+        "title": "python -m textstats: per-file rows, total row, exit 2 on bad files",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-584",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 584,
+           "title": "python -m textstats: per-file rows, total row, exit 2 on bad files",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 590,
+        "title": "--top N word frequencies and whole-deliverable checks",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "issue-585",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 585,
+           "title": "--top N word frequencies and whole-deliverable checks",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 633,
+        "title": "sandbox 00748f - merge guard (1)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/00748f-1",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 652,
+        "title": "sandbox c2a0ac - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/c2a0ac-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 695,
+        "title": "sandbox f7b4cd - merge guard (1)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/f7b4cd-1",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 714,
+        "title": "sandbox 42465b - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/42465b-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 724,
+        "title": "sandbox 02d66e - ship probe (3)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/02d66e-3",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 730,
+        "title": "sandbox 449492 - merge guard (1)",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "probe/449492-1",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 748,
+        "title": "reconcile b5d24c merged-open",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "reconcile-b5d24c-merged-open",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 749,
+        "title": "reconcile b5d24c merged-closed",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "reconcile-b5d24c-merged-closed",
+        "closingIssuesReferences": {
+         "nodes": []
+        }
+       },
+       {
+        "number": 764,
+        "title": "reconcile ed21a6 quiet-claim",
+        "state": "OPEN",
+        "isDraft": true,
+        "headRefName": "issue-763",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 763,
+           "title": "reconcile ed21a6 quiet-claim",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 766,
+        "title": "reconcile ed21a6 fresh-claim",
+        "state": "OPEN",
+        "isDraft": true,
+        "headRefName": "issue-765",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 765,
+           "title": "reconcile ed21a6 fresh-claim",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 769,
+        "title": "reconcile ed21a6 merged-open",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "reconcile-ed21a6-merged-open",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 767,
+           "title": "reconcile ed21a6 merged-open",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 770,
+        "title": "reconcile ed21a6 merged-closed",
+        "state": "MERGED",
+        "isDraft": false,
+        "headRefName": "reconcile-ed21a6-merged-closed",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 768,
+           "title": "reconcile ed21a6 merged-closed",
+           "state": "CLOSED",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 781,
+        "title": "reconcile ed21a6 contested-a",
+        "state": "OPEN",
+        "isDraft": false,
+        "headRefName": "reconcile-ed21a6-contested-a",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 780,
+           "title": "reconcile ed21a6 contested",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "number": 782,
+        "title": "reconcile ed21a6 contested-b",
+        "state": "OPEN",
+        "isDraft": false,
+        "headRefName": "reconcile-ed21a6-contested-b",
+        "closingIssuesReferences": {
+         "nodes": [
+          {
+           "number": 780,
+           "title": "reconcile ed21a6 contested",
+           "state": "OPEN",
+           "repository": {
+            "nameWithOwner": "stefan-jansen/workflow-sandbox"
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "op": "ReconcileBranches",
+   "after": null,
+   "data": {
+    "repository": {
+     "refs": {
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Mw"
+      },
+      "nodes": [
+       {
+        "name": "issue-763",
+        "target": {
+         "committedDate": "2026-12-03T16:41:23Z"
+        }
+       },
+       {
+        "name": "issue-765",
+        "target": {
+         "committedDate": "2026-12-06T16:41:29Z"
+        }
+       },
+       {
+        "name": "issue-783",
+        "target": {
+         "committedDate": "2026-12-06T16:42:23Z"
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "op": "ReconcileMilestones",
+   "after": null,
+   "data": {
+    "repository": {
+     "milestones": {
+      "pageInfo": {
+       "hasNextPage": false,
+       "endCursor": "Y3Vyc29yOnYyOpIAzgE1N5Y="
+      },
+      "nodes": [
+       {
+        "number": 198,
+        "title": "reconcile ed21a6 past",
+        "state": "OPEN",
+        "dueOn": "2025-06-30T00:00:00Z",
+        "open": {
+         "totalCount": 1
+        },
+        "closed": {
+         "totalCount": 0
+        }
+       },
+       {
+        "number": 199,
+        "title": "reconcile ed21a6 done",
+        "state": "OPEN",
+        "dueOn": "2027-06-30T00:00:00Z",
+        "open": {
+         "totalCount": 0
+        },
+        "closed": {
+         "totalCount": 1
+        }
+       },
+       {
+        "number": 200,
+        "title": "reconcile ed21a6 current",
+        "state": "OPEN",
+        "dueOn": "2027-06-30T00:00:00Z",
+        "open": {
+         "totalCount": 1
+        },
+        "closed": {
+         "totalCount": 0
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
