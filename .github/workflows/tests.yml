@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the floor in pyproject.toml. setup-python has no 3.9 build for the
+        # current Ubuntu runner, so uv installs it; 3.x is the newest stable CPython.
+        python: ["3.9", "3.x"]
+    steps:
+      - uses: actions/checkout@v4
+      - id: py
+        if: matrix.python == '3.x'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: astral-sh/setup-uv@v6
+      - name: Offline test suite (sandbox tests excluded by addopts)
+        env:
+          UV_PYTHON: ${{ matrix.python == '3.x' && steps.py.outputs.python-path || '3.9' }}
+          GIT_AUTHOR_NAME: ci
+          GIT_AUTHOR_EMAIL: ci@example.invalid
+          GIT_COMMITTER_NAME: ci
+          GIT_COMMITTER_EMAIL: ci@example.invalid
+        run: |
+          uv run python --version
+          uv run pytest -q
