@@ -77,7 +77,8 @@ re-run creates nothing and every output line reads `found`. A closed milestone
 aborts the run. The script ends with the
 `<toolkit>/skills/backlog-review/issue_hygiene.py` report for the
 milestone (`0 violations` on a complete plan). Then print the repo's backlog
-report, report-only:
+report, report-only; its last section lists contradictory lifecycle states
+(R2-R11):
 
 ```bash
 python3 <toolkit>/skills/backlog-review/backlog_review.py report --repo <owner/name>
