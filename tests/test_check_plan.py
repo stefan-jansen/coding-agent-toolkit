@@ -32,6 +32,10 @@ def drop_line(text: str, line: str, after: str | None = None) -> str:
     return "\n".join(lines[:idx] + lines[idx + 1 :]) + "\n"
 
 
+def test_ci_must_fail():
+    assert False, "temporary: CI must turn red"
+
+
 def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
