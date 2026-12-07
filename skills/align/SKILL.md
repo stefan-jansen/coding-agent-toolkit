@@ -50,7 +50,7 @@ Before exploring in depth, decide two things and tell the user both in one line.
 
    | Work | GitHub objects |
    |---|---|
-   | One deliverable, one PR, no ordering | One issue with acceptance criteria, verification, assignee and priority. No milestone, no parent. On the product's Project if one exists. |
+   | One deliverable, one PR, no ordering | One issue with acceptance criteria, verification and priority. No milestone, no parent. On the product's Project if one exists. |
    | Several issues toward one outcome in one repo, a required order, or a date for the whole | Milestone with a due date, a parent issue, sub-issues; order as "blocked by" links. |
    | Work across repos or several milestones, or more than one agent or machine at once | The product's one long-lived Project (never one per milestone), with fields Status, Priority and Target date, holding the issues and milestones above. |
 

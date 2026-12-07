@@ -4,7 +4,7 @@
     issue_hygiene.py --repo <owner/name> [--milestone <title>] [--json]
     issue_hygiene.py --project <owner/number> [--json]
 
-Required per open issue: an assignee; exactly one `priority:p0`-`p2` label; a
+Required per open issue: exactly one `priority:p0`-`p2` label; a
 non-empty `Acceptance criteria` section; a due date on its milestone, if it has
 one. A sub-issue of a plan (body marker `<!-- plan-issues -->`) also needs a
 milestone and a parent issue. A one-PR issue needs neither.
@@ -27,7 +27,6 @@ PLAN_MARKER = "<!-- plan-issues -->"
 PARENT_MARKER = "<!-- plan-issues:parent -->"
 PRIORITY = re.compile(r"^priority:p[0-2]$", re.IGNORECASE)
 FIELDS = (
-    "assignee",
     "priority",
     "milestone",
     "milestone-due-date",
@@ -314,8 +313,6 @@ def has_content(text: str | None) -> bool:
 def violations(issue: dict) -> list[dict]:
     """The missing required fields of one open issue."""
     found: list[tuple[str, str]] = []
-    if not issue["assignees"]["nodes"]:
-        found.append(("assignee", "no assignee"))
     prios = [lb["name"] for lb in issue["labels"]["nodes"] if PRIORITY.match(lb["name"])]
     if len(prios) != 1:
         found.append(
