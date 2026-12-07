@@ -62,7 +62,7 @@ CONTRACT = {
         str(br.JACCARD),
         "duplicate:N:M",
         "close:N",
-        *("assignee", "priority", "milestone", "parent", "Acceptance criteria"),
+        *("priority", "milestone", "parent", "Acceptance criteria"),
     ],
 }
 

@@ -1664,9 +1664,7 @@
  "seeds": {
   "[a4a648] hygiene probe parent-complete": [],
   "[a4a648] hygiene probe child-complete": [],
-  "[a4a648] hygiene probe no-assignee": [
-   "assignee"
-  ],
+  "[a4a648] hygiene probe no-assignee": [],
   "[a4a648] hygiene probe no-priority": [
    "priority"
   ],

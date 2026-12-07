@@ -28,7 +28,8 @@ EMPTY_AC = "### Acceptance criteria\n\n<!-- fill in -->\n\n### Notes\n\nwritten 
 SEEDS = {
     "parent-complete": (set(), dict(body="Objective.\n\n" + AC)),
     "child-complete": (set(), dict(body=ih.PLAN_MARKER + "\n\n" + AC, parent=True)),
-    "no-assignee": ({"assignee"}, dict(body=AC, assignee=None)),
+    # An assignee is not required (Stefan 12-07): an issue without one is complete.
+    "no-assignee": (set(), dict(body=AC, assignee=None)),
     "no-priority": ({"priority"}, dict(body=AC, labels=())),
     "two-priorities": ({"priority"}, dict(body=AC, labels=("priority:p1", "priority:p2"))),
     # A one-PR issue needs no milestone; a plan sub-issue does.
@@ -195,7 +196,7 @@ def test_replay_reports_each_missing_field(replay, name):
 def test_replay_complete_issues_report_nothing(replay):
     rec, issues, got = _repo_result(replay)
     complete = [t for t, f in rec["seeds"].items() if not f]
-    assert len(complete) == 3  # parent, child, and a one-PR issue without a milestone
+    assert len(complete) == 4  # parent, child, a one-PR issue without a milestone, one without an assignee
     for title in complete:
         assert title in {i["title"] for i in issues}
         assert title not in got
