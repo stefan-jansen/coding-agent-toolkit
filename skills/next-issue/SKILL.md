@@ -78,6 +78,15 @@ report that and stop; when no open sub-issue is left, the milestone is done.
 Never take over a branch another session holds, and never delete one: a stale
 claim is reported, and the person decides.
 
+A claim held is work owed. End a turn with a claimed PR open only when the work
+cannot go on without a person or an event this session cannot cause (a stop
+condition below, an expired credential, a review verdict). Then add one line
+`Blocked: <what is needed, from whom>` to the PR body and say the same in the
+reply; remove the line when the work resumes. In a Claude session the plugin's
+Stop hook (`claim_stop_guard.py`) refuses to end the turn while a PR claimed by
+this session has no such line, unless a background task or scheduled wakeup of
+the session is pending.
+
 ## GitHub remote
 
 Do not assume `origin` is the GitHub repository. It can be a fork, with the
