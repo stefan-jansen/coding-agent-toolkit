@@ -51,6 +51,8 @@ repo, merge every PR whose gates pass without asking. In a public repo, merging
 to the default branch needs the user's OK: run every gate first, then ask once,
 listing each PR that passed (number, title, the issue it closes) and each that
 failed with its reasons. Merge only the PRs the user approves.
+Before asking, add `Blocked: merge approval from the user` to each claimed PR's
+body, and remove it before merging.
 
 ## Gates (per PR, before merge)
 

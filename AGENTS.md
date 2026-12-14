@@ -65,6 +65,8 @@ Every one of the five ends with the same four stop conditions, which
 `tests/test_prompt_consistency.py::test_chain_continues` holds identical. In a
 Claude session `merge_guard.py` (registered by the plugin's `hooks.json`) runs
 ship's gate on any other `gh pr merge` or merge API call.
+`claim_stop_guard.py` (a Stop hook there) keeps a session working while it
+holds a claimed PR with no `Blocked:` line.
 
 Each step lives under `skills/<step>/`. `decompose` is not called `plan`
 because `/plan` is Claude Code's built-in plan-mode prefix.

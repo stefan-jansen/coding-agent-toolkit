@@ -79,3 +79,16 @@ def test_rest_builds_typed_fields_on_floor():
             "ids[]=a",
         ]
     ]
+
+
+def test_claim_stop_guard_runs_on_floor():
+    """The Stop hook runs under the host's python3; an import error would turn the guard off."""
+    proc = subprocess.run(
+        ["uv", "run", "--no-project", "--python", FLOOR, "python"]
+        + [str(ROOT / "skills" / "next-issue" / "claim_stop_guard.py")],
+        input='{"hook_event_name": "Stop", "session_crons": [{"id": "c"}], "session_id": "x"}',
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+    )
+    assert proc.returncode == 0 and proc.stdout == "", proc.stderr
