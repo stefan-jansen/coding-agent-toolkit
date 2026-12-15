@@ -60,6 +60,12 @@ Premises: none - edits skill text and a template; computes over no data.
 
 Closes: none
 
+### Review
+
+- Behaviour: align decides interview and structure at intake, and specs carry a verification plan
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 2 - check_plan validates Covers and Blocked by lines and spec criterion coverage**
 
 Priority: p1
@@ -90,6 +96,12 @@ Premises: none - parses Markdown structure only.
   plans.
 
 Closes: none
+
+### Review
+
+- Behaviour: check_plan validates Covers and Blocked by lines and spec criterion coverage
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 3 - plan-issues rewrites plan numbers to GitHub numbers and links Blocked by**
 
@@ -125,6 +137,12 @@ rewrite and link counts.
 
 Closes: none
 
+### Review
+
+- Behaviour: plan-issues rewrites plan numbers to GitHub numbers and links Blocked by
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 4 - a one-issue plan creates an issue only**
 
 Priority: p2
@@ -151,6 +169,12 @@ Premises: none - branches on the issue count of a parsed plan.
 - `tests/test_materialize.py::test_single_issue_plan_creates_issue_only` (`-m github`).
 
 Closes: none
+
+### Review
+
+- Behaviour: a one-issue plan creates an issue only
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 5 - next-issue picks the first unblocked, unclaimed issue and claims it**
 
@@ -181,6 +205,12 @@ Premises: none - reads issue state from the GitHub API.
 
 Closes: none
 
+### Review
+
+- Behaviour: next-issue picks the first unblocked, unclaimed issue and claims it
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 6 - ship requires the evidence the closed issues name**
 
 Priority: p1
@@ -204,6 +234,12 @@ template say so.
   gate, which checks only that the Tests section exists.
 
 Closes: none
+
+### Review
+
+- Behaviour: ship requires the evidence the closed issues name
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 7 - after spec approval the chain runs without prompts**
 
@@ -235,6 +271,12 @@ Premises: none - edits skill text.
 - The end-to-end check is Issue 10.
 
 Closes: none
+
+### Review
+
+- Behaviour: after spec approval the chain runs without prompts
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 8 - watcher resumes stalled milestones on each machine**
 
@@ -269,6 +311,12 @@ Log to `~/.local/state/agent-watch/log`.
 
 Closes: none
 
+### Review
+
+- Behaviour: watcher resumes stalled milestones on each machine
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 9 - global rules describe intake, structure and the unattended chain**
 
 Priority: p1
@@ -295,6 +343,12 @@ single approval and the stop conditions, replacing "every issue has a milestone"
 
 Closes: none
 
+### Review
+
+- Behaviour: global rules describe intake, structure and the unattended chain
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 10 - trial run: approved spec to merged PR with no prompt in between**
 
 Priority: p0
@@ -320,3 +374,9 @@ Codex. Transcript excerpts and the merged PR go in the milestone PR.
   current workflow (which stops after align).
 
 Closes: none
+
+### Review
+
+- Behaviour: trial run: approved spec to merged PR with no prompt in between
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover

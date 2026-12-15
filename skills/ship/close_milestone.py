@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Close a milestone, and its plan-issues parent, once no sub-issue is open.
+"""Close a milestone once none of its issues is open.
 
     close_milestone.py --repo owner/name --milestone N
 
 Run by ship after each merge. While an open issue in the milestone is not a
 parent (its body lacks the plan-issues parent marker), it prints those issues
-and changes nothing. Otherwise it closes each open parent as completed, then
-the milestone. Safe to run again: a closed milestone is reported and left.
+and changes nothing. Otherwise it closes the milestone. plan-issues creates no
+parent; a milestone it made before 1.11.0 has one, which is closed as completed
+first. Safe to run again: a closed milestone is reported and left.
 
 Exit status: 0 done or nothing to do, 2 gh or usage error.
 Stdlib plus `gh`, REST only; reuses ../backlog-review/issue_hygiene.py.

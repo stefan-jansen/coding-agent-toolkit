@@ -129,6 +129,59 @@ def test_milestone_closes_only_when_nothing_but_parents_is_open():
     assert cm.parents_to_close([]) == []
 
 
+def fake_milestone(monkeypatch, listed: list[dict], closed: set[int]) -> list[tuple]:
+    """GitHub for close_milestone: milestone 5 is open, the open-issue listing returns
+    `listed` (it lags, so an issue in `closed` is listed but reads closed on its own).
+    Returns the writes close_milestone makes."""
+    writes: list[tuple] = []
+
+    def rest(path, method="GET", **fields):
+        if method != "GET":
+            writes.append((path, fields))
+            return {}
+        if path.endswith("/milestones/5"):
+            return {"title": "m", "state": "open"}
+        number = int(path.rsplit("/", 1)[1])
+        return {"state": "closed" if number in closed else "open"}
+
+    monkeypatch.setattr(cm.ih, "rest", rest)
+    monkeypatch.setattr(cm.ih, "rest_list", lambda path: listed)
+    return writes
+
+
+PLAN_ISSUE = {"number": 2, "body": f"{ih.PLAN_MARKER}\n### Acceptance criteria\n\n- done"}
+LEGACY_PARENT = {"number": 1, "body": f"{ih.PARENT_MARKER}\n### Objective"}
+CLOSE_MILESTONE = ("repos/o/r/milestones/5", {"state": "closed"})
+
+
+def test_milestone_without_parent_closes_after_its_last_issue(monkeypatch, capsys):
+    """A milestone plan-issues made without a parent closes once its last issue does;
+    fails if closing waits for a parent issue to close."""
+    writes = fake_milestone(monkeypatch, [PLAN_ISSUE], closed={2})
+    assert cm.main(["--repo", "o/r", "--milestone", "5"]) == 0
+    assert writes == [CLOSE_MILESTONE]
+    assert capsys.readouterr().out.strip() == "closed milestone 'm'"
+
+
+def test_milestone_without_parent_stays_open_while_an_issue_is_open(monkeypatch, capsys):
+    writes = fake_milestone(monkeypatch, [PLAN_ISSUE], closed=set())
+    assert cm.main(["--repo", "o/r", "--milestone", "5"]) == 0
+    assert writes == []
+    assert capsys.readouterr().out.strip() == "milestone 'm' stays open: #2"
+
+
+def test_legacy_parent_closes_with_its_milestone(monkeypatch, capsys):
+    """A milestone made before 1.11.0 has a parent; it closes, completed, before the
+    milestone does. Fails if the parent is left open."""
+    writes = fake_milestone(monkeypatch, [LEGACY_PARENT, PLAN_ISSUE], closed={2})
+    assert cm.main(["--repo", "o/r", "--milestone", "5"]) == 0
+    assert writes == [
+        ("repos/o/r/issues/1", {"state": "closed", "state_reason": "completed"}),
+        CLOSE_MILESTONE,
+    ]
+    assert capsys.readouterr().out.strip() == "closed milestone 'm', parent #1"
+
+
 # --- GitHub: real PRs in the sandbox ---------------------------------------------
 
 

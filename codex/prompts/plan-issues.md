@@ -10,17 +10,25 @@ the Claude `plan-issues` skill (`skills/plan-issues/SKILL.md`); both run
 Run the PLAN-ISSUES step. Turn a `plan.md` written by `/decompose` into the
 issue contract on GitHub:
 
-- a milestone with the plan's due date;
-- one parent issue with the spec's objective, a link to the spec and an
-  `Acceptance criteria` section, marked `<!-- plan-issues:parent -->`;
-- one sub-issue per plan issue, marked `<!-- plan-issues -->`, with the plan's
-  assignee and its `priority:` label, linked under the parent;
-- plan references in sub-issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
+- a milestone with the plan's due date, whose description holds the spec's
+  objective and the paths of the spec and the plan;
+- one issue per plan issue, in the milestone, marked `<!-- plan-issues -->`,
+  with the plan's assignee and its `priority:` label;
+- plan references in issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
   3`) rewritten to GitHub numbers, the **Plan reference** footer, code spans and
   quoted text left as written;
 - a GitHub "blocked by" link for each `Blocked by: Issue <N>` line;
 - every issue on the plan's GitHub Project, with Status Todo and `Target date`
   set to the due date.
+
+No parent issue: the milestone shows progress and holds the objective, and the
+Project shows status. A milestone belongs to one repository, so one outcome
+across repositories is one plan per repository, each with the same milestone
+title, `Due:` and `Project:`; each run adds its issues to the one Project.
+
+Permissions: the `gh` token needs write access to the repository (issues,
+labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
+`materialize.py` checks the `project` scope before it writes anything.
 
 ## Arguments
 
@@ -38,8 +46,8 @@ issue contract on GitHub:
 python3 <toolkit>/skills/decompose/check_plan.py <plan-path>
 ```
 
-A shape failure aborts with the line. Missing `Due:`, `Assignee:`, `Project:`,
-`Priority:`, `Deliverable`, `Acceptance criteria` or `Tests` print as warnings;
+A shape failure aborts with the line. Missing `Due:`, `Assignee:`, `Priority:`,
+`Deliverable`, `Acceptance criteria`, `Tests` or `Review` print as warnings;
 an old plan still materialises and the gaps show in the hygiene report.
 
 ## Dry-run (default)
@@ -48,8 +56,8 @@ an old plan still materialises and the gaps show in the hygiene report.
 python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <plan-path>
 ```
 
-Prints the milestone, due date, assignee, Project, parent and sub-issues with
-labels. Calls no `gh`. Show it and stop.
+Prints the milestone, due date, assignee, Project and the issues with labels.
+Calls no `gh`. Show it and stop.
 
 ## --apply
 
@@ -67,12 +75,14 @@ python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
 (align's intake chose "one issue") becomes one issue with the plan's assignee,
 priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
-title and marker on a re-run. No milestone, no parent, no links.
+title and marker on a re-run. No milestone.
 
 Each object is matched before it is created: labels case-insensitively, the
-milestone by title, the parent by its marker, sub-issues by exact title in the
-milestone, sub-issue and blocked-by links and Project items by presence, the
-Project by title; a body is edited only when the reference rewrite changes it. A
+milestone by title, issues by exact title in the milestone, blocked-by links
+and Project items by presence, the Project by title; a body is edited only when
+the reference rewrite changes it. A milestone an earlier version created keeps
+its parent issue (`<!-- plan-issues:parent -->`): a re-run leaves it and never
+takes it for a plan issue, and `/ship` closes it with the milestone. A
 re-run creates nothing and every output line reads `found`. A closed milestone
 aborts the run. The script ends with the
 `<toolkit>/skills/backlog-review/issue_hygiene.py` report for the
@@ -94,7 +104,7 @@ directory first (`mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"`):
 ## HH:MM - plan-issues materialized
 - repo: <owner>/<repo>
 - milestone: <title> (#<n>), due <date>
-- parent: #<p>; sub-issues: #<a>, #<b>, ...
+- issues: #<a>, #<b>, ...
 - project: <title> or none
 - hygiene: <k> violations
 - branch: <name or none>

@@ -12,6 +12,7 @@ import sys
 import time
 from pathlib import Path
 
+import fake_github
 import issue_hygiene as ih
 import materialize
 import pytest
@@ -100,16 +101,22 @@ def test_first_apply_builds_the_contract(two_runs):
     r = two_runs
     assert r["first"].returncode == 0, r["first"].stderr
     got = r["after_first"]
-    assert got["issues"] == 3  # one parent, one sub-issue per plan issue
-    assert got["links"] == 2
+    assert got["issues"] == 2  # one per plan issue, no parent
+    assert got["links"] == 0
     assert got["projects"] == 1
-    assert got["items"] == 3
+    assert got["items"] == 2
     assert got["labels"] == r["before"]["labels"]  # Priority:P2 reused despite the case
     issues = sb.milestone_issues(r["title"])
     milestone = sb.milestones_titled(r["title"])[0]
     assert milestone["due_on"].startswith("2027-03-31")
+    assert milestone["description"].startswith("Materialises two issues in the sandbox repo")
+    assert f"Plan: `{PLANS / 'sandbox.md'}`" in milestone["description"]
     subs = [i for i in issues if ih.PLAN_MARKER in i["body"]]
-    assert {i["title"] for i in subs} == {"Probe issue one", "Probe issue two"}
+    assert (
+        {i["title"] for i in subs}
+        == {"Probe issue one", "Probe issue two"}
+        == {i["title"] for i in issues}
+    )
     for i in issues:
         assert [a["login"] for a in i["assignees"]] == [sb.ASSIGNEE]
         assert len([lb for lb in i["labels"] if lb["name"].lower().startswith("priority:")]) == 1
@@ -175,11 +182,11 @@ def test_old_shape_plan_materialises_and_reports_missing_fields():
         proc = apply(PLANS / "old-shape.md", title)
         assert proc.returncode == 0, proc.stderr
         issues = sb.milestone_issues(title)
-        assert len(issues) == 3
+        assert len(issues) == 2
         hygiene = proc.stdout[proc.stdout.index("issue_hygiene:") :]
         for field in ("assignee", "priority", "milestone-due-date"):
             rows = [ln for ln in hygiene.splitlines() if re.search(rf"#\d+\s+{field}\s", ln)]
-            assert len(rows) == 3, (field, hygiene)
+            assert len(rows) == 2, (field, hygiene)
         assert "violations" in hygiene and "0 violations" not in hygiene
     finally:
         cleanup(title)
@@ -194,7 +201,7 @@ def test_dry_run_touches_nothing(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert code == 0
     assert "due 2027-03-31" in out and "Workflow sandbox" in out
-    assert "sub-issue 2 - Probe issue two  (priority:p2" in out
+    assert "    issue 2 - Probe issue two  (priority:p2" in out
 
 
 def scope_probe(scopes: str | None):
@@ -304,3 +311,72 @@ def test_dry_run_of_single_issue_plan_names_no_milestone(capsys):
     assert materialize.main(["--repo", sb.REPO, "--plan", str(PLANS / "single.md")]) == 0
     out = capsys.readouterr().out
     assert "milestone: none (one-issue plan" in out and "parent:" not in out
+
+
+# --------------------------------------------------------------------------- offline apply
+
+
+def apply_offline(fake, plan: Path = PLANS / "sandbox.md") -> int:
+    return materialize.main(["--repo", fake_github.REPO, "--plan", str(plan), "--apply"])
+
+
+MILESTONE = "sandbox - plan-issues probe"
+
+
+def test_apply_builds_milestone_issues_and_project_without_a_parent(monkeypatch, capsys):
+    """Before 1.11.0 a multi-issue plan also got a parent issue and sub-issue links."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    assert apply_offline(fake) == 0
+    out = capsys.readouterr().out
+    ms = fake.milestone(MILESTONE)
+    issues = fake.in_milestone(ms["number"])
+    assert sorted(i["title"] for i in issues) == ["Probe issue one", "Probe issue two"]
+    assert all(ih.PARENT_MARKER not in i["body"] for i in issues)
+    assert fake.sub_issue_links == []
+    assert "parent" not in out and "sub-issue" not in out
+    assert ms["due_on"] == "2027-03-31T12:00:00Z"
+    assert ms["description"].startswith("Materialises two issues in the sandbox repo")
+    assert f"Plan: `{PLANS / 'sandbox.md'}`" in ms["description"]
+    one, two = (
+        next(i["number"] for i in issues if i["title"] == t)
+        for t in ("Probe issue one", "Probe issue two")
+    )
+    assert fake.blocked_by == {two: {one}}
+    assert fake.items() == {
+        one: {"target": "2027-03-31", "status": "Todo"},
+        two: {"target": "2027-03-31", "status": "Todo"},
+    }
+
+
+def test_offline_second_apply_creates_nothing(monkeypatch, capsys):
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake)
+    before = (len(fake.issues), dict(fake.blocked_by), fake.items(), list(fake.labels))
+    capsys.readouterr()
+    assert apply_offline(fake) == 0
+    out = capsys.readouterr().out
+    assert "created" not in out
+    assert (len(fake.issues), dict(fake.blocked_by), fake.items(), list(fake.labels)) == before
+
+
+def test_apply_on_a_milestone_with_a_legacy_parent_leaves_the_parent(monkeypatch, capsys):
+    """A milestone an earlier version made keeps its parent: no link to it, no item for it,
+    and it is never taken for a plan issue. The milestone's empty description is filled."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    number = fake.add_milestone(MILESTONE, "2027-03-31")
+    parent = fake.add_issue("sandbox probe", f"{ih.PARENT_MARKER}\n### Objective", number)
+    assert apply_offline(fake) == 0
+    issues = [i for i in fake.in_milestone(number) if i["number"] != parent["number"]]
+    assert len(issues) == 2
+    assert fake.sub_issue_links == []
+    assert parent["number"] not in fake.items()
+    assert fake.issues[parent["number"]]["body"] == f"{ih.PARENT_MARKER}\n### Objective"
+    assert fake.milestone(MILESTONE)["description"].startswith("Materialises two issues")
+
+
+def test_dry_run_names_no_parent(capsys):
+    assert materialize.main(["--repo", sb.REPO, "--plan", str(PLANS / "sandbox.md")]) == 0
+    out = capsys.readouterr().out
+    assert "parent" not in out and "sub-issue" not in out
+    assert "    issue 1 - Probe issue one  (priority:p1" in out
+    assert "milestone description: objective" in out

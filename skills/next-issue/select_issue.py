@@ -4,7 +4,7 @@
     select_issue.py --repo <owner/name> (--milestone <title> | --issue <N>)
                     [--claim --who <text>] [--checkout <path>] [--json]
 
-Ready means open, not the plan's parent, every "blocked by" issue closed, and no
+Ready means open, not a legacy plan parent, every "blocked by" issue closed, and no
 `issue-<N>` branch on the remote. The pick is the first ready issue in plan order (the
 `Issue N` of its Plan reference footer, else its GitHub number). An issue whose open
 claim PR names `--who` is this session's own and is returned before any ready issue,
@@ -62,7 +62,7 @@ def claimant(pr: dict | None) -> str | None:
 def skip_reason(issue: dict, blockers: list[dict], branches: set[str], pr: dict | None) -> str:
     """Why `issue` is not ready, or "" when it is."""
     if PARENT_MARKER in (issue.get("body") or ""):
-        return "parent issue; closes when its last sub-issue merges"
+        return "parent issue from an earlier plan-issues; closes with the milestone"
     still_open = sorted(b["number"] for b in blockers if b["state"] == "open")
     if still_open:
         return "blocked by " + ", ".join(f"#{n}" for n in still_open)

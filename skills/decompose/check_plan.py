@@ -7,10 +7,12 @@ A plan with exactly one issue may omit the milestone heading; plan-issues then
 creates the issue alone. Exits 1 and names the offending line on a shape
 violation, including a
 `Blocked by:` line that names a missing issue, the issue itself, or a cycle. The issue-contract
-fields (plan-level `Due:` and `Assignee:`; per issue `Priority:` and
-the `Deliverable`, `Acceptance criteria` and `Tests` sections) print one
-warning each when missing and leave the exit code at 0, so a plan written
-before the contract still materialises; `--strict` makes them fail too.
+fields (plan-level `Due:` and `Assignee:`; per issue `Priority:`, the
+`Deliverable`, `Acceptance criteria`, `Tests` and `Review` sections, and the
+`Behaviour:`, `Files:` and `Risk:` lines of `Review`, which say what the
+reviewer must check) print one warning each when missing and leave the exit
+code at 0, so a plan written before the contract still materialises;
+`--strict` makes them fail too.
 `Project:` is optional: a plan without one adds its issues to no GitHub Project.
 
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
@@ -45,7 +47,12 @@ COVERS = re.compile(r"^Covers:\s*(.*?)\s*$")
 BLOCKED_BY = re.compile(r"^Blocked by:\s*(.*?)\s*$")
 SPEC_CRITERION = re.compile(r"^(\d+)\.\s")
 VERIFICATION_ROW = re.compile(r"^\|\s*(\d+)\s*\|")
-ISSUE_SECTIONS = ("Deliverable", "Acceptance criteria", "Tests")
+ISSUE_SECTIONS = ("Deliverable", "Acceptance criteria", "Tests", "Review")
+# What the reviewer must check, one line each in the Review section.
+REVIEW_LINES = {
+    name: re.compile(rf"^(?:[-*+]\s+)?\**{word}(?:\**:|:\**)\s*[^\s*]", re.I)
+    for name, word in (("Behaviour", "behaviou?r"), ("Files", "files"), ("Risk", "risk"))
+}
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
@@ -295,6 +302,10 @@ def contract_warnings(lines: list[str]) -> list[str]:
                 out.append(f"{where}: no '### {name}' section")
             elif is_empty(lines):
                 out.append(f"{where}: '### {name}' section is empty or only a placeholder")
+            elif name == "Review":
+                for item, rx in REVIEW_LINES.items():
+                    if not any(rx.match(ln.strip()) for ln in lines):
+                        out.append(f"{where}: '### Review' has no '{item}:' line")
     return out
 
 

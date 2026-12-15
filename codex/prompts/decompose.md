@@ -51,6 +51,12 @@ Blocked by: Issue <N>    (only when gated)
 
 <the tests, the command that runs them, and the defect each one catches>
 
+### Review
+
+- Behaviour: <the one behaviour change the reviewer checks>
+- Files: <the files the diff touches>
+- Risk: <what breaks, and where, if the change is wrong>
+
 **Issue 2 - <issue title>**
 
 <same shape>
@@ -58,7 +64,10 @@ Blocked by: Issue <N>    (only when gated)
 
 - Exactly one `### Milestone:` line, title in backticks.
   A plan with exactly one issue (align's intake chose "one issue") omits it;
-  plan-issues then creates the issue alone, with no milestone and no parent.
+  plan-issues then creates the issue alone, with no milestone.
+- A plan targets one repository, because a GitHub milestone belongs to one.
+  Work across repositories is one plan per repository, each with the same
+  milestone title, `Due:` and `Project:` lines.
 - `**Issue <N> - <title>**` on its own line, numbered from 1, no gaps, plain dash.
 - An issue's body runs to the next `**Issue N`, the next `## ` heading, or EOF.
   Every issue needs a body, and no `## ` section may sit between two issues.
@@ -71,10 +80,12 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   accountable for every issue, not the agent session; `Project` names the one
   GitHub Project per client or product, and is left out when the spec names none.
 - Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
-  belongs in this milestone, p2 can slip) and three `###` sections:
-  `Deliverable`, `Acceptance criteria` and `Tests`. A section holding nothing but
-  blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`, `...`) counts as
-  missing; `Closes:` and other field lines inside it are not its content.
+  belongs in this milestone, p2 can slip) and four `###` sections:
+  `Deliverable`, `Acceptance criteria`, `Tests` and `Review`. A section holding
+  nothing but blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`,
+  `...`) counts as missing; `Closes:` and other field lines inside it are not its
+  content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line: what the
+  reviewer of the issue's PR must check.
 - Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
   criteria its tests verify, and copies those criteria's Verification rows (check,
   evidence, failure) into its `Tests` section. Every spec criterion is covered by
@@ -88,8 +99,19 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
 
 ## Content rules
 
-- One coherent, separately verifiable change per issue. If an issue needs its
-  own milestone list, split it.
+- Each issue is a self-contained unit of work that a reviewer can check in one
+  sitting: one behaviour change with its tests, mergeable on its own without
+  breaking anything. The issue states what the reviewer must check: the
+  behaviour, the files, and the risk. Split an issue that mixes a refactor with a
+  behaviour change, touches two unrelated subsystems, or asks the reviewer to
+  judge more than one design decision. Line count is not the test; what the
+  reviewer must reason about is. For example:
+  - A mechanical rename across 2,000 lines is one issue; a 150-line change to
+    how a trading system routes orders may need an issue to itself.
+  - Regenerating a client library from an updated API schema is one issue
+    however long its diff; changing which requests the server rejects is another.
+  - In a data pipeline, moving files to a new directory layout is one issue;
+    changing how missing values are filled is another, even at ten lines.
 - State verification per issue as a command and an expected result.
 - Write `Blocked by: Issue <N>` when an issue is gated on another; numbering does
   not imply it.

@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Project a plan.md onto GitHub: milestone, parent issue, sub-issues, labels, Project.
+"""Project a plan.md onto GitHub: milestone, issues, labels, blocked-by links, Project.
 
     materialize.py --repo <owner/name> --plan <plan.md> [--spec <spec.md>]
                    [--milestone <title>] [--apply]
 
 Without --apply it prints what it would do and touches nothing. With --apply it
 creates or reuses, in order: the `priority:` labels, the milestone with its due
-date, one parent issue, one sub-issue per plan issue, the sub-issue links, the
-"blocked by" links from each `Blocked by:` line, and the Project with its Status
-and Target date fields and one item per issue. Once every sub-issue exists, it
-rewrites plan references (`Issue 2`, `Issues 2-4`, `Issues 2 and 3`) in their
-bodies to GitHub numbers, leaving the `Plan reference` footer, code spans and
-quoted text as written.
-Every step matches existing objects (labels case-insensitively, issues by title
-or the parent marker, items by content) before creating anything, so a re-run
-creates nothing. It ends with the issue_hygiene.py report for the milestone.
+date and a description holding the spec's objective and path, one issue per plan
+issue, the "blocked by" links from each `Blocked by:` line, and the Project with
+its Status and Target date fields and one item per issue. Once every issue
+exists, it rewrites plan references (`Issue 2`, `Issues 2-4`, `Issues 2 and 3`)
+in their bodies to GitHub numbers, leaving the `Plan reference` footer, code
+spans and quoted text as written. It creates no parent issue; in a milestone an
+earlier version gave one, the parent is left as it is and never taken for a
+plan issue.
+Every step matches existing objects (labels case-insensitively, issues by title,
+items by content) before creating anything, so a re-run creates nothing. It ends
+with the issue_hygiene.py report for the milestone.
 
 Stdlib plus `gh`. Reuses ../decompose/check_plan.py and
 ../backlog-review/issue_hygiene.py by relative path.
@@ -36,17 +38,9 @@ import check_plan  # noqa: E402
 import issue_hygiene as ih  # noqa: E402
 from issue_hygiene import GhError, graphql, rest, rest_list  # noqa: E402
 
-PARENT_MARKER = ih.PARENT_MARKER
-SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone, no parent
+SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone
 LABEL_COLORS = {"p0": "b60205", "p1": "d93f0b", "p2": "fbca04"}
 TARGET_DATE = "Target date"
-
-
-def plan_title(lines: list[str], fallback: str) -> str:
-    for ln in lines:
-        if m := re.match(r"^#\s+Plan:\s*(.+?)\s*$", ln):
-            return m.group(1)
-    return fallback
 
 
 def objective(spec: Path | None, lines: list[str]) -> str:
@@ -71,7 +65,6 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
     parsed = check_plan.parse(lines)
     fields = parsed["fields"]
     title = milestone or (parsed["milestones"][0][1] if parsed["milestones"] else None)
-    prios = sorted(i["priority"].lower() for i in parsed["issues"] if i["priority"])
     return {
         "path": plan_path,
         "warnings": check_plan.contract_warnings(lines),
@@ -79,27 +72,19 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
         "due": fields.get("Due"),
         "assignee": fields.get("Assignee"),
         "project": fields.get("Project"),
-        "title": plan_title(lines, title),
         "objective": objective(spec, lines),
         "spec": spec,
-        "parent_priority": prios[0] if prios else None,
         "issues": parsed["issues"],
     }
 
 
-def parent_body(plan: dict) -> str:
-    spec = f"Spec: `{plan['spec']}`\n\n" if plan["spec"] else ""
-    prio = f"Priority: {plan['parent_priority']}\n\n" if plan["parent_priority"] else ""
-    return (
-        f"{PARENT_MARKER}\n{prio}### Objective\n\n{plan['objective']}\n\n{spec}"
-        "### Acceptance criteria\n\n"
-        "- Every sub-issue of this issue is closed by its own merged PR.\n"
-        "- The acceptance criteria the sub-issues state hold on the merged result.\n\n"
-        f"---\n\n**Plan reference**: `{plan['path']}` - parent of milestone `{plan['milestone']}`."
-    )
+def milestone_description(plan: dict) -> str:
+    """The spec's objective and where the spec and plan live."""
+    spec = f"Spec: `{plan['spec']}`\n" if plan["spec"] else ""
+    return f"{plan['objective']}\n\n{spec}Plan: `{plan['path']}`"
 
 
-def sub_body(plan: dict, issue: dict) -> str:
+def issue_body(plan: dict, issue: dict) -> str:
     body = "\n".join(issue["body"])
     return (
         f"{ih.PLAN_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - "
@@ -162,21 +147,19 @@ def dry_run(plan: dict, repo: str) -> None:
     print(f"  plan:      {plan['path']}")
     print(f"  repo:      {repo}")
     if plan["milestone"] is None:
-        print("  milestone: none (one-issue plan: one issue, no milestone, no parent)")
+        print("  milestone: none (one-issue plan: one issue, no milestone)")
     else:
         print(f"  milestone: {plan['milestone']}  due {plan['due'] or 'none (no Due: line)'}")
+        print(f"  milestone description: objective, spec {plan['spec'] or 'none'}")
     print(f"  assignee:  {who}")
     print(
         f"  project:   {plan['project'] or 'none (no Project: line)'}"
         + (f" (fields Status, {TARGET_DATE})" if plan["project"] else "")
     )
-    prio = plan["parent_priority"] or "none"
-    if plan["milestone"] is not None:
-        print(f"  parent:    {plan['title']}  priority {prio}")
     for issue in plan["issues"]:
         labels = ", ".join(labels_for(issue["priority"])) or "no priority label"
         print(
-            f"    sub-issue {issue['number']} - {issue['title']}  ({labels}; "
+            f"    issue {issue['number']} - {issue['title']}  ({labels}; "
             f"{len(issue['body'])} body lines)"
         )
     edges = [(b, i["number"]) for i in plan["issues"] for b in i["blocked_by"]]
@@ -237,6 +220,7 @@ class Applier:
 
     def ensure_milestone(self) -> int:
         title, due = self.plan["milestone"], self.plan["due"]
+        description = milestone_description(self.plan)
         found = [
             m
             for m in rest_list(f"repos/{self.repo}/milestones?state=all&per_page=100")
@@ -257,8 +241,15 @@ class Applier:
                 print(f"  set     milestone due date: {due}")
             elif due and have != due:
                 print(f"  note    milestone due date {have} differs from plan {due}; left as is")
+            if not (ms.get("description") or "").strip():
+                rest(
+                    f"repos/{self.repo}/milestones/{ms['number']}",
+                    "PATCH",
+                    description=description,
+                )
+                print("  set     milestone description: objective and spec")
             return ms["number"]
-        fields = {"title": title}
+        fields = {"title": title, "description": description}
         if due:
             fields["due_on"] = f"{due}T12:00:00Z"
         ms = rest(f"repos/{self.repo}/milestones", "POST", **fields)
@@ -278,76 +269,55 @@ class Applier:
             fields["assignees"] = [self.plan["assignee"]]
         return rest(f"repos/{self.repo}/issues", "POST", **fields)
 
-    def ensure_issues(self, milestone: int) -> tuple[dict, list[dict]]:
-        existing = self.milestone_issues(milestone)
-        parent = next((i for i in existing if PARENT_MARKER in (i.get("body") or "")), None)
-        if parent:
-            self.log("parent issue", False, f"#{parent['number']} {parent['title']}")
-        else:
-            parent = self.create_issue(
-                self.plan["title"],
-                parent_body(self.plan),
-                labels_for(self.plan["parent_priority"]),
-                milestone,
-            )
-            self.log("parent issue", True, f"#{parent['number']} {parent['title']}")
-        by_title = {i["title"]: i for i in existing if i["number"] != parent["number"]}
-        subs = []
+    def ensure_issues(self, milestone: int) -> list[dict]:
+        """One issue per plan issue, matched by title in the milestone, open or closed.
+        A parent issue an earlier version created is never matched."""
+        by_title = {
+            i["title"]: i
+            for i in self.milestone_issues(milestone)
+            if ih.PARENT_MARKER not in (i.get("body") or "")
+        }
+        issues = []
         for issue in self.plan["issues"]:
             hit = by_title.get(issue["title"])
             if hit:
-                self.log("sub-issue", False, f"#{hit['number']} {hit['title']}")
-                subs.append(hit)
+                self.log("issue", False, f"#{hit['number']} {hit['title']}")
+                issues.append(hit)
                 continue
             new = self.create_issue(
-                issue["title"], sub_body(self.plan, issue), labels_for(issue["priority"]), milestone
+                issue["title"],
+                issue_body(self.plan, issue),
+                labels_for(issue["priority"]),
+                milestone,
             )
-            self.log("sub-issue", True, f"#{new['number']} {new['title']}")
-            subs.append(new)
-        return parent, subs
+            self.log("issue", True, f"#{new['number']} {new['title']}")
+            issues.append(new)
+        return issues
 
-    def ensure_links(self, parent: dict, subs: list[dict]) -> None:
-        linked = {
-            i["number"]
-            for i in rest_list(
-                f"repos/{self.repo}/issues/{parent['number']}/sub_issues?per_page=100"
-            )
-        }
-        for sub in subs:
-            if sub["number"] in linked:
-                self.log("sub-issue link", False, f"#{sub['number']} under #{parent['number']}")
-                continue
-            rest(
-                f"repos/{self.repo}/issues/{parent['number']}/sub_issues",
-                "POST",
-                sub_issue_id=sub["id"],
-            )
-            self.log("sub-issue link", True, f"#{sub['number']} under #{parent['number']}")
-
-    def ensure_refs(self, subs: list[dict]) -> None:
+    def ensure_refs(self, issues: list[dict]) -> None:
         """Rewrite plan issue numbers to GitHub numbers; edit only bodies that change."""
-        numbers = {i["number"]: s["number"] for i, s in zip(self.plan["issues"], subs)}
+        numbers = {i["number"]: m["number"] for i, m in zip(self.plan["issues"], issues)}
         print("  number map: " + ", ".join(f"Issue {p} -> #{g}" for p, g in numbers.items()))
-        for sub in subs:
-            body = sub.get("body") or ""
+        for made in issues:
+            body = made.get("body") or ""
             new = rewrite_refs(body, numbers)
             if new == body:
-                self.log("reference rewrite", False, f"#{sub['number']} (no change)")
+                self.log("reference rewrite", False, f"#{made['number']} (no change)")
                 continue
-            rest(f"repos/{self.repo}/issues/{sub['number']}", "PATCH", body=new)
-            sub["body"] = new
-            self.log("reference rewrite", True, f"#{sub['number']}")
+            rest(f"repos/{self.repo}/issues/{made['number']}", "PATCH", body=new)
+            made["body"] = new
+            self.log("reference rewrite", True, f"#{made['number']}")
 
-    def ensure_blocked_by(self, subs: list[dict]) -> None:
-        by_plan = {i["number"]: s for i, s in zip(self.plan["issues"], subs)}
-        for issue, sub in zip(self.plan["issues"], subs):
+    def ensure_blocked_by(self, issues: list[dict]) -> None:
+        by_plan = {i["number"]: m for i, m in zip(self.plan["issues"], issues)}
+        for issue, made in zip(self.plan["issues"], issues):
             if not issue["blocked_by"]:
                 continue
-            path = f"repos/{self.repo}/issues/{sub['number']}/dependencies/blocked_by"
+            path = f"repos/{self.repo}/issues/{made['number']}/dependencies/blocked_by"
             have = {i["number"] for i in rest_list(f"{path}?per_page=100")}
             for b in issue["blocked_by"]:
                 blocker = by_plan[b]
-                text = f"#{sub['number']} blocked by #{blocker['number']}"
+                text = f"#{made['number']} blocked by #{blocker['number']}"
                 if blocker["number"] in have:
                     self.log("blocked-by link", False, text)
                     continue
@@ -459,8 +429,8 @@ class Applier:
                     item = {"id": data["addProjectV2ItemById"]["item"]["id"]}
                     self.log("project item", True, f"#{issue['number']}")
                 except GhError as exc:
-                    # Adding a parent makes GitHub add its sub-issues by itself, so
-                    # sub-issues go first; if GitHub still won the race, the item
+                    # GitHub adds an item by itself in some cases (the sub-issues of an
+                    # added parent, a Project workflow that auto-adds); the item then
                     # exists and is reused once the listing shows it.
                     if "already exists" not in str(exc):
                         raise
@@ -516,22 +486,16 @@ class Applier:
             issue = self.ensure_single()
             if self.plan["project"]:
                 self.ensure_items(self.ensure_project(self.plan["project"]), [issue])
-            return {"milestone": None, "parent": None, "issues": [issue["number"]]}
+            return {"milestone": None, "issues": [issue["number"]]}
         milestone = self.ensure_milestone()
-        parent, subs = self.ensure_issues(milestone)
-        self.ensure_links(parent, subs)
-        self.ensure_refs(subs)
-        self.ensure_blocked_by(subs)
+        issues = self.ensure_issues(milestone)
+        self.ensure_refs(issues)
+        self.ensure_blocked_by(issues)
         if self.plan["project"]:
-            proj = self.ensure_project(self.plan["project"])
-            self.ensure_items(proj, [*subs, parent])
+            self.ensure_items(self.ensure_project(self.plan["project"]), issues)
         else:
             print("  project: none (plan has no Project: line); no items added")
-        return {
-            "milestone": milestone,
-            "parent": parent["number"],
-            "issues": [s["number"] for s in subs],
-        }
+        return {"milestone": milestone, "issues": [i["number"] for i in issues]}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -567,7 +531,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nplan-issues - APPLIED  one-issue plan: #{result['issues'][0]}")
         else:
             print(f"\nplan-issues - APPLIED  milestone #{result['milestone']} {plan['milestone']}")
-            print(f"  parent:  #{result['parent']}")
         print(f"  issues:  {', '.join(f'#{n}' for n in result['issues'])}")
         checked_at = ih.now_utc()
         issues = ih.load(args.repo, None, plan["milestone"])

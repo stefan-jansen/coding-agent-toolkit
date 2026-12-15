@@ -1,6 +1,6 @@
 ---
 name: plan-issues
-description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone with its due date, a parent issue, one sub-issue per plan entry with assignee and priority, and the Project items. Dry-run unless --apply.'
+description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone with its due date and the spec's objective, one issue per plan entry with assignee and priority, the blocked-by links, and the Project items. Dry-run unless --apply.'
 user-invocable: true
 ---
 
@@ -11,12 +11,21 @@ the durable `plan.md` (produced by the headless `decompose` step) into the issue
 contract on GitHub, so that each later `/next-issue` run traces 1:1 to a closed
 issue:
 
-- a **milestone** with the plan's due date;
-- one **parent issue** holding the spec's objective and a link to the spec;
-- one **sub-issue** per planned issue, with the plan's assignee, its
-  `priority:` label and the `<!-- plan-issues -->` marker, linked under the
-  parent through the sub-issues API;
+- a **milestone** with the plan's due date, whose description holds the spec's
+  objective and the paths of the spec and the plan;
+- one **issue** per planned issue, in the milestone, with the plan's assignee,
+  its `priority:` label and the `<!-- plan-issues -->` marker;
+- a GitHub "blocked by" link for each `Blocked by:` line, which sets the order;
 - every issue on the plan's **GitHub Project**, with Status and Target date set.
+
+No parent issue: the milestone shows progress and holds the objective, and the
+Project shows status. A milestone belongs to one repository, so one outcome
+across repositories is one plan per repository, each with the same milestone
+title, `Due:` and `Project:`; each run adds its issues to the one Project.
+
+**Permissions.** The `gh` token needs write access to the repository (issues,
+labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
+`materialize.py` checks the `project` scope before it writes anything.
 
 This step is **host-neutral**: same contract on Claude and Codex. The work is
 done by `materialize.py` beside this file (stdlib plus `gh`); you run it and
@@ -30,7 +39,7 @@ Parse these from the user's invocation (any order):
 |---|---|---|---|
 | `--repo <owner/name>` | yes | - | Target GitHub repo |
 | `--plan <path>` | no | active work unit's `plan.md` | Plan file to parse |
-| `--spec <path>` | no | `spec.md` beside the plan | Source of the parent issue's objective |
+| `--spec <path>` | no | `spec.md` beside the plan | Source of the objective in the milestone description |
 | `--milestone <title>` | no | the milestone heading in `plan.md` | Override the milestone title |
 | `--apply` | no | false (dry-run) | Actually create. Without it, only print what would happen |
 | `--branch <name>` | no | none | If set, ensure the branch exists locally. Optional. |
@@ -96,8 +105,8 @@ verification premises check <plan-path> && verification claims list <plan-path> 
 python3 "<skill-dir>/materialize.py" --repo <owner/name> --plan <plan-path>
 ```
 
-It prints the milestone and due date, assignee, Project, the parent and each
-sub-issue with its label and body length, the blocked-by links, the count of
+It prints the milestone and due date, assignee, Project, each issue with its
+label and body length, the blocked-by links, the count of
 plan references it will rewrite, plus one warning per missing contract field.
 It does not call `gh`. Show the output and stop.
 
@@ -112,30 +121,32 @@ python3 "<skill-dir>/materialize.py" --repo <owner/name> --plan <plan-path> --ap
 In order, each step matching existing objects before creating anything:
 
 1. `priority:p0`-`p2` labels, matched case-insensitively, created if absent.
-2. The milestone, matched by title, created with the due date; an existing one
-   without a due date gets it, one with a different date is left alone and named.
-3. The parent issue, matched by its `<!-- plan-issues:parent -->` marker in the
-   milestone. It gets the plan's assignee, the most urgent priority of its
-   sub-issues, the milestone and an `Acceptance criteria` section.
-4. One sub-issue per plan issue, matched by exact title in the milestone (open
+2. The milestone, matched by title, created with the due date and a description
+   (the spec's objective, the spec and plan paths); an existing one without a
+   due date or a description gets it, one with a different date is left alone
+   and named.
+3. One issue per plan issue, matched by exact title in the milestone (open
    or closed), with a **Plan reference** footer naming the plan and its issue number.
-5. Each sub-issue linked under the parent, unless already linked.
-6. Plan references in sub-issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
+4. Plan references in issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
    3`, any case) rewritten to the GitHub numbers, printed as a number map. The
    **Plan reference** footer, code spans and quoted text keep plan numbering; a
    body is edited only when the rewrite changes it.
-7. A GitHub "blocked by" link for each `Blocked by: Issue <N>` line, unless
+5. A GitHub "blocked by" link for each `Blocked by: Issue <N>` line, unless
    present. `next-issue` never picks an issue with an open blocker.
-8. The Project, matched by title among the repo owner's Projects, created and
+6. The Project, matched by title among the repo owner's Projects, created and
    linked to the repo if absent, with a `Target date` field; each issue added
    as an item unless present, with Target date = the due date and Status = Todo.
+
+A milestone an earlier version of this step created has a parent issue
+(`<!-- plan-issues:parent -->`). A re-run leaves it as it is and never takes it
+for a plan issue; `ship` closes it with the milestone.
 
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
 (align's intake chose "one issue") becomes one issue with the plan's assignee,
 priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
-title and marker on a re-run. No milestone, no parent, no links.
+title and marker on a re-run. No milestone.
 
-A plan without a `Project:` line skips step 8 and says so. The script ends with
+A plan without a `Project:` line skips step 6 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
 the new shape it reads `0 violations`. Show it, then the backlog-review report
 for the whole repo, report-only; its last section lists contradictory
@@ -165,7 +176,7 @@ Do NOT push the branch; that is `/next-issue`'s job.
 
 ## Idempotency
 
-Re-running `--apply` on the same plan and repo creates no issue, sub-issue link,
+Re-running `--apply` on the same plan and repo creates no issue,
 blocked-by link, label, Project or Project item and edits no body; every line of its output reads `found`. That
 makes it safe to re-run after a partial failure: a `gh` error stops the run,
 names the failing call, and the next run picks up where it stopped.
@@ -179,7 +190,6 @@ names the failing call, and the next run picks up where it stopped.
   `gh auth refresh -h github.com -s project`, which the user runs (it opens a
   browser). A token that reports no scopes (fine-grained, GitHub App) is not checked.
 - The milestone exists and is closed: abort; reopening or renaming is the user's call.
-- A sub-issue already has a different parent: the link call fails; report it.
 - Any other `gh` error: the run stops and prints it. Re-run after fixing.
 
 ## Output to the user
@@ -197,7 +207,7 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 ## HH:MM - plan-issues materialized
 - repo: <owner>/<repo>
 - milestone: <title> (#<n>), due <date>
-- parent: #<p>; sub-issues: #<a>, #<b>, ...
+- issues: #<a>, #<b>, ...
 - project: <title> or none
 - hygiene: <k> violations
 - branch: <name or none>

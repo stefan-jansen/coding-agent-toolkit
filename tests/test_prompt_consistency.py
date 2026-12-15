@@ -27,21 +27,22 @@ CONTRACT = {
         *(f"{name}:" for name in check_plan.PLAN_FIELDS),
         "Priority: p0",
         *check_plan.ISSUE_SECTIONS,
+        *(f"`{name}:`" for name in check_plan.REVIEW_LINES),
         'check_plan.py" --strict --spec',
         "Covers:",
         "Blocked by: Issue",
         "starts with the test id or command",
     ],
     "plan-issues": [
-        materialize.PARENT_MARKER,
         ih.PLAN_MARKER,
+        "`project` scope",
         materialize.TARGET_DATE,
         "Acceptance criteria",
         "backlog_review.py",
     ],
     "next-issue": [
         *(f"## {name}" for name in check_pr.SECTIONS),
-        materialize.PARENT_MARKER,
+        select_issue.PARENT_MARKER,
         select_issue.CLAIM_MARKER,
         "select_issue.py",
         "--claim --who",
@@ -62,7 +63,7 @@ CONTRACT = {
         str(br.JACCARD),
         "duplicate:N:M",
         "close:N",
-        *("assignee", "priority", "milestone", "parent", "Acceptance criteria"),
+        *("assignee", "priority", "milestone", "Acceptance criteria"),
     ],
 }
 

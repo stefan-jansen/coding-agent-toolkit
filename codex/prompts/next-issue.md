@@ -46,8 +46,9 @@ python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --mile
 python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --issue <N> --claim --who "<who>"   # one issue
 ```
 
-Ready = open, not the parent (`<!-- plan-issues:parent -->`; it closes when its
-last sub-issue merges), every "blocked by" issue closed, no `issue-<N>` branch
+Ready = open, not a parent issue an earlier plan-issues created
+(`<!-- plan-issues:parent -->`; `/ship` closes it with the milestone), every
+"blocked by" issue closed, no `issue-<N>` branch
 on the remote. The pick is the first ready issue in plan order (the Plan
 reference footer's `Issue N`); a claim this session already holds (PR says
 `claimed by <who>`) is resumed first. `--claim` pushes `issue-<N>` from the

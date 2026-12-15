@@ -36,8 +36,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # Due and Assignee, plus Priority and three sections for each of 2 issues.
-    assert len(warnings) == 2 + 2 * 4
+    # Due and Assignee, plus Priority and four sections for each of 2 issues.
+    assert len(warnings) == 2 + 2 * 5
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -71,6 +71,11 @@ REMOVALS = {
         "### Tests",
         "**Issue 4 - PR evidence sections in next-issue and merge checks in ship**",
         "Tests",
+    ),
+    "review": (
+        "### Review",
+        "**Issue 6 - Codex prompts and README for the new contract**",
+        "Review",
     ),
 }
 
@@ -283,3 +288,42 @@ def test_existing_fixtures_still_pass(name, strict, plain):
     rule flags a section that has content."""
     assert run(PLANS / name, "--strict").returncode == strict
     assert run(PLANS / name).returncode == plain
+
+
+REVIEW_LINES = {
+    "Behaviour": "- Behaviour: single probe issue",
+    "Files": "- Files: those the Deliverable names",
+    "Risk": "- Risk: a regression in the behaviour the Tests cover",
+}
+
+
+@pytest.mark.parametrize("item", list(REVIEW_LINES))
+def test_strict_refuses_a_review_that_leaves_out_what_to_check(tmp_path, item):
+    """An issue must say what its reviewer checks: the behaviour, the files and the risk.
+    Fails on check_plan before 1.11.0, which had no Review section."""
+    plan = tmp_path / "plan.md"
+    plan.write_text(drop_line(SINGLE, REVIEW_LINES[item]))
+    message = f"issue 1: '### Review' has no '{item}:' line"
+    strict = run(plan, "--strict")
+    assert strict.returncode == 1
+    assert message in strict.stderr
+    plain = run(plan)
+    assert plain.returncode == 0
+    assert f"WARN line 10: {message}" in plain.stderr
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["- Files:", "- Files: ", "**Files:**", "Filesystem: a.py"],
+)
+def test_a_review_line_without_content_does_not_count(tmp_path, line):
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(REVIEW_LINES["Files"], line))
+    assert "'### Review' has no 'Files:' line" in run(plan, "--strict").stderr
+
+
+@pytest.mark.parametrize("line", ["Files: `a.py`", "* **Files:** `a.py`", "- files: a.py"])
+def test_review_lines_parse_as_people_write_them(tmp_path, line):
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(REVIEW_LINES["Files"], line))
+    assert run(plan, "--strict").returncode == 0
