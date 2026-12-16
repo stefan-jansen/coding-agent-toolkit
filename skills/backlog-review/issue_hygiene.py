@@ -89,7 +89,6 @@ fragment IssueFields on Issue {
   assignees(first: 20) { nodes { login } }
   labels(first: 50) { nodes { name } }
   milestone { number title dueOn state }
-  parent { number repository { nameWithOwner } }
   lastEditedAt editor { __typename login }
   timelineItems(last: 30) {
     nodes {

@@ -25,14 +25,14 @@ import issue_hygiene as ih  # noqa: E402
 
 
 def parents_to_close(open_issues: list[dict]) -> list[int] | None:
-    """The open parents to close, or None while a sub-issue is still open."""
+    """The open legacy parents to close, or None while another issue is still open."""
     parents = [i["number"] for i in open_issues if ih.PARENT_MARKER in (i.get("body") or "")]
     return None if len(parents) < len(open_issues) else sorted(parents)
 
 
 def open_issues(repo: str, milestone: int) -> list[dict]:
     """Open issues in the milestone. The list endpoint lags by seconds behind an issue a
-    merge just closed, so each sub-issue it lists is read again on its own."""
+    merge just closed, so each issue it lists is read again on its own."""
     items = ih.rest_list(f"repos/{repo}/issues?milestone={milestone}&state=open&per_page=100")
     issues = [i for i in items if "pull_request" not in i]
     return [
