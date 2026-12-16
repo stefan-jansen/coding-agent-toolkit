@@ -25,6 +25,12 @@ Priority: p1
 
 `test -f probe-one.txt` fails while the file is missing.
 
+### Review
+
+- Behaviour: probe issue one
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 2 - Probe issue two**
 
 Gated on issue 1: needs Issue 1's file, quoted as "Issue 1" and `Issue 1` here.
@@ -43,3 +49,9 @@ Blocked by: Issue 1
 ### Tests
 
 `test -f probe-two.txt` fails while the file is missing.
+
+### Review
+
+- Behaviour: probe issue two
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover

@@ -9,7 +9,7 @@ Claude `ship` skill (`skills/ship/SKILL.md`).
 Run the SHIP step. `/next-issue` delivers each
 issue as its own branch `issue-<N>` and PR. Your job is to merge every PR that
 is ready and passes the gate, so its issue closes, and to close the milestone
-and its parent issue once no sub-issue is left open.
+once none of its issues is left open.
 
 This step is **host-neutral**: same contract on Claude and Codex. The verbs are
 `gh` and `git`.
@@ -82,7 +82,7 @@ body, and remove it before merging.
    `update-branch` the head changes: run `check_pr.py` again once its checks
    finish.
 4. **No item still deferred**, before the PR that closes the milestone's last
-   open sub-issue. When the plan uses the verification regime (its issues carry
+   open issue. When the plan uses the verification regime (its issues carry
    `Closes:` lines), run:
 
    ```bash
@@ -159,16 +159,18 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
 
 3. **Local checkout.** If the user is on the merged `issue-<N>` branch,
    `git switch <default> && git pull --ff-only && git branch -D issue-<N>`.
-4. **Close the milestone when it is done.** GitHub never closes a milestone or
-   a parent issue by itself:
+4. **Close the milestone when it is done.** GitHub never closes a milestone by
+   itself:
 
    ```bash
    python3 <toolkit>/skills/ship/close_milestone.py --repo <owner/name> --milestone <milestone-number>
    ```
 
-   While a sub-issue is open it prints them and changes nothing. Once only the
-   parent (`<!-- plan-issues:parent -->`) is left, it closes the parent as
-   completed and then the milestone.
+   While an issue in the milestone is open it prints them and changes nothing.
+   Once none is, it closes the milestone. A milestone an earlier plan-issues
+   made also holds a parent issue (`<!-- plan-issues:parent -->`); when only
+   that parent is left open, it closes the parent as completed, then the
+   milestone.
 
 When the milestone closed, print the backlog state for the whole repo. Both
 commands only read; a hygiene violation or a reconciliation finding (R2-R11,
@@ -186,12 +188,12 @@ If `--dry-run` is passed, print this and stop:
 ```
 ship - DRY RUN
   repo:        <owner>/<repo>   (private: merge on green | public: one question)
-  milestone:   <title>          (<k> open sub-issues)
+  milestone:   <title>          (<k> open issues)
   PR #<N> "<title>" closes #<n>:
     check_pr.py:       OK | REFUSE: <each missing item>
     mergeable:         <MERGEABLE | CONFLICTING | UNKNOWN> / <CLEAN | BEHIND | DIRTY | BLOCKED>
     checks:            <p passing, f failing, q pending>
-  closes milestone:  yes | no (<open sub-issues left>)
+  closes milestone:  yes | no (<open issues left>)
 ```
 
 Do not run `gh pr ready`, `gh pr merge` or `close_milestone.py` in dry-run.
@@ -200,7 +202,7 @@ Do not run `gh pr ready`, `gh pr merge` or `close_milestone.py` in dry-run.
 
 - A PR already merged → skip its merge, run the steps after it anyway (this
   recovers a run that stopped between the merge and the milestone close).
-- No ready PR and open sub-issues → run next-issue (below).
+- No ready PR and open issues in the milestone → run next-issue (below).
 - Milestone already closed → `close_milestone.py` says so; nothing to do.
 
 ## Failure modes - fail loud
@@ -230,7 +232,7 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - repo: <owner>/<repo>
 - merged: #<PR> (closes #<n>) as <merge-sha7>, ...
 - skipped: #<PR> <reason>, ...
-- milestone: closed with parent #<p> | open (<open sub-issues>)
+- milestone: closed (with legacy parent #<p>) | open (<open issues>)
 ```
 
 Then report: the merges, anything skipped and why, and whether the milestone

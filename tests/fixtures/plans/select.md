@@ -24,6 +24,12 @@ Priority: p1
 
 `test -f select-one.txt`.
 
+### Review
+
+- Behaviour: selection probe one
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 2 - Selection probe two**
 
 Priority: p1
@@ -39,6 +45,12 @@ Priority: p1
 ### Tests
 
 `test -f select-two.txt`.
+
+### Review
+
+- Behaviour: selection probe two
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 3 - Selection probe three**
 
@@ -56,3 +68,9 @@ Blocked by: Issue 1
 ### Tests
 
 `test -f select-three.txt`.
+
+### Review
+
+- Behaviour: selection probe three
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover

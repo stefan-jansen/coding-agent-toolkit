@@ -38,7 +38,9 @@ SEEDS = {
         dict(body=ih.PLAN_MARKER + "\n\n" + AC, parent=True, milestone=None),
     ),
     "no-due-date": ({"milestone-due-date"}, dict(body=AC, milestone="nodue")),
-    "no-parent": ({"parent"}, dict(body=ih.PLAN_MARKER + "\n\n" + AC)),
+    # A plan issue in a milestone needs no parent issue: the milestone and the Project
+    # carry the plan. Before 1.11.0 this issue was reported as missing a parent.
+    "plan-issue-without-parent": (set(), dict(body=ih.PLAN_MARKER + "\n\n" + AC)),
     "empty-acceptance": ({"acceptance-criteria"}, dict(body=EMPTY_AC)),
 }
 
@@ -195,7 +197,8 @@ def test_replay_reports_each_missing_field(replay, name):
 def test_replay_complete_issues_report_nothing(replay):
     rec, issues, got = _repo_result(replay)
     complete = [t for t, f in rec["seeds"].items() if not f]
-    assert len(complete) == 3  # parent, child, and a one-PR issue without a milestone
+    # parent, child, a one-PR issue without a milestone, a plan issue without a parent
+    assert len(complete) == 4
     for title in complete:
         assert title in {i["title"] for i in issues}
         assert title not in got

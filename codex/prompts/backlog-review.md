@@ -26,7 +26,7 @@ First match wins:
 |---|---|---|
 | likely-duplicate | normalised title (lowercase words) with a Jaccard similarity of at least 0.6 to an older open issue's in the same repo; identical titles score 1 | close as duplicate of the older issue |
 | stale | no activity by a person for 30 days, or open past its milestone's due day | close, or say why it stays open |
-| missing-fields | `issue_hygiene.py` reports a missing assignee, priority, milestone, milestone due date, parent or `Acceptance criteria` | fill the named fields |
+| missing-fields | `issue_hygiene.py` reports a missing assignee, priority, milestone, milestone due date or `Acceptance criteria` | fill the named fields |
 | complete | none of the above | none |
 
 Activity is creation, a body edit, or a comment, label, assignment, milestone,
@@ -93,7 +93,7 @@ gh api -X POST "repos/<owner>/<repo>/issues/<N>/labels" -f "labels[]=priority:p1
 gh api -X PATCH "repos/<owner>/<repo>/issues/<N>" -F milestone=<milestone-number>
 ```
 
-A missing parent or `Acceptance criteria` needs the user's content: draft it,
+A missing `Acceptance criteria` needs the user's content: draft it,
 show it, write it only once approved. Re-run the report afterwards.
 
 ## Output

@@ -6,8 +6,8 @@
 
 Required per open issue: an assignee; exactly one `priority:p0`-`p2` label; a
 non-empty `Acceptance criteria` section; a due date on its milestone, if it has
-one. A sub-issue of a plan (body marker `<!-- plan-issues -->`) also needs a
-milestone and a parent issue. A one-PR issue needs neither.
+one. An issue of a multi-issue plan (body marker `<!-- plan-issues -->`) also
+needs a milestone; it needs no parent issue. A one-PR issue needs no milestone.
 
 Exits 1 when any violation exists, 0 when none, 2 on a usage or `gh` error.
 Stdlib plus the `gh` CLI. `plan-issues`, `ship` and `backlog-review` run this
@@ -24,6 +24,8 @@ import sys
 from datetime import datetime, timezone
 
 PLAN_MARKER = "<!-- plan-issues -->"
+# The parent issue plan-issues created before milestones went onto the Project alone;
+# next-issue skips it and ship closes it with its milestone.
 PARENT_MARKER = "<!-- plan-issues:parent -->"
 PRIORITY = re.compile(r"^priority:p[0-2]$", re.IGNORECASE)
 FIELDS = (
@@ -31,7 +33,6 @@ FIELDS = (
     "priority",
     "milestone",
     "milestone-due-date",
-    "parent",
     "acceptance-criteria",
 )
 PAGE_SIZE = 100
@@ -88,7 +89,6 @@ fragment IssueFields on Issue {
   assignees(first: 20) { nodes { login } }
   labels(first: 50) { nodes { name } }
   milestone { number title dueOn state }
-  parent { number repository { nameWithOwner } }
   lastEditedAt editor { __typename login }
   timelineItems(last: 30) {
     nodes {
@@ -325,11 +325,9 @@ def violations(issue: dict) -> list[dict]:
     planned = PLAN_MARKER in (issue.get("body") or "")
     if not milestone:
         if planned:
-            found.append(("milestone", "plan sub-issue without a milestone"))
+            found.append(("milestone", "plan issue without a milestone"))
     elif not milestone.get("dueOn"):
         found.append(("milestone-due-date", f"milestone '{milestone['title']}' has no due date"))
-    if planned and not issue.get("parent"):
-        found.append(("parent", "plan issue without a parent issue"))
     if not has_content(section(issue.get("body"), "Acceptance criteria")):
         found.append(("acceptance-criteria", "no non-empty 'Acceptance criteria' section"))
     repo = issue["repository"]["nameWithOwner"]

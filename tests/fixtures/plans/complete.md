@@ -83,6 +83,12 @@ The GitHub REST and GraphQL issue objects for one repo or Project.
 
 Closes: T1, issue-records.record, issue-records.absent-record, issue-records.entity-identity, issue-records.known-at, issue-records.institution
 
+### Review
+
+- Behaviour: issue hygiene check
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 2 - Plan format carries due date, assignee, Project and per-issue contract**
 
 Priority: p1
@@ -117,6 +123,12 @@ Premises: none - parses a markdown file; it computes over no data.
 | T2 | old plans still pass and new plans are checked for every new field | a field regex matches the same word inside an issue body's prose |
 
 Closes: T2
+
+### Review
+
+- Behaviour: plan format carries due date, assignee, Project and per-issue contract
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 3 - plan-issues creates parent, sub-issues, due date, assignee, priority and Project items**
 
@@ -161,6 +173,12 @@ Premises: none - writes issues from a plan file; the issue records it reads back
 
 Closes: T3
 
+### Review
+
+- Behaviour: plan-issues creates parent, sub-issues, due date, assignee, priority and Project items
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 4 - PR evidence sections in next-issue and merge checks in ship**
 
 Priority: p1
@@ -202,6 +220,12 @@ Premises: none - reads PR bodies and closing references for presence; it compute
 | T4 | ship never merges a PR without the three sections or with an unreferenced milestone issue | a section heading at a different level, or in a collapsed details block, is not recognised |
 
 Closes: T4
+
+### Review
+
+- Behaviour: pR evidence sections in next-issue and merge checks in ship
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
 
 **Issue 5 - backlog-review skill**
 
@@ -257,6 +281,12 @@ The open issues of one repo or Project, with their timelines.
 
 Closes: T5, backlog.record, backlog.absent-record, backlog.entity-identity, backlog.known-at
 
+### Review
+
+- Behaviour: backlog-review skill
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover
+
 **Issue 6 - Codex prompts and README for the new contract**
 
 Priority: p2
@@ -288,3 +318,9 @@ Premises: none - instruction text; it computes over no data.
 | T6 | Codex runs the same steps with the same contract | a Codex prompt paraphrases a check and drops one of the required fields |
 
 Closes: T6
+
+### Review
+
+- Behaviour: codex prompts and README for the new contract
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover

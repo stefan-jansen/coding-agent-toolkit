@@ -22,3 +22,9 @@ Priority: p2
 ### Tests
 
 `test -f probe-single.txt` fails while the file is missing.
+
+### Review
+
+- Behaviour: single probe issue
+- Files: those the Deliverable names
+- Risk: a regression in the behaviour the Tests cover

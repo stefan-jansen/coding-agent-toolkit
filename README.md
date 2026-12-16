@@ -37,8 +37,8 @@ the work; the toolkit keeps the state.
 ```
 align ──▶ decompose ──▶ plan-issues ──▶ next-issue ◀──▶ ship
 spec.md   plan.md       milestone,      claim issue-<N>, gate, squash-merge
-approved  checked       parent, sub-    impl, tests, PR  each issue PR; close
-once                    issues, Project with evidence    milestone when done
+approved  checked       issues,         impl, tests, PR  each issue PR; close
+once                    Project items   with evidence    milestone when done
 
 backlog-review - on request, and report-only at plan-issues and ship
 handoff / continue - at any session, host, or day boundary
@@ -47,36 +47,39 @@ handoff / continue - at any session, host, or day boundary
 | Step | Does |
 |---|---|
 | `align` | Surveys the codebase / prior work read-only, then interrogates you into `spec.md` - a verifiable end-state aligned to both your intent and what already exists. Seed it from a brief and it asks only what the brief left open. |
-| `decompose` | Breaks the spec into issue-sized chunks (`plan.md`) carrying the issue contract below; `check_plan.py --strict` validates it. Named `decompose` because `/plan` is Claude Code's built-in plan mode. |
-| `plan-issues` | Creates the milestone with its due date, a parent issue, one sub-issue per chunk with assignee and priority, and the GitHub Project items. Dry-run by default; `--apply` to write; a re-run creates nothing. |
-| `next-issue` | Claims the first ready sub-issue (open, blockers closed, no branch yet, in plan order) by pushing branch `issue-<N>` with a draft PR, so two sessions never take the same issue; then implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
-| `ship` | Merges each ready issue PR whose gate passes: the three sections, and every test or command its issue names. Closes the milestone and its parent once no sub-issue is open. In a Claude session the plugin's merge guard runs the same gate on any other merge. |
+| `decompose` | Breaks the spec into issues a reviewer can check in one sitting (`plan.md`), each carrying the issue contract below; `check_plan.py --strict` validates it. Named `decompose` because `/plan` is Claude Code's built-in plan mode. |
+| `plan-issues` | Creates the milestone with its due date and the spec's objective, one issue per chunk with assignee and priority, the blocked-by links that order them, and the GitHub Project items with Status and Target date. Dry-run by default; `--apply` to write; a re-run creates nothing. |
+| `next-issue` | Claims the first ready issue (open, blockers closed, no branch yet, in plan order) by pushing branch `issue-<N>` with a draft PR, so two sessions never take the same issue; then implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
+| `ship` | Merges each ready issue PR whose gate passes: the three sections, and every test or command its issue names. Closes the milestone once none of its issues is open. In a Claude session the plugin's merge guard runs the same gate on any other merge. |
 | `backlog-review` | Puts every open issue of a repo or Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, and applies only the closures you approve. |
 | `handoff` | Writes a transition file: prose summary plus a bash snapshot of read-only checks with inline `# expect:` values. |
 | `continue` | Replays a transition's snapshot, flags any drift, and surfaces next steps and open code reviews. Never auto-executes. |
 | `delegate` | Coordinate your other Claude Code sessions over `ListAgents` / `SendMessage`: discover peers, address the right one, send an actionable message, monitor the reply. Claude-only (Codex has no cross-session messaging), so it ships no `codex/prompts/` mirror. |
 
 `Closes #N` in each issue PR's body closes that issue when the PR merges;
-`ship` then closes the milestone's parent and the milestone once no sub-issue
-is open. GitHub is the state machine; the
+`ship` then closes the milestone once none of its issues is open. A milestone
+belongs to one repository; one outcome across repositories is a milestone of
+the same title and due date in each, all on the product's one Project. GitHub is the state machine; the
 file each step writes on disk is the contract the next step (or the next
 agent) reads instead of re-deriving state.
 
 ### The issue contract
 
 Every open issue has an assignee (the accountable person, not the agent), one
-`priority:p0`-`p2` label, a milestone with a due date, a parent issue when
-`plan-issues` created it, and a non-empty `Acceptance criteria` section.
+`priority:p0`-`p2` label, a milestone with a due date when it belongs to a
+multi-issue plan, and a non-empty `Acceptance criteria` section.
 `skills/backlog-review/issue_hygiene.py --repo <owner/name>` (or
 `--project <owner/number>`) lists each issue that lacks one and exits 1. The
 plan carries these fields (`Due:`, `Assignee:`, `Project:`, and per issue
-`Priority:` with `Deliverable`, `Acceptance criteria` and `Tests` sections), so
-they reach GitHub without hand-editing.
+`Priority:` with `Deliverable`, `Acceptance criteria`, `Tests` and `Review`
+sections), so they reach GitHub without hand-editing.
 
 The scripts beside the skills (`check_plan.py`, `materialize.py`,
 `check_pr.py`, `issue_hygiene.py`, `backlog_review.py`) are stdlib Python plus
-the `gh` CLI. Their tests run with `uv run pytest`; `uv run pytest -m github`
-runs the integration tests against a sandbox repo and Project.
+the `gh` CLI. The `gh` token needs write access to the repository (issues,
+labels, milestones) and the `project` scope (`gh auth refresh -h github.com -s
+project`). Their tests run with `uv run pytest`; `uv run pytest -m github` runs
+the integration tests against a sandbox repo and Project.
 
 ## How this relates to coding-agent-plugins
 

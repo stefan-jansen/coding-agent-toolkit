@@ -58,9 +58,9 @@ python3 "<skill-dir>/select_issue.py" --repo <owner>/<repo> --milestone "<title>
 python3 "<skill-dir>/select_issue.py" --repo <owner>/<repo> --issue <N> --claim --who "<who>"   # one issue
 ```
 
-An issue is **ready** when it is open, is not the parent (body contains
-`<!-- plan-issues:parent -->`; it closes when its last sub-issue merges), every
-issue it is "blocked by" is closed, and no branch `issue-<N>` exists on the
+An issue is **ready** when it is open, is not a parent issue an earlier version
+of plan-issues created (body contains `<!-- plan-issues:parent -->`; ship closes
+it with the milestone), every issue it is "blocked by" is closed, and no branch `issue-<N>` exists on the
 remote. The pick is the first ready issue in plan order (the `Issue N` of its
 Plan reference footer). A claim this session already holds (its PR says
 `claimed by <who>`) is resumed before anything new is claimed.
@@ -73,7 +73,7 @@ claiming at once exactly one wins; the other moves to the next ready issue on
 its own. The script prints the branch and the PR number. Exit 3 means nothing
 is ready: it lists each open issue with the reason (claimed by whom, blocked by
 which issue). Every skipped issue is someone else's or waits on a blocker, so
-report that and stop; when no open sub-issue is left, the milestone is done.
+report that and stop; when no open plan issue is left, the milestone is done.
 
 Never take over a branch another session holds, and never delete one: a stale
 claim is reported, and the person decides.
