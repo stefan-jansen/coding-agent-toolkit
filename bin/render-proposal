@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Render a project-setup proposal folder as one self-contained HTML page.
+
+Usage: render-proposal PROPOSAL_DIR OUTPUT_HTML
+
+PROPOSAL_DIR mirrors the project: proposal/AGENTS.md becomes AGENTS.md on approval.
+README.md at its top is the overview (structure and the reason for each item) and is
+shown first, rendered; every other file follows verbatim under its target path.
+"""
+
+import html
+import re
+import sys
+from pathlib import Path
+
+
+def inline(text: str) -> str:
+    text = html.escape(text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', text)
+
+
+def markdown(md: str) -> str:
+    """Enough Markdown for an overview: headings, lists, tables, code blocks, paragraphs."""
+    out, para, lines = [], [], md.splitlines()
+    i = 0
+
+    def flush():
+        if para:
+            out.append(f"<p>{inline(' '.join(para))}</p>")
+            para.clear()
+
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("```"):
+            flush()
+            block = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                block.append(lines[i])
+                i += 1
+            out.append(f"<pre>{html.escape(chr(10).join(block))}</pre>")
+        elif m := re.match(r"(#{1,4})\s+(.*)", line):
+            flush()
+            n = len(m.group(1)) + 1
+            out.append(f"<h{n}>{inline(m.group(2))}</h{n}>")
+        elif line.startswith("|"):
+            flush()
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(re.fullmatch(r":?-+:?", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            i -= 1
+            head, *body = rows or [[]]
+            out.append(
+                "<table><tr>"
+                + "".join(f"<th>{inline(c)}</th>" for c in head)
+                + "</tr>"
+                + "".join(
+                    "<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body
+                )
+                + "</table>"
+            )
+        elif re.match(r"\s*[-*]\s+", line):
+            flush()
+            items = []
+            while i < len(lines) and re.match(r"\s*[-*]\s+", lines[i]):
+                items.append(re.sub(r"\s*[-*]\s+", "", lines[i], count=1))
+                i += 1
+            i -= 1
+            out.append("<ul>" + "".join(f"<li>{inline(t)}</li>" for t in items) + "</ul>")
+        elif not line.strip():
+            flush()
+        else:
+            para.append(line.strip())
+        i += 1
+    flush()
+    return "\n".join(out)
+
+
+STYLE = """
+body{font:15px/1.55 system-ui,-apple-system,sans-serif;max-width:60rem;margin:2rem auto;
+padding:0 1.25rem;color:#1d1d1f;background:#fff}
+@media (prefers-color-scheme:dark){body{color:#e8e8ea;background:#18181b}
+pre,code{background:#26262b!important}th,td{border-color:#3a3a40!important}}
+h1{font-size:1.6rem}h2{margin-top:2.2rem;border-bottom:1px solid #8884;padding-bottom:.3rem}
+pre{background:#f4f4f6;padding:1rem;overflow-x:auto;border-radius:6px;font-size:13px;
+line-height:1.45;white-space:pre-wrap}
+code{background:#f4f4f6;padding:.1rem .3rem;border-radius:3px;font-size:.92em}
+table{border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #ddd;padding:.35rem .6rem;
+text-align:left;vertical-align:top}nav li{margin:.15rem 0}
+"""
+
+
+def render(proposal: Path) -> str:
+    files = sorted(p for p in proposal.rglob("*") if p.is_file())
+    overview = proposal / "README.md"
+    others = [p for p in files if p != overview]
+    title = f"Project setup proposal: {proposal.resolve().parents[3].name}"
+    parts = [f"<h1>{html.escape(title)}</h1>"]
+    if overview.exists():
+        parts.append(markdown(overview.read_text()))
+    parts.append("<h2>Files</h2><nav><ul>")
+    for p in others:
+        rel = p.relative_to(proposal).as_posix()
+        parts.append(f'<li><a href="#{html.escape(rel)}"><code>{html.escape(rel)}</code></a></li>')
+    parts.append("</ul></nav>")
+    for p in others:
+        rel = p.relative_to(proposal).as_posix()
+        parts.append(f'<h2 id="{html.escape(rel)}"><code>{html.escape(rel)}</code></h2>')
+        parts.append(f"<pre>{html.escape(p.read_text(errors='replace'))}</pre>")
+    return (
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        f"<title>{html.escape(title)}</title><style>{STYLE}</style></head>"
+        f"<body>{''.join(parts)}</body></html>\n"
+    )
+
+
+def main() -> None:
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    proposal, output = Path(sys.argv[1]), Path(sys.argv[2])
+    if not proposal.is_dir():
+        sys.exit(f"render-proposal: not a folder: {proposal}")
+    output.write_text(render(proposal))
+    print(output)
+
+
+if __name__ == "__main__":
+    main()

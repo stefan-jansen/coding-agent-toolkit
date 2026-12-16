@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# agent-init: set up a project's agent infrastructure in the current directory,
+# then start an agent that proposes AGENTS.md and the rest for approval.
+#
+# Usage: agent-init [--codex|--claude] [--context PATH]... [--no-update] [--no-launch]
+#
+#   --claude        launch Claude Code (default)
+#   --codex         launch Codex instead
+#   --context PATH  an existing document or folder the agent should read (repeatable;
+#                   inside or outside the project)
+#   --no-update     do not fast-forward the toolkit and plugin checkouts
+#   --no-launch     set up the layout only; print the prompt instead of launching
+#
+# Env: PLUGINS_DIR (the coding-agent-plugins checkout), TOOLKIT_DIR.
+set -euo pipefail
+
+die() { printf 'agent-init: %s\n' "$*" >&2; exit 1; }
+say() { printf 'agent-init: %s\n' "$*"; }
+
+HOST=claude
+UPDATE=1
+LAUNCH=1
+CONTEXT=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --claude) HOST=claude; shift ;;
+    --codex) HOST=codex; shift ;;
+    --context) [ $# -ge 2 ] || die "--context needs a path"; CONTEXT+=("$2"); shift 2 ;;
+    --no-update) UPDATE=0; shift ;;
+    --no-launch) LAUNCH=0; shift ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown argument: $1 (see --help)" ;;
+  esac
+done
+
+SELF="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+TOOLKIT_DIR="${TOOLKIT_DIR:-$(cd "$SELF/.." && pwd)}"
+if [ -z "${PLUGINS_DIR:-}" ]; then
+  for cand in "$TOOLKIT_DIR/../plugins" "$TOOLKIT_DIR/../coding-agent-plugins" "$HOME/agents/coding/plugins"; do
+    [ -f "$cand/.claude-plugin/marketplace.json" ] && { PLUGINS_DIR="$(cd "$cand" && pwd)"; break; }
+  done
+fi
+[ -n "${PLUGINS_DIR:-}" ] || die "coding-agent-plugins checkout not found; set PLUGINS_DIR"
+LAYOUT="$PLUGINS_DIR/setup/bin/project-layout.sh"
+[ -f "$LAYOUT" ] || die "layout script missing: $LAYOUT"
+
+# Context paths must exist; store them absolute so the agent can open them.
+ABS_CONTEXT=()
+for p in ${CONTEXT[@]+"${CONTEXT[@]}"}; do
+  [ -e "$p" ] || die "context path does not exist: $p"
+  ABS_CONTEXT+=("$(cd "$(dirname "$p")" && pwd)/$(basename "$p")")
+done
+
+# Fast-forward a checkout to origin/main when that is safe; otherwise say why not.
+update_checkout() {
+  local dir="$1" name
+  name="$(basename "$dir")"
+  if [ -n "$(git -C "$dir" status --porcelain 2>/dev/null)" ]; then
+    say "left $name as it is: uncommitted changes"; return
+  fi
+  if [ "$(git -C "$dir" branch --show-current)" != main ]; then
+    say "left $name as it is: not on main"; return
+  fi
+  if ! git -C "$dir" fetch -q origin main 2>/dev/null; then
+    say "left $name as it is: fetch failed (offline?)"; return
+  fi
+  if git -C "$dir" merge -q --ff-only origin/main 2>/dev/null; then
+    say "$name at $(git -C "$dir" rev-parse --short HEAD)"
+  else
+    say "left $name as it is: diverged from origin/main"
+  fi
+}
+if [ "$UPDATE" = 1 ]; then
+  update_checkout "$TOOLKIT_DIR"
+  [ "$PLUGINS_DIR" = "$TOOLKIT_DIR" ] || update_checkout "$PLUGINS_DIR"
+fi
+
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { git init -q -b main; say "git repository created"; }
+bash "$LAYOUT" "$(basename "$PWD")"
+
+PROMPT="$(cat "$TOOLKIT_DIR/prompts/agent-init.md")"
+PROMPT="${PROMPT//@HOST@/$HOST}"
+PROMPT="${PROMPT//@RENDER@/$TOOLKIT_DIR/bin/render-proposal}"
+PROMPT="${PROMPT//@SETUP_COMMAND@/$PLUGINS_DIR/setup/commands/project.md}"
+if [ ${#ABS_CONTEXT[@]} -gt 0 ]; then
+  PROMPT="$PROMPT"$'\n\n'"Documents Stefan named on the command line (read each before the first question):"
+  for p in "${ABS_CONTEXT[@]}"; do PROMPT="$PROMPT"$'\n'"- $p"; done
+fi
+
+if [ "$LAUNCH" = 0 ]; then
+  printf '%s\n' "$PROMPT"
+  exit 0
+fi
+command -v "$HOST" >/dev/null 2>&1 || die "$HOST is not on PATH"
+exec "$HOST" "$PROMPT"
