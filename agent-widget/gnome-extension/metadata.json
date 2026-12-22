@@ -1,0 +1,7 @@
+{
+  "uuid": "agent-widget-focus@stefan-jansen.github.io",
+  "name": "Agent Widget Focus",
+  "description": "Lets the agent widget raise the terminal window after it switched tmux to a session.",
+  "url": "https://github.com/stefan-jansen/coding-agent-toolkit",
+  "shell-version": ["50"]
+}

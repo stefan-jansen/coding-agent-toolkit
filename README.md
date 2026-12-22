@@ -31,6 +31,10 @@ the work; the toolkit keeps the state.
 - **Optional code-review surfacing.** If you use
   [roborev](https://github.com/kenn-io/roborev), open reviews on the
   current branch show up when a session starts.
+- **A list of the sessions that wait for you.** [agent-widget](agent-widget/README.md)
+  is an optional floating window for Linux and macOS: it shows which Claude Code
+  and Codex sessions ask something, on this machine and others, and a click opens
+  the session. It needs your sessions to run in tmux; the steps do not.
 
 ## The eight steps
 
@@ -192,6 +196,7 @@ skills/                  Canonical Claude skill source (one dir per step,
   align/  backlog-review/  continue/  decompose/  delegate/  handoff/
   next-issue/  plan-issues/  ship/
 codex/prompts/           Codex prompt mirror (one file per step)
+agent-widget/            Floating list of waiting sessions (own README and tests)
 tests/                   pytest suite for the scripts and the prompt mirror
 docs/
   planmode-probe.md      Empirical findings on host plan-mode behaviour
