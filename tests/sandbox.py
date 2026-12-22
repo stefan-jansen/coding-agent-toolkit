@@ -209,7 +209,7 @@ permissions:
   issues: write
 jobs:
   comment:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, workflow-sandbox]
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
