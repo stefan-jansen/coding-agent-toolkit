@@ -75,10 +75,6 @@ class Clickable(Flipped):
     def acceptsFirstMouse_(self, _event):
         return True
 
-    def hitTest_(self, point):  # a label inside belongs to the row; a button inside does not
-        hit = objc.super(Clickable, self).hitTest_(point)
-        return self if isinstance(hit, NSTextField) else hit
-
     def mouseDown_(self, event):
         self._press = event.locationInWindow()
 
