@@ -361,7 +361,7 @@ def test_a_terminal_without_an_app_placeholder_is_raised_as_itself(tmp_path, mon
 
 
 def test_on_macos_the_terminal_starts_from_its_bundle(tmp_path, monkeypatch):
-    """Started through Homebrew's link, a WezTerm window opens but a second click cannot raise it."""
+    """A WezTerm window started through Homebrew's link opens, but a later click cannot raise it."""
     inside = tmp_path / "Term.app/Contents/MacOS/term"
     inside.parent.mkdir(parents=True)
     inside.write_text("#!/bin/sh\n")

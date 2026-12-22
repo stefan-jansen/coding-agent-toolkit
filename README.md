@@ -196,7 +196,7 @@ skills/                  Canonical Claude skill source (one dir per step,
   align/  backlog-review/  continue/  decompose/  delegate/  handoff/
   next-issue/  plan-issues/  ship/
 codex/prompts/           Codex prompt mirror (one file per step)
-agent-widget/            Floating list of waiting sessions ( own README and tests)
+agent-widget/            Floating list of waiting sessions (own README and tests)
 tests/                   pytest suite for the scripts and the prompt mirror
 docs/
   planmode-probe.md      Empirical findings on host plan-mode behaviour
