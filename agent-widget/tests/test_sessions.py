@@ -204,6 +204,13 @@ def test_codex_lists_a_finished_turn_and_an_approval(tmp_path):
     assert ap.codex_state("Fix the docs | repo", rollout) is None
 
 
+def on_a_pty(command):
+    """Shell text that runs the command as a terminal would; macOS has another `script`."""
+    if ap.MAC:
+        return f'script -qF /dev/null sh -c "{command}"'
+    return f'script -qfc "{command}" /dev/null'
+
+
 def test_jump_shows_the_pane_in_the_attached_terminal(monkeypatch):
     """A real tmux client is moved to a pane in another session's second window."""
     socket = f"agent-widget-{uuid.uuid4().hex[:8]}"
@@ -221,10 +228,10 @@ def test_jump_shows_the_pane_in_the_attached_terminal(monkeypatch):
         tmux("new-session", "-d", "-s", "two", "cat")
         target = tmux("new-window", "-d", "-P", "-F", "#{pane_id}", "-t", "two:", "cat").strip()
         client = subprocess.Popen(
-            ["script", "-qfc", f"tmux -L {socket} attach -t one", "/dev/null"],
+            ["sh", "-c", on_a_pty(f"tmux -L {socket} attach -t one")],
             stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL,
-            env={"TERM": "xterm", "PATH": "/usr/bin:/bin"},
+            env={"TERM": "xterm", "PATH": os.environ["PATH"]},
         )
         deadline = time.time() + 10
         while not tmux("list-clients") and time.time() < deadline:
@@ -274,8 +281,9 @@ def other_machine(tmp_path, monkeypatch):
     for name, body in {
         "ssh": 'for last; do :; done; exec sh -c "$last"',
         "wezterm": f'echo x >> {tmp_path}/windows; while [ "$1" != -- ]; do shift; done; shift; '
-        'for last; do :; done; sleep 20 | script -qfc "$last" /dev/null',
+        "for last; do :; done; sleep 20 | " + on_a_pty("$last"),
         "gdbus": 'echo "(true,)"',
+        "osascript": "echo true",
     }.items():
         (folder / name).write_text(f"#!/bin/sh\n{body}\n")
         (folder / name).chmod(0o755)
@@ -348,4 +356,20 @@ def test_a_terminal_without_an_app_placeholder_is_raised_as_itself(tmp_path, mon
     assert ap.window_app("laptop") == "org.gnome.Ptyxis"
     file.write_text(json.dumps({"terminal": ["wezterm", "start", "--class", "{app}", "--"]}))
     assert ap.window_app("laptop") == "agent-widget.laptop"
-    assert (tmp_path / "data/applications/agent-widget.laptop.desktop").exists()
+    if not ap.MAC:  # GNOME finds the window through it
+        assert (tmp_path / "data/applications/agent-widget.laptop.desktop").exists()
+
+
+def test_on_macos_the_terminal_starts_from_its_bundle(tmp_path, monkeypatch):
+    """Started through Homebrew's link, a WezTerm window opens but a second click cannot raise it."""
+    inside = tmp_path / "Term.app/Contents/MacOS/term"
+    inside.parent.mkdir(parents=True)
+    inside.write_text("#!/bin/sh\n")
+    inside.chmod(0o755)
+    (tmp_path / "term").symlink_to(inside)
+    started = []
+    monkeypatch.setattr(ap, "MAC", True)
+    monkeypatch.setattr(ap, "config", lambda: {"terminal": [str(tmp_path / "term"), "{app}"]})
+    monkeypatch.setattr(ap.subprocess, "Popen", lambda argv, **_: started.append(argv))
+    ap.open_terminal("agent-widget.laptop", ["ssh"])
+    assert started == [[os.path.realpath(inside), "agent-widget.laptop", "ssh"]]

@@ -577,6 +577,8 @@ def open_terminal(app: str, command: list[str]) -> None:
     terminal = config()["terminal"]
     if not terminal:
         raise RuntimeError("no terminal is configured to open a window with; see the README")
+    if MAC:  # started through a link outside its bundle, a program cannot be activated later
+        terminal = [os.path.realpath(shutil.which(terminal[0]) or terminal[0]), *terminal[1:]]
     subprocess.Popen(
         [word.replace("{app}", app) for word in terminal] + command,
         start_new_session=True,

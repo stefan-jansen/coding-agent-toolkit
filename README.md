@@ -32,7 +32,7 @@ the work; the toolkit keeps the state.
   [roborev](https://github.com/kenn-io/roborev), open reviews on the
   current branch show up when a session starts.
 - **A list of the sessions that wait for you.** [agent-widget](agent-widget/README.md)
-  is a small floating window for Linux desktops, separate from the steps: it
+  is a small floating window for Linux and macOS, separate from the steps: it
   shows which Claude Code and Codex sessions in tmux ask something, on this
   machine and others, and a click opens the session.
 
@@ -196,7 +196,7 @@ skills/                  Canonical Claude skill source (one dir per step,
   align/  backlog-review/  continue/  decompose/  delegate/  handoff/
   next-issue/  plan-issues/  ship/
 codex/prompts/           Codex prompt mirror (one file per step)
-agent-widget/            Floating list of waiting sessions (GTK 3; own README and tests)
+agent-widget/            Floating list of waiting sessions ( own README and tests)
 tests/                   pytest suite for the scripts and the prompt mirror
 docs/
   planmode-probe.md      Empirical findings on host plan-mode behaviour

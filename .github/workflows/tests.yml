@@ -48,3 +48,14 @@ jobs:
       - name: Widget tests with the system Python, as the widget runs
         working-directory: agent-widget
         run: /usr/bin/python3 -m pytest -q -rs
+  agent-widget-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: brew install tmux
+      - name: Widget tests with PyObjC, as the widget runs
+        working-directory: agent-widget
+        run: >-
+          uv run --no-project --python 3.13 --with pytest --with "pyobjc-framework-Quartz>=11"
+          python -m pytest -q -rs

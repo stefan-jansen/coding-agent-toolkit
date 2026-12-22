@@ -89,7 +89,8 @@ will silently skip an invalid prompt.
 
 `agent-widget/` is a desktop program, not a step: the hard constraints below do
 not apply to it, and it has no plugin or Codex mirror. It runs from the checkout
-with the system Python (PyGObject, GTK 3). `agent_widget/sessions.py` is piped to
+with the system Python (PyGObject, GTK 3) on Linux and through uv (PyObjC) on macOS;
+what both windows list and do belongs in `board.py`. `agent_widget/sessions.py` is piped to
 `python3` on other machines, so it stays one stdlib-only file that runs on 3.9.
 Tests: `cd agent-widget && python3 -m pytest`.
 
