@@ -85,6 +85,14 @@ shape the same contract differently in the markdown body, but its YAML
 frontmatter must stay strictly parseable - Codex uses strict YAML and
 will silently skip an invalid prompt.
 
+## agent-widget
+
+`agent-widget/` is a desktop program, not a step: the hard constraints below do
+not apply to it, and it has no plugin or Codex mirror. It runs from the checkout
+with the system Python (PyGObject, GTK 3). `agent_widget/sessions.py` is piped to
+`python3` on other machines, so it stays one stdlib-only file that runs on 3.9.
+Tests: `cd agent-widget && python3 -m pytest`.
+
 ## Hard constraints
 
 1. **Host-neutral state.** Durable state lives in `.workspace/`. Never

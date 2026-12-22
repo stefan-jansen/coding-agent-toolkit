@@ -35,3 +35,16 @@ jobs:
         run: |
           uv run python --version
           uv run pytest -q
+
+  agent-widget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install GTK 3, tmux and a virtual display
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy python3-gi gir1.2-gtk-3.0 python3-pytest tmux xvfb
+      - name: Widget tests with the system Python, as the widget runs
+        working-directory: agent-widget
+        run: /usr/bin/python3 -m pytest -q -rs
