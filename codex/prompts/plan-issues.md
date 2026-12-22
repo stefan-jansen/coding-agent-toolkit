@@ -13,7 +13,8 @@ issue contract on GitHub:
 - a milestone with the plan's due date, whose description holds the spec's
   objective and the paths of the spec and the plan;
 - one issue per plan issue, in the milestone, marked `<!-- plan-issues -->`,
-  with the plan's assignee and its `priority:` label;
+  with the plan's assignee, its `priority:` label and its `Key:` as a marker line
+  (`<!-- plan-issues:key=<slug> -->`);
 - plan references in issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
   3`) rewritten to GitHub numbers, the **Plan reference** footer, code spans and
   quoted text left as written;
@@ -46,7 +47,8 @@ labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
 python3 <toolkit>/skills/decompose/check_plan.py <plan-path>
 ```
 
-A shape failure aborts with the line. Missing `Due:`, `Assignee:`, `Priority:`,
+A shape failure aborts with the line; a key that is no slug or that two issues
+share is one. Missing `Due:`, `Assignee:`, `Key:`, `Priority:`,
 `Deliverable`, `Acceptance criteria`, `Tests` or `Review` print as warnings;
 an old plan still materialises and the gaps show in the hygiene report.
 
@@ -74,13 +76,16 @@ python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <
 
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
 (align's intake chose "one issue") becomes one issue with the plan's assignee,
-priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
-title and marker on a re-run. No milestone.
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched among
+the repo's one-issue plans by key. No milestone.
 
 Each object is matched before it is created: labels case-insensitively, the
-milestone by title, issues by exact title in the milestone, blocked-by links
-and Project items by presence, the Project by title; a body is edited only when
-the reference rewrite changes it. A milestone an earlier version created keeps
+milestone by title, issues by key in the milestone, blocked-by links and Project
+items by presence, the Project by title. An issue whose title differs from the
+plan's is retitled. One without a key marker is matched by exact title and given
+the marker, once; a plan entry without a `Key:` is matched by title. Other than
+that, a body is edited only when the reference rewrite changes it. An ambiguous
+key match stops the run before it writes any issue and names the issue numbers. A milestone an earlier version created keeps
 its parent issue (`<!-- plan-issues:parent -->`): a re-run leaves it and never
 takes it for a plan issue, and `/ship` closes it with the milestone. A
 re-run creates nothing and every output line reads `found`. A closed milestone

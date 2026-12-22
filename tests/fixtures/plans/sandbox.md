@@ -11,6 +11,7 @@ Project: Workflow sandbox
 
 **Issue 1 - Probe issue one**
 
+Key: probe-one
 Priority: p1
 
 ### Deliverable
@@ -35,6 +36,7 @@ Priority: p1
 
 Gated on issue 1: needs Issue 1's file, quoted as "Issue 1" and `Issue 1` here.
 
+Key: probe-two
 Priority: p2
 Blocked by: Issue 1
 

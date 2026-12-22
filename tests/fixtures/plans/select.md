@@ -10,6 +10,7 @@ Project: Workflow sandbox
 
 **Issue 1 - Selection probe one**
 
+Key: select-one
 Priority: p1
 
 ### Deliverable
@@ -32,6 +33,7 @@ Priority: p1
 
 **Issue 2 - Selection probe two**
 
+Key: select-two
 Priority: p1
 
 ### Deliverable
@@ -54,6 +56,7 @@ Priority: p1
 
 **Issue 3 - Selection probe three**
 
+Key: select-three
 Priority: p1
 Blocked by: Issue 1
 

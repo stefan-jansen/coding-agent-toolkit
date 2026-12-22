@@ -184,7 +184,8 @@ def test_old_shape_plan_materialises_and_reports_missing_fields():
         issues = sb.milestone_issues(title)
         assert len(issues) == 2
         hygiene = proc.stdout[proc.stdout.index("issue_hygiene:") :]
-        for field in ("assignee", "priority", "milestone-due-date"):
+        assert " assignee " not in hygiene  # the contract stopped requiring one in #45
+        for field in ("priority", "milestone-due-date"):
             rows = [ln for ln in hygiene.splitlines() if re.search(rf"#\d+\s+{field}\s", ln)]
             assert len(rows) == 2, (field, hygiene)
         assert "violations" in hygiene and "0 violations" not in hygiene
@@ -284,7 +285,6 @@ def test_single_issue_plan_creates_issue_only(tmp_path):
     title = f"Single probe issue {sb.token()}"
     plan = tmp_path / "plan.md"
     plan.write_text((PLANS / "single.md").read_text().replace("Single probe issue", title))
-    milestones_before = len(sb.milestones_titled(""))
     numbers: list[int] = []
     try:
         first = apply(plan, None)
@@ -296,7 +296,8 @@ def test_single_issue_plan_creates_issue_only(tmp_path):
         assert sb.sub_issue_links([issue]) == 0 and not issue.get("parent_issue_url")
         assert [a["login"] for a in issue["assignees"]] == [sb.ASSIGNEE]
         assert project_target(numbers[0]) == "2027-03-31", first.stdout
-        assert len(sb.milestones_titled("")) == milestones_before
+        # By description, not by count: a concurrent run may add or delete its own milestones.
+        assert not [m for m in sb.milestones_titled("") if str(plan) in (m["description"] or "")]
         assert "0 violations" in first.stdout
         second = apply(plan, None)
         assert second.returncode == 0, second.stderr
@@ -380,3 +381,177 @@ def test_dry_run_names_no_parent(capsys):
     assert "parent" not in out and "sub-issue" not in out
     assert "    issue 1 - Probe issue one  (priority:p1" in out
     assert "milestone description: objective" in out
+
+
+# --------------------------------------------------------------------------- keys
+
+
+def edited(tmp_path: Path, *swaps: tuple[str, str], name: str = "sandbox.md") -> Path:
+    """The fixture plan with each (old, new) applied, always at the same path."""
+    text = (PLANS / name).read_text()
+    for old, new in swaps:
+        assert old in text, old
+        text = text.replace(old, new)
+    plan = tmp_path / "plan.md"
+    plan.write_text(text)
+    return plan
+
+
+NO_KEYS = (("Key: probe-one\n", ""), ("Key: probe-two\n", ""))
+RETITLE = ("- Probe issue one**", "- Probe issue one, reworded**")
+
+
+@pytest.mark.github
+def test_retitled_plan_issue_keeps_its_issue(tmp_path):
+    """Matching by title alone, the second apply created a second issue for the new title."""
+    title = f"sandbox {sb.token()} - retitle probe"
+    try:
+        first = apply(edited(tmp_path), title)
+        assert first.returncode == 0, first.stderr
+        before = {i["number"]: i["title"] for i in sb.milestone_issues(title)}
+        assert sorted(before.values()) == ["Probe issue one", "Probe issue two"]
+        second = apply(edited(tmp_path, RETITLE), title)
+        assert second.returncode == 0, second.stderr
+        after = {i["number"]: i["title"] for i in sb.milestone_issues(title)}
+        assert after == {
+            n: "Probe issue one, reworded" if t == "Probe issue one" else t
+            for n, t in before.items()
+        }
+        assert "created" not in second.stdout
+    finally:
+        cleanup(title)
+
+
+@pytest.mark.github
+def test_keyless_issue_adopts_key(tmp_path):
+    """Issues 1.9.0 created have no marker: a keyed plan must take them over, not duplicate them,
+    and a later title change must then find them by the key."""
+    title = f"sandbox {sb.token()} - keyless probe"
+    try:
+        first = apply(edited(tmp_path, *NO_KEYS), title)
+        assert first.returncode == 0, first.stderr
+        before = {i["number"]: i for i in sb.milestone_issues(title)}
+        assert all(materialize.key_of(i) is None for i in before.values())
+        second = apply(edited(tmp_path), title)
+        assert second.returncode == 0, second.stderr
+        after = {i["number"]: i for i in sb.milestone_issues(title)}
+        assert set(after) == set(before)
+        assert {i["title"]: materialize.key_of(i) for i in after.values()} == {
+            "Probe issue one": "probe-one",
+            "Probe issue two": "probe-two",
+        }
+        for n, issue in after.items():
+            assert issue["body"].endswith(before[n]["body"])
+        third = apply(edited(tmp_path, RETITLE), title)
+        assert third.returncode == 0, third.stderr
+        assert {i["number"] for i in sb.milestone_issues(title)} == set(before)
+    finally:
+        cleanup(title)
+
+
+def test_duplicate_key_fails_before_writes(monkeypatch, tmp_path):
+    """Two plan issues with one key would both be written to the same GitHub issue."""
+
+    def recording_gh(*args, stdin=None):
+        if args[:3] == ("api", "--include", "user"):
+            return "HTTP/2.0 200 OK\nX-Oauth-Scopes: project, repo\n\n{}"
+        if args[:2] == ("api", "--paginate"):
+            return ""
+        pytest.fail(f"gh write before the duplicate-key error: {args[:4]}")
+
+    monkeypatch.setattr(ih, "gh", recording_gh)
+    plan = edited(tmp_path, ("Key: probe-two", "Key: probe-one"))
+    with pytest.raises(SystemExit, match="key 'probe-one' is already the key of issue 1"):
+        materialize.main(["--repo", fake_github.REPO, "--plan", str(plan), "--apply"])
+
+
+def titles_and_keys(fake) -> dict[int, tuple[str, str | None]]:
+    return {n: (i["title"], materialize.key_of(i)) for n, i in fake.issues.items()}
+
+
+def test_offline_retitle_and_adoption(monkeypatch, tmp_path, capsys):
+    """The two sandbox tests above in one run, for CI, which has no sandbox access."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    assert apply_offline(fake, edited(tmp_path, *NO_KEYS)) == 0
+    assert titles_and_keys(fake) == {1: ("Probe issue one", None), 2: ("Probe issue two", None)}
+    assert apply_offline(fake, edited(tmp_path)) == 0
+    assert apply_offline(fake, edited(tmp_path, RETITLE)) == 0
+    want = {1: ("Probe issue one, reworded", "probe-one"), 2: ("Probe issue two", "probe-two")}
+    assert titles_and_keys(fake) == want
+    capsys.readouterr()
+    assert apply_offline(fake, edited(tmp_path, RETITLE)) == 0
+    out = capsys.readouterr().out
+    assert "created" not in out and "set " not in out
+
+
+def test_swapped_titles_follow_the_keys(monkeypatch, tmp_path):
+    """Matching the title before the key would leave both issues under the wrong plan entry."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake, edited(tmp_path))
+    plan = edited(
+        tmp_path,
+        ("- Probe issue one**", "- X**"),
+        ("- Probe issue two**", "- Probe issue one**"),
+        ("- X**", "- Probe issue two**"),
+    )
+    assert apply_offline(fake, plan) == 0
+    assert titles_and_keys(fake) == {
+        1: ("Probe issue two", "probe-one"),
+        2: ("Probe issue one", "probe-two"),
+    }
+
+
+def test_changed_key_is_refused_before_an_issue_is_written(monkeypatch, tmp_path, capsys):
+    """Editing the key of an issue that exists would otherwise create a second issue."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake, edited(tmp_path))
+    before = titles_and_keys(fake)
+    plan = edited(tmp_path, RETITLE, ("Key: probe-two", "Key: probe-2"))
+    assert apply_offline(fake, plan) == 1
+    assert "#2 'Probe issue two' carries the key 'probe-two'" in capsys.readouterr().err
+    assert titles_and_keys(fake) == before
+
+
+def test_key_on_two_github_issues_is_refused(monkeypatch, tmp_path, capsys):
+    """GitHub's "Duplicate issue" copies the body, marker included."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake, edited(tmp_path))
+    fake.add_issue("Copy of probe issue one", fake.issues[1]["body"], 1)
+    assert apply_offline(fake, edited(tmp_path)) == 1
+    assert "#1 and #3 both carry the key 'probe-one'" in capsys.readouterr().err
+
+
+def test_key_shared_by_other_plans_issues_does_not_block(monkeypatch, tmp_path):
+    """A one-issue plan searches the whole repo, where a duplicated issue of another plan is
+    none of its business."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    for title in ("Other", "Copy of other"):
+        body = materialize.with_key(f"{materialize.SINGLE_MARKER}\n", "other")
+        fake.add_issue(title, body)
+    assert apply_offline(fake, edited(tmp_path, name="single.md")) == 0
+    assert titles_and_keys(fake)[3] == ("Single probe issue", "probe-single")
+
+
+def test_key_is_read_after_a_browser_edit():
+    """GitHub's web editor saves CRLF line ends; a key quoted in prose is no marker."""
+    marker = materialize.KEY_MARKER.format("probe-one")
+    assert materialize.key_of({"body": f"{marker}\r\n{ih.PLAN_MARKER}\r\n"}) == "probe-one"
+    assert materialize.key_of({"body": f"Bodies hold `{marker}` lines."}) is None
+
+
+def test_one_issue_plan_is_retitled_by_key(monkeypatch, tmp_path):
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake, edited(tmp_path, name="single.md"))
+    plan = edited(tmp_path, ("- Single probe issue**", "- Reworded**"), name="single.md")
+    assert apply_offline(fake, plan) == 0
+    assert titles_and_keys(fake) == {1: ("Reworded", "probe-single")}
+
+
+def test_one_issue_plan_never_retitles_another_plans_issue(monkeypatch, tmp_path, capsys):
+    """One-issue plans share the repo and pick keys independently, so two can collide."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    apply_offline(fake, PLANS / "single.md")
+    plan = edited(tmp_path, ("- Single probe issue**", "- Unrelated work**"), name="single.md")
+    assert apply_offline(fake, plan) == 1
+    assert "from another plan file" in capsys.readouterr().err
+    assert titles_and_keys(fake) == {1: ("Single probe issue", "probe-single")}

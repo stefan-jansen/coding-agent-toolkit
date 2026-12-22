@@ -36,8 +36,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # Due and Assignee, plus Priority and four sections for each of 2 issues.
-    assert len(warnings) == 2 + 2 * 5
+    # Due and Assignee, plus Key, Priority and four sections for each of 2 issues.
+    assert len(warnings) == 2 + 2 * 6
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -54,6 +54,7 @@ def test_complete_passes_strict_without_warnings():
 # Issue 2 of complete.md mentions "`Priority: p0|p1|p2` line" in a bullet, so a
 # field regex that matched inside prose would miss the removed Priority line.
 REMOVALS = {
+    "key": ("Key: materialize", None, "'Key:"),
     "priority": (
         "Priority: p1",
         "**Issue 2 - Plan format carries due date, assignee, Project and per-issue contract**",
@@ -327,3 +328,19 @@ def test_review_lines_parse_as_people_write_them(tmp_path, line):
     plan = tmp_path / "plan.md"
     plan.write_text(SINGLE.replace(REVIEW_LINES["Files"], line))
     assert run(plan, "--strict").returncode == 0
+
+
+@pytest.mark.parametrize(
+    "key, message",
+    [
+        ("probe-one", "line 35: issue 2: key 'probe-one' is already the key of issue 1"),
+        ("Probe two", "line 35: issue 2: 'Key: Probe two' is not a slug"),
+    ],
+)
+def test_shared_or_malformed_key_fails(tmp_path, key, message):
+    """A key copied with its issue block would point two plan issues at one GitHub issue; one
+    with spaces would not be read back from the marker, and each run would create a new issue."""
+    text = (PLANS / "sandbox.md").read_text().replace("Key: probe-two", f"Key: {key}")
+    proc = run(write(tmp_path, "plan.md", text))
+    assert proc.returncode == 1
+    assert message in proc.stderr

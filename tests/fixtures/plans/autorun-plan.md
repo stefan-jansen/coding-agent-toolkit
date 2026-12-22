@@ -28,6 +28,7 @@ Project: Agent toolkit
 
 **Issue 1 - align decides interview and structure at intake, and specs carry a verification plan**
 
+Key: align-intake
 Priority: p1
 Covers: 1, 2
 Premises: none - edits skill text and a template; computes over no data.
@@ -68,6 +69,7 @@ Closes: none
 
 **Issue 2 - check_plan validates Covers and Blocked by lines and spec criterion coverage**
 
+Key: plan-coverage
 Priority: p1
 Covers: 2
 Premises: none - parses Markdown structure only.
@@ -105,6 +107,7 @@ Closes: none
 
 **Issue 3 - plan-issues rewrites plan numbers to GitHub numbers and links Blocked by**
 
+Key: plan-numbers
 Priority: p1
 Covers: 3
 Blocked by: Issue 2
@@ -145,6 +148,7 @@ Closes: none
 
 **Issue 4 - a one-issue plan creates an issue only**
 
+Key: one-issue-plan
 Priority: p2
 Covers: 6
 Blocked by: Issue 2
@@ -178,6 +182,7 @@ Closes: none
 
 **Issue 5 - next-issue picks the first unblocked, unclaimed issue and claims it**
 
+Key: claim
 Priority: p1
 Covers: 4
 Blocked by: Issue 3
@@ -213,6 +218,7 @@ Closes: none
 
 **Issue 6 - ship requires the evidence the closed issues name**
 
+Key: ship-evidence
 Priority: p1
 Covers: 2
 Premises: none - compares text of a PR body with text of issue bodies.
@@ -243,6 +249,7 @@ Closes: none
 
 **Issue 7 - after spec approval the chain runs without prompts**
 
+Key: unattended-chain
 Priority: p0
 Covers: 3, 7
 Blocked by: Issue 1, Issue 2, Issue 3, Issue 4, Issue 5, Issue 6
@@ -280,6 +287,7 @@ Closes: none
 
 **Issue 8 - watcher resumes stalled milestones on each machine**
 
+Key: watcher
 Priority: p1
 Covers: 5
 Blocked by: Issue 5
@@ -319,6 +327,7 @@ Closes: none
 
 **Issue 9 - global rules describe intake, structure and the unattended chain**
 
+Key: global-rules
 Priority: p1
 Covers: 1, 3
 Blocked by: Issue 7
@@ -351,6 +360,7 @@ Closes: none
 
 **Issue 10 - trial run: approved spec to merged PR with no prompt in between**
 
+Key: trial-run
 Priority: p0
 Covers: 3, 4, 7
 Blocked by: Issue 7, Issue 8

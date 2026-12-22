@@ -26,6 +26,7 @@ CONTRACT = {
     "decompose": [
         *(f"{name}:" for name in check_plan.PLAN_FIELDS),
         "Priority: p0",
+        "Key: <slug>",
         *check_plan.ISSUE_SECTIONS,
         *(f"`{name}:`" for name in check_plan.REVIEW_LINES),
         'check_plan.py" --strict --spec',
@@ -35,6 +36,7 @@ CONTRACT = {
     ],
     "plan-issues": [
         ih.PLAN_MARKER,
+        materialize.KEY_MARKER.format("<slug>"),
         "`project` scope",
         materialize.TARGET_DATE,
         "Acceptance criteria",

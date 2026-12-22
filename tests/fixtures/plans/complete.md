@@ -28,6 +28,7 @@ Project: Agent toolkit
 
 **Issue 1 - Issue hygiene check**
 
+Key: hygiene-check
 Priority: p1
 
 ### Deliverable
@@ -91,6 +92,7 @@ Closes: T1, issue-records.record, issue-records.absent-record, issue-records.ent
 
 **Issue 2 - Plan format carries due date, assignee, Project and per-issue contract**
 
+Key: plan-contract
 Priority: p1
 
 ### Deliverable
@@ -132,6 +134,7 @@ Closes: T2
 
 **Issue 3 - plan-issues creates parent, sub-issues, due date, assignee, priority and Project items**
 
+Key: materialize
 Priority: p1
 
 Gated on issues 1 and 2.
@@ -181,6 +184,7 @@ Closes: T3
 
 **Issue 4 - PR evidence sections in next-issue and merge checks in ship**
 
+Key: pr-evidence
 Priority: p1
 
 Gated on issue 1.
@@ -229,6 +233,7 @@ Closes: T4
 
 **Issue 5 - backlog-review skill**
 
+Key: backlog-review
 Priority: p1
 
 Gated on issue 1.
@@ -289,6 +294,7 @@ Closes: T5, backlog.record, backlog.absent-record, backlog.entity-identity, back
 
 **Issue 6 - Codex prompts and README for the new contract**
 
+Key: codex-prompts
 Priority: p2
 
 Gated on issues 2-5.

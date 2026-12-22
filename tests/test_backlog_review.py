@@ -31,7 +31,7 @@ AC = "### Acceptance criteria\n\n- the change does what the title says\n"
 # order, so the original has the lower number.
 SEEDS = {
     "complete": ("Add retry to the webhook sender", "complete", {}),
-    "missing": ("Rename the config loader", "missing-fields", {"assignee": None}),
+    "missing": ("Rename the config loader", "missing-fields", {"labels": ()}),
     "stale": ("Document the release checklist", "stale", {"milestone": "past"}),
     "original": ("Export quarterly revenue report to CSV", "complete", {}),
     "duplicate": ("Export quarterly revenue summary to CSV", "likely-duplicate", {}),

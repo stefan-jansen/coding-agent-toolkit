@@ -65,6 +65,7 @@ Project: <GitHub Project title>
 
 **Issue 1 - <issue title>**
 
+Key: <slug>
 Priority: p1
 
 ### Deliverable
@@ -82,6 +83,8 @@ Parsing rules (shared with `check_plan.py`, which `materialize.py` imports):
 - An **issue heading** matches `^\*\*Issue\s+(\d+)\s+(?:-|--|—)\s+(.+?)\*\*\s*$`.
 - An issue's **body** runs to the next issue heading, the next `## ` heading, or EOF.
 - `Priority: p0|p1|p2` is a whole line in the body.
+- `Key: <slug>` is a whole line in the body (lowercase letters, digits, single dashes).
+  A key that is no slug, or that two issues share, fails the shape check.
 
 A plan written before the issue contract lacks these fields. It still
 materialises: the missing fields print as warnings and show up in the hygiene
@@ -125,8 +128,12 @@ In order, each step matching existing objects before creating anything:
    (the spec's objective, the spec and plan paths); an existing one without a
    due date or a description gets it, one with a different date is left alone
    and named.
-3. One issue per plan issue, matched by exact title in the milestone (open
-   or closed), with a **Plan reference** footer naming the plan and its issue number.
+3. One issue per plan issue, with its key as a marker line
+   (`<!-- plan-issues:key=<slug> -->`) and a **Plan reference** footer naming the
+   plan and its issue number. An existing issue of the milestone (open or closed) is
+   matched by that marker, and gets the plan's title when the two differ. An issue
+   without a marker is matched by exact title and given the marker, once. A plan
+   entry without a `Key:` is matched by title.
 4. Plan references in issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
    3`, any case) rewritten to the GitHub numbers, printed as a number map. The
    **Plan reference** footer, code spans and quoted text keep plan numbering; a
@@ -143,8 +150,8 @@ for a plan issue; `ship` closes it with the milestone.
 
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
 (align's intake chose "one issue") becomes one issue with the plan's assignee,
-priority label and Project item, marked `<!-- plan-issues:single -->`, matched by
-title and marker on a re-run. No milestone.
+priority label and Project item, marked `<!-- plan-issues:single -->`, matched among
+the repo's one-issue plans by key as in step 3. No milestone.
 
 A plan without a `Project:` line skips step 6 and says so. The script ends with
 the `../backlog-review/issue_hygiene.py` report for the milestone; on a plan in
@@ -177,7 +184,7 @@ Do NOT push the branch; that is `/next-issue`'s job.
 ## Idempotency
 
 Re-running `--apply` on the same plan and repo creates no issue,
-blocked-by link, label, Project or Project item and edits no body; every line of its output reads `found`. That
+blocked-by link, label, Project or Project item and edits no title or body; every line of its output reads `found`. That
 makes it safe to re-run after a partial failure: a `gh` error stops the run,
 names the failing call, and the next run picks up where it stopped.
 
@@ -185,6 +192,10 @@ names the failing call, and the next run picks up where it stopped.
 
 - `plan.md` not found: print the search path, ask the user to pass `--plan`.
 - `check_plan.py` shape failure: `materialize.py` refuses and names the line.
+- A key match is ambiguous: two GitHub issues carry the same key, an issue with the
+  plan entry's title carries a key the plan does not have (the plan's key was
+  changed), or a one-issue plan's key belongs to another plan file's issue. The run
+  stops before it writes any issue and names the issue numbers.
 - The plan has a `Project:` line and the `gh` token lacks the `project` scope:
   `materialize.py` stops before step 1, creates nothing, and prints the fix,
   `gh auth refresh -h github.com -s project`, which the user runs (it opens a
