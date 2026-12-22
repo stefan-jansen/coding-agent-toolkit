@@ -32,9 +32,9 @@ the work; the toolkit keeps the state.
   [roborev](https://github.com/kenn-io/roborev), open reviews on the
   current branch show up when a session starts.
 - **A list of the sessions that wait for you.** [agent-widget](agent-widget/README.md)
-  is a small floating window for Linux and macOS, separate from the steps: it
-  shows which Claude Code and Codex sessions in tmux ask something, on this
-  machine and others, and a click opens the session.
+  is an optional floating window for Linux and macOS: it shows which Claude Code
+  and Codex sessions ask something, on this machine and others, and a click opens
+  the session. It needs your sessions to run in tmux; the steps do not.
 
 ## The eight steps
 
