@@ -69,14 +69,15 @@ agent) reads instead of re-deriving state.
 
 ### The issue contract
 
-Every open issue has an assignee (the accountable person, not the agent), one
-`priority:p0`-`p2` label, a milestone with a due date when it belongs to a
-multi-issue plan, and a non-empty `Acceptance criteria` section.
+Every open issue has one `priority:p0`-`p2` label, a milestone with a due date
+when it belongs to a multi-issue plan, and a non-empty `Acceptance criteria`
+section.
 `skills/backlog-review/issue_hygiene.py --repo <owner/name>` (or
 `--project <owner/number>`) lists each issue that lacks one and exits 1. The
 plan carries these fields (`Due:`, `Assignee:`, `Project:`, and per issue
 `Priority:` with `Deliverable`, `Acceptance criteria`, `Tests` and `Review`
-sections), so they reach GitHub without hand-editing.
+sections), so they reach GitHub without hand-editing. Each plan issue also has a
+`Key: <slug>` line, by which `plan-issues` finds its GitHub issue after a title change.
 
 The scripts beside the skills (`check_plan.py`, `materialize.py`,
 `check_pr.py`, `issue_hygiene.py`, `backlog_review.py`) are stdlib Python plus

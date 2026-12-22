@@ -14,9 +14,11 @@ in their bodies to GitHub numbers, leaving the `Plan reference` footer, code
 spans and quoted text as written. It creates no parent issue; in a milestone an
 earlier version gave one, the parent is left as it is and never taken for a
 plan issue.
-Every step matches existing objects (labels case-insensitively, issues by title,
-items by content) before creating anything, so a re-run creates nothing. It ends
-with the issue_hygiene.py report for the milestone.
+Every step matches existing objects (labels case-insensitively, issues by key,
+items by content) before creating anything, so a re-run creates nothing. The
+plan's `Key:` is written into the issue body as a marker, so an issue whose title
+changed in the plan is retitled. An issue without a marker is matched by title
+and given one. It ends with the issue_hygiene.py report for the milestone.
 
 Stdlib plus `gh`. Reuses ../decompose/check_plan.py and
 ../backlog-review/issue_hygiene.py by relative path.
@@ -39,6 +41,9 @@ import issue_hygiene as ih  # noqa: E402
 from issue_hygiene import GhError, graphql, rest, rest_list  # noqa: E402
 
 SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone
+# The plan issue's `Key:`, on a line of its own; people's edits may leave CRLF line ends.
+KEY_MARKER = "<!-- plan-issues:key={} -->"
+KEY_LINE = re.compile(rf"^{KEY_MARKER.format(f'({check_plan.SLUG.pattern})')}\s*$", re.M)
 LABEL_COLORS = {"p0": "b60205", "p1": "d93f0b", "p2": "fbca04"}
 TARGET_DATE = "Target date"
 
@@ -84,11 +89,60 @@ def milestone_description(plan: dict) -> str:
     return f"{plan['objective']}\n\n{spec}Plan: `{plan['path']}`"
 
 
+def with_key(body: str, key: str | None) -> str:
+    return f"{KEY_MARKER.format(key)}\n{body}" if key else body
+
+
+def key_of(made: dict) -> str | None:
+    """The key in a GitHub issue's body; None for one made before keys, or by hand."""
+    m = KEY_LINE.search(made.get("body") or "")
+    return m.group(1) if m else None
+
+
+def match_issues(planned: list[dict], existing: list[dict]) -> list[dict | None]:
+    """The existing issue of each plan issue, None where there is none.
+
+    By key; else by title, when the issue or the plan entry has no key. Raises when
+    the match is ambiguous: a plan key on two issues, or a title whose issue carries a key
+    the plan does not have, which means the plan's key was changed.
+    """
+    plan_keys = {issue["key"] for issue in planned if issue["key"]}
+    by_key: dict[str, dict] = {}
+    for made in existing:
+        key = key_of(made)
+        if key not in plan_keys:
+            continue
+        if key in by_key:
+            raise GhError(
+                f"#{by_key[key]['number']} and #{made['number']} both carry the key '{key}';"
+                " remove the marker line from the one the plan does not mean"
+            )
+        by_key[key] = made
+    by_title = {made["title"]: made for made in existing}
+    unkeyed = {made["title"]: made for made in existing if not key_of(made)}
+    out: list[dict | None] = []
+    for issue in planned:
+        key, title = issue["key"], issue["title"]
+        if key is None:
+            out.append(by_title.get(title))
+            continue
+        hit = by_key.get(key) or unkeyed.pop(title, None)
+        other = by_title.get(title)
+        if hit is None and other and key_of(other) and key_of(other) not in plan_keys:
+            raise GhError(
+                f"#{other['number']} '{title}' carries the key '{key_of(other)}', the plan says"
+                f" '{key}'; restore the key in the plan, or give a new issue another title"
+            )
+        out.append(hit)
+    return out
+
+
 def issue_body(plan: dict, issue: dict) -> str:
     body = "\n".join(issue["body"])
-    return (
+    return with_key(
         f"{ih.PLAN_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - "
-        f"Issue {issue['number']} in milestone `{plan['milestone']}`."
+        f"Issue {issue['number']} in milestone `{plan['milestone']}`.",
+        issue["key"],
     )
 
 
@@ -129,8 +183,9 @@ def rewrite_refs(body: str, numbers: dict[int, int]) -> str:
 
 def single_body(plan: dict, issue: dict) -> str:
     body = "\n".join(issue["body"])
-    return (
-        f"{SINGLE_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - one-issue plan."
+    return with_key(
+        f"{SINGLE_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - one-issue plan.",
+        issue["key"],
     )
 
 
@@ -160,6 +215,7 @@ def dry_run(plan: dict, repo: str) -> None:
         labels = ", ".join(labels_for(issue["priority"])) or "no priority label"
         print(
             f"    issue {issue['number']} - {issue['title']}  ({labels}; "
+            f"key {issue['key'] or 'none'}; "
             f"{len(issue['body'])} body lines)"
         )
     edges = [(b, i["number"]) for i in plan["issues"] for b in i["blocked_by"]]
@@ -269,20 +325,35 @@ class Applier:
             fields["assignees"] = [self.plan["assignee"]]
         return rest(f"repos/{self.repo}/issues", "POST", **fields)
 
+    def reuse_issue(self, issue: dict, hit: dict) -> dict:
+        """The matched issue, given the plan's title and, when it has none, the plan's key."""
+        changes = {}
+        if hit["title"] != issue["title"]:
+            changes["title"] = issue["title"]
+        if issue["key"] and not key_of(hit):
+            changes["body"] = with_key(hit.get("body") or "", issue["key"])
+        self.log("issue", False, f"#{hit['number']} {issue['title']}")
+        if not changes:
+            return hit
+        rest(f"repos/{self.repo}/issues/{hit['number']}", "PATCH", **changes)
+        if "title" in changes:
+            print(f"  set     issue title: #{hit['number']}, was '{hit['title']}'")
+        if "body" in changes:
+            print(f"  set     issue key: #{hit['number']} {issue['key']}")
+        return {**hit, **changes}
+
     def ensure_issues(self, milestone: int) -> list[dict]:
-        """One issue per plan issue, matched by title in the milestone, open or closed.
+        """One issue per plan issue, matched in the milestone, open or closed.
         A parent issue an earlier version created is never matched."""
-        by_title = {
-            i["title"]: i
+        existing = [
+            i
             for i in self.milestone_issues(milestone)
             if ih.PARENT_MARKER not in (i.get("body") or "")
-        }
+        ]
         issues = []
-        for issue in self.plan["issues"]:
-            hit = by_title.get(issue["title"])
+        for issue, hit in zip(self.plan["issues"], match_issues(self.plan["issues"], existing)):
             if hit:
-                self.log("issue", False, f"#{hit['number']} {hit['title']}")
-                issues.append(hit)
+                issues.append(self.reuse_issue(issue, hit))
                 continue
             new = self.create_issue(
                 issue["title"],
@@ -460,19 +531,20 @@ class Applier:
         )
 
     def ensure_single(self) -> dict:
-        """The one issue of a one-issue plan, matched by title and marker, open or closed."""
+        """The one issue of a one-issue plan, matched among the repo's one-issue plans, open
+        or closed. Those plans choose their keys independently, so a key match under another
+        title is trusted only when the issue names this plan file."""
         issue = self.plan["issues"][0]
-        hit = next(
-            (
-                i
-                for i in ih.all_issues(self.repo)
-                if i["title"] == issue["title"] and SINGLE_MARKER in (i.get("body") or "")
-            ),
-            None,
-        )
+        existing = [i for i in ih.all_issues(self.repo) if SINGLE_MARKER in (i.get("body") or "")]
+        (hit,) = match_issues([issue], existing)
         if hit:
-            self.log("issue", False, f"#{hit['number']} {hit['title']}")
-            return hit
+            same_plan = f"**Plan reference**: `{self.plan['path']}`" in hit["body"]
+            if hit["title"] != issue["title"] and not same_plan:
+                raise GhError(
+                    f"#{hit['number']} '{hit['title']}' has the key '{issue['key']}' from another"
+                    " plan file; choose another key, or if it is this issue, retitle it on GitHub"
+                )
+            return self.reuse_issue(issue, hit)
         new = self.create_issue(
             issue["title"], single_body(self.plan, issue), labels_for(issue["priority"]), None
         )

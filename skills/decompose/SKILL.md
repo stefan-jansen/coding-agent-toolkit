@@ -61,6 +61,7 @@ Project: <GitHub Project title>    (only when the product has one)
 
 **Issue 1 - <issue title>**
 
+Key: <slug>
 Priority: p1
 Covers: <spec criterion numbers>
 Blocked by: Issue <N>    (only when gated)
@@ -118,6 +119,9 @@ Issue contract (`plan-issues` turns these into GitHub fields):
   `...`) counts as missing; `Closes:` and other field lines inside it are not its
   content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line: what the
   reviewer of the issue's PR must check.
+- Every issue carries a `Key: <slug>` line (lowercase letters, digits, single dashes),
+  unique in the plan. `/plan-issues` finds the issue on GitHub by it, so the title may
+  change later and the key may not: never edit or reuse the key of an issue that exists.
 - Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
   criteria its tests verify, and copies those criteria's Verification rows (check,
   evidence, failure) into its `Tests` section. Every spec criterion is covered by

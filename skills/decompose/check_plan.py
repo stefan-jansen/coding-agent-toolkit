@@ -6,8 +6,9 @@
 A plan with exactly one issue may omit the milestone heading; plan-issues then
 creates the issue alone. Exits 1 and names the offending line on a shape
 violation, including a
-`Blocked by:` line that names a missing issue, the issue itself, or a cycle. The issue-contract
-fields (plan-level `Due:` and `Assignee:`; per issue `Priority:`, the
+`Blocked by:` line that names a missing issue, the issue itself, or a cycle, and
+a `Key:` that is not a slug or that two issues share. The issue-contract
+fields (plan-level `Due:` and `Assignee:`; per issue `Key:`, `Priority:`, the
 `Deliverable`, `Acceptance criteria`, `Tests` and `Review` sections, and the
 `Behaviour:`, `Files:` and `Risk:` lines of `Review`, which say what the
 reviewer must check) print one warning each when missing and leave the exit
@@ -42,6 +43,9 @@ PLAN_FIELDS = {
     "Project": re.compile(r"^Project:\s*(\S.*?)\s*$"),
 }
 PRIORITY = re.compile(r"^Priority:\s*(\S+)\s*$")
+# `Key: borrow-rate-model` identifies the issue for good; its title and number may change.
+KEY = re.compile(r"^Key:\s*(\S.*?)\s*$")
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # `Covers: 1, 3` names spec acceptance criteria; `Blocked by: Issue 2, Issue 4` plan issues.
 COVERS = re.compile(r"^Covers:\s*(.*?)\s*$")
 BLOCKED_BY = re.compile(r"^Blocked by:\s*(.*?)\s*$")
@@ -127,12 +131,14 @@ def parse(lines: list[str]) -> dict:
         while body and not body[-1].strip():
             body.pop()
         prio = next((m.group(1) for b in body if (m := PRIORITY.match(b))), None)
+        key = next((m.group(1) for b in body if (m := KEY.match(b))), None)
         issues.append(
             {
                 "line": ln,
                 "number": num,
                 "title": title,
                 "body": body,
+                "key": key,
                 "priority": prio,
                 "covers": _numbers(body, COVERS),
                 "blocked_by": _numbers(body, BLOCKED_BY),
@@ -195,7 +201,26 @@ def check(lines: list[str]) -> list[str]:
                     f"line {interrupting[0]}: '## ' section between issue {num} and issue "
                     f"{num + 1}; plan-issues would truncate the body there"
                 )
-    return errors + dependency_errors(parse(lines)["issues"])
+    parsed = parse(lines)["issues"]
+    return errors + key_errors(parsed) + dependency_errors(parsed)
+
+
+def key_errors(issues: list[dict]) -> list[str]:
+    """A `Key:` must be a slug and belong to one issue; a missing one is a contract warning."""
+    errors = []
+    owner: dict[str, int] = {}
+    for i in issues:
+        key = i["key"]
+        if key is None:
+            continue
+        where = f"line {i['line']}: issue {i['number']}"
+        if not SLUG.fullmatch(key):
+            errors.append(f"{where}: 'Key: {key}' is not a slug (a-z, 0-9, single dashes)")
+        elif key in owner:
+            errors.append(f"{where}: key '{key}' is already the key of issue {owner[key]}")
+        else:
+            owner[key] = i["number"]
+    return errors
 
 
 def dependency_errors(issues: list[dict]) -> list[str]:
@@ -292,6 +317,8 @@ def contract_warnings(lines: list[str]) -> list[str]:
         out.append(f"plan: 'Assignee: {fields['Assignee']}' is not a GitHub login")
     for issue in plan["issues"]:
         where = f"line {issue['line']}: issue {issue['number']}"
+        if issue["key"] is None:
+            out.append(f"{where}: no 'Key: <slug>' line")
         if issue["priority"] is None:
             out.append(f"{where}: no 'Priority: p0|p1|p2' line")
         elif issue["priority"].lower() not in ("p0", "p1", "p2"):

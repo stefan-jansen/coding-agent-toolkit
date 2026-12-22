@@ -182,6 +182,7 @@ class FakeGitHub:
         for name in ("rest", "rest_list", "graphql"):
             monkeypatch.setattr(materialize, name, getattr(self, name))
         monkeypatch.setattr(ih, "milestone_issues", self.milestone_issues)
+        monkeypatch.setattr(ih, "all_issues", lambda repo: [dict(i) for i in self.issues.values()])
         monkeypatch.setattr(ih, "load", lambda repo, project, milestone=None: [])
         monkeypatch.setattr(materialize, "token_scopes", lambda: {"project", "repo"})
         return self
