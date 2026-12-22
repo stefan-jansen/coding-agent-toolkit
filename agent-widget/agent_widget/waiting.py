@@ -24,11 +24,14 @@ BLOCKED = ("dialog", "error")
 @dataclass
 class AgentState(WindowState):
     dismissed: dict[str, float] = field(default_factory=dict)
+    shown_hosts: list[str] = field(default_factory=list)  # machines switched on in the window
 
     @classmethod
     def valid(cls, name: str, value) -> bool:
         if name == "dismissed":
             return isinstance(value, dict) and all(map(is_number, value.values()))
+        if name == "shown_hosts":
+            return isinstance(value, list) and all(isinstance(h, str) for h in value)
         return super().valid(name, value)
 
 
@@ -72,7 +75,7 @@ class Groups:
 
 
 def hosts() -> list[str]:
-    """The other machines to list."""
+    """The other machines that can be listed."""
     return list(dict.fromkeys(sessions.config()["hosts"]))
 
 

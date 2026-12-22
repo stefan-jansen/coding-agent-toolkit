@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Add the widget to the app grid and start it at login; --uninstall reverses that.
+# Start the widget at login; --uninstall reverses that.
 #
-#   ./install.sh               app-grid entry + autostart
+#   ./install.sh               Linux: app-grid entry + autostart. macOS: login item, started now
 #   ./install.sh --extension   also install the GNOME extension that raises the terminal
 #   ./install.sh --uninstall   move everything installed here to the trash
 #
@@ -15,6 +15,57 @@ AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/agent-widget.desktop"
 UUID=agent-widget-focus@stefan-jansen.github.io
 EXTENSION="$DATA/gnome-shell/extensions/$UUID"
 PYTHON=/usr/bin/python3  # PyGObject comes with the system Python
+
+LABEL=io.github.stefanjansen.agent-widget
+PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+
+plist() {
+    python3 - "$@" <<'PYTHON'
+import os, plistlib, sys
+label, uv, widget = sys.argv[1:]
+log = os.path.expanduser("~/Library/Logs/agent-widget.log")
+run = [uv, "run", "--quiet", "--no-project", "--python", ">=3.10"]
+run += ["--with", "pyobjc-framework-Quartz>=11", "python", widget]
+sys.stdout.buffer.write(plistlib.dumps({
+    "Label": label, "ProgramArguments": run, "RunAtLoad": True,
+    "EnvironmentVariables": {"PATH": os.environ["PATH"]},  # finds tmux and the terminal
+    "StandardOutPath": log, "StandardErrorPath": log,
+}))
+PYTHON
+}
+
+mac() {
+    local domain; domain="gui/$(id -u)"
+    case "${1:-}" in
+        "")
+            local uv; uv=$(command -v uv) || { echo "needs uv: brew install uv" >&2; exit 1; }
+            command -v tmux >/dev/null || { echo "tmux is not on PATH" >&2; exit 1; }
+            mkdir -p "$(dirname "$PLIST")"
+            plist "$LABEL" "$uv" "$HERE" > "$PLIST"
+            launchctl bootout "$domain/$LABEL" 2>/dev/null || true
+            for _ in 1 2 3 4 5; do  # bootout returns before the old one is gone
+                launchctl bootstrap "$domain" "$PLIST" 2>/dev/null && break
+                sleep 1
+            done
+            launchctl print "$domain/$LABEL" >/dev/null
+            echo "installed and started: $PLIST"
+            echo "after you quit it: launchctl kickstart $domain/$LABEL"
+            ;;
+        --uninstall)
+            launchctl bootout "$domain/$LABEL" 2>/dev/null || true
+            if [ -e "$PLIST" ]; then
+                mv "$PLIST" "$HOME/.Trash/"
+                echo "trashed: $PLIST"
+            fi
+            ;;
+        *) echo "usage: $0 [--uninstall]" >&2; exit 2 ;;
+    esac
+}
+
+if [ "$(uname)" = Darwin ]; then
+    mac "$@"
+    exit
+fi
 
 entry() {
     cat <<DESKTOP

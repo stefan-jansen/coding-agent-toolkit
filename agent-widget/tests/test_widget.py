@@ -9,6 +9,7 @@ import time
 
 import pytest
 from agent_widget import waiting
+from agent_widget.board import UNREACHABLE_SECONDS, Board, Line
 from agent_widget.waiting import group, parse
 
 NOW = 1_797_000_000.0
@@ -208,34 +209,61 @@ def test_a_broken_config_file_is_shown_and_this_machine_still_listed(app, tmp_pa
     spin(0.1)
 
 
-@needs_display
-def test_a_machine_that_is_off_loses_its_rows_but_this_one_keeps_updating(window, monkeypatch):
+@pytest.fixture
+def board(tmp_path, monkeypatch):
+    monkeypatch.setattr(waiting, "hosts", lambda: ["laptop"])
+    return Board(tmp_path / "state.json")
+
+
+def shown(board):
+    return [e.session for e in board.content(NOW)[1] if isinstance(e, waiting.Row)]
+
+
+def switch(board):
+    """Click the line of the other machine."""
+    board.press(next(e for e in board.content(NOW)[1] if isinstance(e, Line) and e.host))
+
+
+def test_another_machine_is_asked_and_listed_only_while_switched_on(board, monkeypatch):
+    """Someone at the laptop wants the desktop's sessions only when working on them from there."""
+    here, there = rows(record()), parse(json.dumps([record("away")]), "laptop")
+    assert board.due() == [""]
+    board.fetched("", here, None)
+    assert shown(board) == ["docs"]
+    switch(board)
+    assert board.due() == ["", "laptop"]
+    board.fetched("laptop", there, None)
+    assert sorted(shown(board)) == ["away", "docs"]
+    waiting.save_state(board.state, board.path)
+    assert Board(board.path).due() == ["", "laptop"]
+    switch(board)
+    assert shown(board) == ["docs"]
+    board.fetched("laptop", there, None)  # an answer that was on its way
+    assert shown(board) == ["docs"]
+
+
+def test_a_machine_that_is_off_loses_its_rows_but_this_one_keeps_updating(board):
     """One lost connection must not empty the list; a machine asleep for an hour must."""
-    from agent_widget import ui
-
-    from tests.helpers import spin
-
-    there = parse(json.dumps([dict(record("away", key="away:1"), since=time.time())]), "laptop")
-    window._fetched("laptop", there, None)
-    assert "away" in listed(window)
-    window._fetched("laptop", None, "timed out")
-    assert "away" in listed(window) and not window._problem.get_visible()
-    window._reached["laptop"] -= ui.UNREACHABLE_SECONDS
-    window._fetched("laptop", None, "laptop: timed out")
-    assert listed(window) == ["site", "docs"]
-    assert "laptop: timed out" in window._problem.get_text()
-    window._refresh()
-    spin(0.3)
-    assert "laptop: timed out" in window._problem.get_text()
-    window._fetched("laptop", there, None)
-    assert "away" in listed(window) and not window._problem.get_visible()
+    here, there = rows(record()), parse(json.dumps([record("away")]), "laptop")
+    switch(board)
+    board.fetched("", here, None)
+    board.fetched("laptop", there, None)
+    board.fetched("laptop", None, "timed out")
+    assert "away" in shown(board) and not board.problems
+    board._reached["laptop"] -= UNREACHABLE_SECONDS
+    board.fetched("laptop", None, "laptop: timed out")
+    assert shown(board) == ["docs"]
+    board.fetched("", here, None)
+    assert "laptop: timed out" in board.problems
+    board.fetched("laptop", there, None)
+    assert "away" in shown(board) and not board.problems
 
 
 @needs_display
 def test_groups_open_on_a_click(window):
     from tests.helpers import click, spin
 
-    click(window, widget_for(window, "group", "Finished"))
+    click(window, widget_for(window, "line", "Finished"))
     spin(0.2)
     assert listed(window) == ["site", "docs", "done"]
     assert window.jumped == []

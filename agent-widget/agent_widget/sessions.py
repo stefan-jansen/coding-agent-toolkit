@@ -35,6 +35,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+MAC = sys.platform == "darwin"
+MAC_WEZTERM = "com.github.wez.wezterm"
 SESSIONS = Path.home() / ".claude" / "sessions"
 RESUMED = re.compile(r"\bresume\b.*?\b([0-9a-f]{8}-[0-9a-f-]{27})\b")
 PANE_FORMAT = "\t".join(
@@ -59,7 +61,9 @@ def config() -> dict:
     settings = {"hosts": [], "terminal": ["x-terminal-emulator", "-e"], "terminal_app": ""}
     if shutil.which("wezterm"):
         settings["terminal"] = ["wezterm", "start", "--class", "{app}", "--"]
-        settings["terminal_app"] = "org.wezfurlong.wezterm"
+        settings["terminal_app"] = MAC_WEZTERM if MAC else "org.wezfurlong.wezterm"
+    elif MAC:
+        settings.update(terminal=[], terminal_app="com.apple.Terminal")
     if path.exists():
         try:
             settings.update(json.loads(path.read_text()))
@@ -472,6 +476,7 @@ SSH = [
     "ControlPath=~/.ssh/agent-widget-%C",
 ]
 REMOTE_PATH = 'PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"'
+WINDOW_APP = "agent-widget."  # and the host: app id of the window that shows its sessions
 VIEWER = "@agent_widget_viewer"  # tmux option on the other machine: the client of our window there
 
 
@@ -514,6 +519,8 @@ def focus(app: str) -> str:
     """
     if not app:
         return "no terminal_app is configured"
+    if MAC:
+        return focus_mac(app)
     call = ["gdbus", "call", "--session", "--dest", "org.gnome.Shell"]
     call += ["--object-path", "/io/github/stefanjansen/AgentWidgetFocus"]
     call += ["--method", "io.github.stefanjansen.AgentWidgetFocus.Focus", app]
@@ -521,6 +528,37 @@ def focus(app: str) -> str:
         done = subprocess.run(call, capture_output=True, text=True)
     except FileNotFoundError:
         return "gdbus is not installed"
+    return "" if "true" in done.stdout else done.stderr.strip() or f"no window of {app}"
+
+
+# The last argument is a bundle id; the ones before it are process ids to try, or, after "not",
+# to leave out. macOS lets a program activate another one without a permission.
+ACTIVATE = """
+ObjC.import("AppKit");
+function run(argv) {
+  const pids = argv.slice(0, -1).filter((a) => a !== "not").map(Number);
+  const apps = argv[0] === "not"
+    ? $.NSRunningApplication.runningApplicationsWithBundleIdentifier(argv[argv.length - 1]).js
+        .filter((a) => !pids.includes(a.processIdentifier))
+    : pids.map((p) => $.NSRunningApplication.runningApplicationWithProcessIdentifier(p))
+        .filter((a) => !a.isNil());
+  return apps.some((a) => a.activateWithOptions($.NSApplicationActivateAllWindows));
+}
+"""
+
+
+def focus_mac(app: str) -> str:
+    """Another machine's window is a process of its own, known by the app id among its arguments."""
+    ours = {p: v["args"] for p, v in processes().items() if WINDOW_APP in v["args"]}
+    if app.startswith(WINDOW_APP):
+        found = [pid for pid, args in ours.items() if app in args.split()]
+        if not found:
+            return f"no window of {app}"
+        chosen = [*found, app]
+    else:
+        chosen = ["not", *ours, app]
+    call = ["osascript", "-l", "JavaScript", "-e", ACTIVATE, *chosen]
+    done = subprocess.run(call, capture_output=True, text=True)
     return "" if "true" in done.stdout else done.stderr.strip() or f"no window of {app}"
 
 
@@ -536,8 +574,11 @@ def raise_terminal(app: str, seconds: float = 0) -> None:
 
 
 def open_terminal(app: str, command: list[str]) -> None:
+    terminal = config()["terminal"]
+    if not terminal:
+        raise RuntimeError("no terminal is configured to open a window with; see the README")
     subprocess.Popen(
-        [word.replace("{app}", app) for word in config()["terminal"]] + command,
+        [word.replace("{app}", app) for word in terminal] + command,
         start_new_session=True,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
@@ -575,7 +616,9 @@ def window_app(host: str) -> str:
     settings = config()
     if "{app}" not in " ".join(settings["terminal"]):
         return settings["terminal_app"]
-    name = "agent-widget." + re.sub(r"[^A-Za-z0-9]", "-", host)
+    name = WINDOW_APP + re.sub(r"[^A-Za-z0-9]", "-", host)
+    if MAC:
+        return name
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
     entry = data / "applications" / f"{name}.desktop"
     if not entry.exists():
