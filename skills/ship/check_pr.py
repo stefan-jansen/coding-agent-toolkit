@@ -5,7 +5,9 @@
 
 Refuses, naming each missing item, when the PR body lacks a non-empty Reuse,
 Performance or Tests section, or when its Tests section leaves out a test or
-command that an issue it closes names. A section counts under a heading of any
+command that an issue it closes names, or when a check the base branch
+requires is not green. Checks the branch does not require are not gated.
+A section counts under a heading of any
 level, a bold line, or a <details><summary> block. The issues a PR closes are
 the `close/fix/resolve #N` keywords in its body and commit messages. An issue
 names a test or command by starting a bullet of its Tests section with it in
@@ -68,22 +70,53 @@ def mentioned(item: str, text: str) -> bool:
 PASSED = ("success", "neutral", "skipped")
 
 
-def check_problems(checks: dict | None) -> list[str]:
+def check_problems(checks: dict | None, required: set[str] | None = None) -> list[str]:
     """One message per check run or commit status on the head that is not green.
 
     A run still queued or in progress is not green. No checks at all passes.
+
+    `required` names the base branch's required status checks, when it has them
+    and they are readable. Given those, they are the ones gated, and one that has
+    not reported at all is itself a problem. Gating every check instead refuses
+    merges the branch would accept: where a matrix outruns the runners it asks
+    for, a job that never gets scheduled lands as `cancelled`, and a repo that
+    does not require that job merges while this gate would not. Without a
+    readable list every check is gated, since nothing else says which ones the
+    branch treats as load-bearing.
     """
     checks = checks or {}
     problems = []
+    reported = set()
     for run in checks.get("check_runs", []):
+        name = run["name"]
+        if required is not None and name not in required:
+            continue
+        reported.add(name)
         if run["status"] != "completed":
-            problems.append(f"check '{run['name']}' is {run['status']}")
+            problems.append(f"check '{name}' is {run['status']}")
         elif run["conclusion"] not in PASSED:
-            problems.append(f"check '{run['name']}' concluded {run['conclusion']}")
+            problems.append(f"check '{name}' concluded {run['conclusion']}")
     for status in checks.get("statuses", []):
+        context = status["context"]
+        if required is not None and context not in required:
+            continue
+        reported.add(context)
         if status["state"] != "success":
-            problems.append(f"status '{status['context']}' is {status['state']}")
+            problems.append(f"status '{context}' is {status['state']}")
+    missing = sorted((required or set()) - reported)
+    problems += [f"required check '{name}' has not reported" for name in missing]
     return problems
+
+
+def fetch_required_contexts(repo: str, branch: str) -> set[str] | None:
+    """The branch's required status checks, or None when it has none or they are
+    not readable: the protection endpoint needs admin and 404s without it."""
+    try:
+        protection = ih.rest(f"repos/{repo}/branches/{branch}/protection")
+    except ih.GhError:
+        return None
+    contexts = ((protection or {}).get("required_status_checks") or {}).get("contexts") or []
+    return set(contexts) or None
 
 
 def fetch_checks(repo: str, sha: str) -> dict:
@@ -105,7 +138,7 @@ def gate(pr: dict, issues: list[dict]) -> list[str]:
     problems = [
         f"PR body has no non-empty '{name}' section" for name in missing_sections(pr["body"])
     ]
-    problems += check_problems(pr.get("checks"))
+    problems += check_problems(pr.get("checks"), pr.get("required"))
     tests = ih.section(pr["body"], "Tests") or ""
     for issue in sorted(issues, key=lambda i: i["number"]):
         for item in named_evidence(issue.get("body")):
@@ -128,6 +161,7 @@ def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
         "head_sha": raw["head"]["sha"],
         "commits": [c["commit"]["message"] for c in commits],
         "checks": fetch_checks(repo, raw["head"]["sha"]),
+        "required": fetch_required_contexts(repo, raw["base"]["ref"]),
     }
     issues = [ih.rest(f"repos/{repo}/issues/{n}") for n in sorted(closing_refs(pr, repo))]
     return pr, issues
