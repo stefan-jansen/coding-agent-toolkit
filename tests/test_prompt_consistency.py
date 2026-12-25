@@ -16,6 +16,7 @@ import issue_hygiene as ih
 import materialize
 import pytest
 import select_issue
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
@@ -83,6 +84,15 @@ def scripts(markdown: str) -> set[str]:
 def test_every_portable_skill_has_a_prompt():
     missing = [s for s in STEPS if s not in CLAUDE_ONLY and not (PROMPTS / f"{s}.md").exists()]
     assert missing == []
+
+
+@pytest.mark.parametrize("path", sorted(SKILLS.glob("*/SKILL.md")), ids=lambda p: p.parent.name)
+def test_skill_header_parses_as_strict_yaml(path):
+    """Codex drops a skill whose header is not valid YAML; an apostrophe inside a single-quoted
+    description did that to plan-issues."""
+    header = yaml.safe_load(path.read_text().split("---\n")[1])
+    assert header["name"] == path.parent.name
+    assert header["description"]
 
 
 @pytest.mark.parametrize("step", sorted(CONTRACT))

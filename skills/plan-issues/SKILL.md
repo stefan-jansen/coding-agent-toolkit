@@ -1,6 +1,6 @@
 ---
 name: plan-issues
-description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone with its due date and the spec's objective, one issue per plan entry with assignee and priority, the blocked-by links, and the Project items. Dry-run unless --apply.'
+description: 'After a plan.md exists: "create the issues", "open the GitHub issues from the plan", "materialize issues", or `/plan-issues`. Creates the milestone with its due date and the spec''s objective, one issue per plan entry with assignee and priority, the blocked-by links, and the Project items. Dry-run unless --apply.'
 user-invocable: true
 ---
 
