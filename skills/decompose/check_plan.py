@@ -43,6 +43,8 @@ PLAN_FIELDS = {
     "Project": re.compile(r"^Project:\s*(\S.*?)\s*$"),
 }
 PRIORITY = re.compile(r"^Priority:\s*(\S+)\s*$")
+TITLE_CHARS = 60  # longer ones are cut in lists of issues
+
 # `Key: borrow-rate-model` identifies the issue for good; its title and number may change.
 KEY = re.compile(r"^Key:\s*(\S.*?)\s*$")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -317,6 +319,9 @@ def contract_warnings(lines: list[str]) -> list[str]:
         out.append(f"plan: 'Assignee: {fields['Assignee']}' is not a GitHub login")
     for issue in plan["issues"]:
         where = f"line {issue['line']}: issue {issue['number']}"
+        if len(issue["title"]) > TITLE_CHARS:
+            length = len(issue["title"])
+            out.append(f"{where}: the title has {length} characters, more than {TITLE_CHARS}")
         if issue["key"] is None:
             out.append(f"{where}: no 'Key: <slug>' line")
         if issue["priority"] is None:

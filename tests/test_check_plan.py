@@ -57,7 +57,7 @@ REMOVALS = {
     "key": ("Key: materialize", None, "'Key:"),
     "priority": (
         "Priority: p1",
-        "**Issue 2 - Plan format carries due date, assignee, Project and per-issue contract**",
+        "**Issue 2 - Plan format carries due date, assignee and contract**",
         "'Priority:",
     ),
     "due": ("Due: 2026-11-28", None, "'Due:'"),
@@ -344,3 +344,16 @@ def test_shared_or_malformed_key_fails(tmp_path, key, message):
     proc = run(write(tmp_path, "plan.md", text))
     assert proc.returncode == 1
     assert message in proc.stderr
+
+
+def test_a_title_over_60_characters_fails_strict(tmp_path):
+    """A list of issues cuts a longer title, so that its end is never read."""
+    heading = next(ln for ln in SINGLE.splitlines() if ln.startswith("**Issue 1 - "))
+    for length, strict in ((60, 0), (61, 1)):
+        text = SINGLE.replace(heading, f"**Issue 1 - {'t' * length}**")
+        plan = write(tmp_path, "plan.md", text)
+        proc = run(plan, "--strict")
+        assert proc.returncode == strict, proc.stderr
+        assert run(plan).returncode == 0
+    line = text.splitlines().index(f"**Issue 1 - {'t' * 61}**") + 1
+    assert f"line {line}: issue 1: the title has 61 characters, more than 60" in proc.stderr
