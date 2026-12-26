@@ -92,6 +92,20 @@ You ARE the implementation. Read the issue body - files, tests, acceptance.
 Read any `plan.md` / `spec.md` referenced via the body's "Plan reference"
 footer. Then write the code.
 
+**Stop when the work outgrows its issue**: more than 600 added lines of production
+code, or more than 300 and twice the `Size:` line, unless that line says
+`one issue because`. Count them with `git diff --numstat <default>...HEAD` before each
+push. Then deliver the part that has its own check, and move the rest to a new issue:
+
+1. In `plan.md`, reduce this issue to that part and append the rest as the last issue,
+   with a new `Key:` and `Blocked by:` this one. Give a later issue that needs the rest
+   a `Blocked by:` the new one. After a one-issue plan, write the rest as a one-issue
+   plan of its own.
+2. Run `check_plan.py --strict`, then plan-issues with `--apply`. It creates only the
+   new issue and its links.
+3. Change this issue's body on GitHub to match the plan (REST `PATCH`), since
+   plan-issues never edits the text of an existing issue. Name the split in your report.
+
 **Fail-loud means fail-atomic**: when an error path raises (e.g. `ValueError`
 on missing input), no prior step in the same logical operation should be
 half-applied. Prefer a validation pre-pass before any state mutation.
@@ -117,6 +131,19 @@ Closes #<N>.
 
 `<type>` follows conventional commits. `Closes #N` fires when the PR merges. Do
 NOT `gh issue close` manually - the merge is the trace.
+
+A code reviewer that reads commits, such as roborev, does not see the issue. So the
+message of every commit you want reviewed also says what the change is for, copied from
+the issue:
+
+```
+Requirement: <what must be true afterwards, in one or two sentences>
+Cases: <the cases the issue names, and what must happen in each>
+Check: <the command that shows it>
+```
+
+Write only what the issue asks for. A defect you know of belongs in a fix or in your
+report.
 
 ## Push + PR
 

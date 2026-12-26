@@ -30,6 +30,7 @@ Priority: p1
 - Behaviour: selection probe one
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - Selection probe two**
 
@@ -53,6 +54,7 @@ Priority: p1
 - Behaviour: selection probe two
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 3 - Selection probe three**
 
@@ -77,3 +79,4 @@ Blocked by: Issue 1
 - Behaviour: selection probe three
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

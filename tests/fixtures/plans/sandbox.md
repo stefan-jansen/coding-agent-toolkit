@@ -31,6 +31,7 @@ Priority: p1
 - Behaviour: probe issue one
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - Probe issue two**
 
@@ -57,3 +58,4 @@ Blocked by: Issue 1
 - Behaviour: probe issue two
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

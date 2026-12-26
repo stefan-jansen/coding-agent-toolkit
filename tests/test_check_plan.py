@@ -295,6 +295,7 @@ REVIEW_LINES = {
     "Behaviour": "- Behaviour: single probe issue",
     "Files": "- Files: those the Deliverable names",
     "Risk": "- Risk: a regression in the behaviour the Tests cover",
+    "Size": "- Size: 200",
 }
 
 
@@ -323,6 +324,31 @@ def test_a_review_line_without_content_does_not_count(tmp_path, line):
     assert "'### Review' has no 'Files:' line" in run(plan, "--strict").stderr
 
 
+@pytest.mark.parametrize(
+    "line, problem",
+    [
+        ("- Size: 600", None),
+        ("- **Size:** about 450 lines", None),
+        ("- Size: 0", None),
+        ("- Size: 2,000; one issue because the unchanged suite proves the rename", None),
+        ("- Size: 601", "is 601, more than 600"),
+        ("- Size: 1,200", "is 1200, more than 600"),
+        ("- Size: 400-900", "is 900, more than 600"),
+        ("- Size: 900; one issue because", "is 900, more than 600"),
+        ("- Size: small", "names no number of lines"),
+        ("- Size: one issue because 3 files change", "names no number of lines"),
+    ],
+)
+def test_a_large_issue_is_split_or_says_why_not(tmp_path, line, problem):
+    """A plan of a few very large issues passed every check, and nobody was asked why."""
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(REVIEW_LINES["Size"], line))
+    proc = run(plan, "--strict")
+    assert proc.returncode == (1 if problem else 0), proc.stderr
+    assert problem is None or f"issue 1: 'Size:' {problem}" in proc.stderr
+    assert run(plan).returncode == 0
+
+
 @pytest.mark.parametrize("line", ["Files: `a.py`", "* **Files:** `a.py`", "- files: a.py"])
 def test_review_lines_parse_as_people_write_them(tmp_path, line):
     plan = tmp_path / "plan.md"
@@ -333,8 +359,8 @@ def test_review_lines_parse_as_people_write_them(tmp_path, line):
 @pytest.mark.parametrize(
     "key, message",
     [
-        ("probe-one", "line 35: issue 2: key 'probe-one' is already the key of issue 1"),
-        ("Probe two", "line 35: issue 2: 'Key: Probe two' is not a slug"),
+        ("probe-one", "line 36: issue 2: key 'probe-one' is already the key of issue 1"),
+        ("Probe two", "line 36: issue 2: 'Key: Probe two' is not a slug"),
     ],
 )
 def test_shared_or_malformed_key_fails(tmp_path, key, message):

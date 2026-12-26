@@ -29,3 +29,4 @@ Priority: p2
 - Behaviour: single probe issue
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
