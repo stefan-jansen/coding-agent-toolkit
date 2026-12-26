@@ -74,6 +74,7 @@ Closes: none
 - Behaviour: align decides interview and structure at intake, and specs carry a verification plan
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - check_plan validates Covers and Blocked by lines**
 
@@ -120,6 +121,7 @@ Closes: none
 - Behaviour: check_plan validates Covers and Blocked by lines and spec criterion coverage
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 3 - plan-issues links Blocked by with GitHub numbers**
 
@@ -169,6 +171,7 @@ Closes: none
 - Behaviour: plan-issues rewrites plan numbers to GitHub numbers and links Blocked by
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 4 - a one-issue plan creates an issue only**
 
@@ -211,6 +214,7 @@ Closes: none
 - Behaviour: a one-issue plan creates an issue only
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 5 - next-issue claims the first unblocked, unclaimed issue**
 
@@ -255,6 +259,7 @@ Closes: none
 - Behaviour: next-issue picks the first unblocked, unclaimed issue and claims it
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 6 - ship requires the evidence the closed issues name**
 
@@ -294,6 +299,7 @@ Closes: none
 - Behaviour: ship requires the evidence the closed issues name
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 7 - after spec approval the chain runs without prompts**
 
@@ -340,6 +346,7 @@ Closes: none
 - Behaviour: after spec approval the chain runs without prompts
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 8 - watcher resumes stalled milestones on each machine**
 
@@ -388,6 +395,7 @@ Closes: none
 - Behaviour: watcher resumes stalled milestones on each machine
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 9 - Global rules describe intake and the unattended chain**
 
@@ -429,6 +437,7 @@ Closes: none
 - Behaviour: global rules describe intake, structure and the unattended chain
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 10 - Trial run: approved spec to merged PR without a prompt**
 
@@ -470,3 +479,4 @@ Closes: none
 - Behaviour: trial run: approved spec to merged PR with no prompt in between
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

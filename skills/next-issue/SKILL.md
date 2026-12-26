@@ -118,14 +118,38 @@ tells you**. The skill's job is to set the boundaries.
 1. **Read the issue body** for the contract: files to touch, tests to add,
    acceptance criteria, error semantics. Also read any `plan.md` /
    `spec.md` it references via the "Plan reference" footer.
-2. **Honor fail-loud-means-fail-atomic.** If your implementation has an error
+2. **Stop when the work outgrows its issue**: more than 600 added lines of production
+   code, or more than 300 and twice the `Size:` line, unless that line says
+   `one issue because`. Count them before each push: fetch, then add up the added lines
+   of the production files in `git diff --numstat "$GH_REMOTE/<default>...HEAD"`. Then
+   deliver the part that has its own check, and move the rest to a new issue:
+
+   1. In `plan.md`, reduce this issue to that part and append the rest as the last issue,
+      with a new `Key:` and `Blocked by:` this one. Give a later issue that needs the rest
+      a `Blocked by:` the new one. After a one-issue plan, write the rest as a one-issue
+      plan of its own.
+   2. Run `check_plan.py --strict` and clear every line about an issue you wrote or changed;
+      an older plan may still lack fields in the others. When its issues have `Closes:`
+      lines, also run `verification premises check`, `verification claims list` and
+      `verification closure check` on the plan.
+   3. Run `materialize.py --apply` from the plan-issues skill directly. The skill itself
+      would start another next-issue. It creates only the new issue and its links. After a
+      one-issue plan, link the two yourself, or the rest can be picked up too early:
+      `gh api repos/<owner>/<repo>/issues/<new>/dependencies/blocked_by -F issue_id=<id>`,
+      with the `id` field of this issue, not its number.
+   4. Once the new issue exists, reduce this issue's body on GitHub to match the plan (REST
+      `PATCH`), since nothing later edits the text of an existing issue. Keep its Plan
+      reference footer and `<!-- plan-issues` markers, by which later runs recognise it.
+      In the text above the footer, name other issues by their GitHub numbers.
+   5. Finish this issue on the claim you hold. Name the split in your report.
+3. **Honor fail-loud-means-fail-atomic.** If your implementation has an error
    path that raises, no prior step in the same logical operation should be
    half-applied. Prefer a validation pre-pass before any state mutation.
    (This rule emerged from the 2026-06-15 host-swap probe.)
-3. **Run tests before committing.** Use the project's test runner. If the
+4. **Run tests before committing.** Use the project's test runner. If the
    suite has a fast subset, run that during iteration and the full suite
    once before commit. If anything fails, fix or abort - never commit red.
-4. **Pass the issue gate before the closing commit.** When the issue's section
+5. **Pass the issue gate before the closing commit.** When the issue's section
    in the plan has a `Closes:` line, the plan uses the verification regime, and
    the items it closes must be covered before the commit that closes the issue.
    With the suite green, and before `git commit`, run:
@@ -164,7 +188,7 @@ tells you**. The skill's job is to set the boundaries.
 
    Commits that close nothing, and every push, are never blocked. A plan whose
    issue has no `Closes:` line predates the regime and has no gate.
-5. **Commit as you go, push at every checkpoint.** The branch is this issue's
+6. **Commit as you go, push at every checkpoint.** The branch is this issue's
    alone, so intermediate commits are fine; the PR is squash-merged into one
    commit whose message follows the format below.
 
@@ -180,6 +204,19 @@ Closes #<N>.
 
 `<type>` follows conventional commits (`feat`, `fix`, `docs`, `refactor`,
 `test`, `chore`). `<scope>` is the area, lowercased.
+
+A code reviewer that reads commits, such as roborev, does not see the issue. So the
+message of every commit you want reviewed also says what the change is for, copied from
+the issue:
+
+```
+Requirement: <what must be true afterwards, in one or two sentences>
+Cases: <the cases the issue names, and what must happen in each>
+Check: <the command that shows it>
+```
+
+Write only what the issue asks for. A defect you know of belongs in a fix or in your
+report.
 
 `Closes #N` fires when the PR merges to the default branch. Do NOT close the
 issue with `gh issue close`: the merge is the trace.

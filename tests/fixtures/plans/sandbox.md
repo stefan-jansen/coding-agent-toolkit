@@ -39,6 +39,7 @@ A real issue makes the task visible.
 - Behaviour: probe issue one
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - Probe issue two**
 
@@ -73,3 +74,4 @@ Stable keys identify existing records.
 - Behaviour: probe issue two
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

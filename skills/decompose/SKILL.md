@@ -90,6 +90,7 @@ Blocked by: Issue <N>    (only when gated)
 - Behaviour: <the one behaviour change the reviewer checks>
 - Files: <the files the diff touches>
 - Risk: <what breaks, and where, if the change is wrong>
+- Size: <estimated added lines of production code>
 
 **Issue 2 - <issue title>**
 
@@ -124,8 +125,10 @@ Issue contract (`plan-issues` turns these into GitHub fields):
   `What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` and `Review`. A section holding
   nothing but blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`,
   `...`) counts as missing; `Closes:` and other field lines inside it are not its
-  content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line: what the
-  reviewer of the issue's PR must check.
+  content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line, what the
+  reviewer of the issue's PR must check, and a `Size:` line: the estimated added
+  lines of production code, without tests, documents and generated files (`0` when
+  there are none), as `250` or `200-400`. Above 600 the line also says `one issue because <reason>`.
 - An issue title has at most 60 characters and names the thing changed and what is true
   of it afterwards ("A closed borrow window stops new orders"), without the reason or the
   file names; those go in the body. `--strict` refuses a longer one.
@@ -145,19 +148,35 @@ Issue contract (`plan-issues` turns these into GitHub fields):
 
 ## Content rules
 
-- **Each issue is a self-contained unit of work that a reviewer can check in one
-  sitting**: one behaviour change with its tests, mergeable on its own without
-  breaking anything. The issue states what the reviewer must check: the
-  behaviour, the files, and the risk. Split an issue that mixes a refactor with a
-  behaviour change, touches two unrelated subsystems, or asks the reviewer to
-  judge more than one design decision. Line count is not the test; what the
-  reviewer must reason about is. For example:
-  - A mechanical rename across 2,000 lines is one issue; a 150-line change to
-    how a trading system routes orders may need an issue to itself.
+- **Draw each issue's boundary where its result can be verified.** An issue is one
+  behaviour change, mergeable on its own without breaking anything, that a command
+  shows: the command fails before the work and passes after it. Use your judgement
+  on every boundary, and test it with two questions: which command shows that this
+  issue alone is done, and can a reviewer judge its diff without an issue that is
+  still open? Split an issue whose parts have separate checks, that mixes a refactor
+  with a behaviour change, touches two unrelated subsystems, or asks the reviewer to
+  judge more than one design decision. Join two that only one command can check
+  together. In research, the method and the run that uses it are two issues: the
+  method is reviewed before the run spends time on it.
+- **Estimate the size and split above 600 lines** of added production code, unless one
+  command proves the whole change; then write `one issue because <reason>` on the
+  `Size:` line. Estimates tend to be too low, so count the files the change touches
+  first. Aim below 300 lines where a wrong result would go unnoticed or reach a live
+  system. Elsewhere do not cut further for size alone: every issue has its own cost
+  for setup, tests and review. The number of issues follows from these rules; a plan
+  of 25 is as good as one of 10. For example:
+  - A mechanical rename across 2,000 lines is one issue, because the unchanged test
+    suite proves it; a 150-line change to how a trading system routes orders may need
+    an issue to itself.
   - Regenerating a client library from an updated API schema is one issue
     however long its diff; changing which requests the server rejects is another.
   - In a data pipeline, moving files to a new directory layout is one issue;
     changing how missing values are filled is another, even at ten lines.
+- **Name the cases, and not only the goal.** Reviews find most serious defects in a case
+  the issue never mentioned. For each behaviour go through: missing, empty and
+  duplicate input; the value at a boundary; a repeated or interrupted run; a step that
+  fails halfway; two runs at once. State what must happen in each case that can occur,
+  and give it a bullet in `Tests`.
 - **State verification per issue**, in a form that can fail. "Add tests" is not
   verification; the command to run and the expected result is.
 - **Order by gating.** If issue B cannot start until issue A lands, write

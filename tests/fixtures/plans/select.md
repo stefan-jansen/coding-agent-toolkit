@@ -38,6 +38,7 @@ One branch identifies a unique claim.
 - Behaviour: selection probe one
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - Selection probe two**
 
@@ -69,6 +70,7 @@ Check open blockers before selecting work.
 - Behaviour: selection probe two
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 3 - Selection probe three**
 
@@ -101,3 +103,4 @@ Allow another independent task to proceed.
 - Behaviour: selection probe three
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

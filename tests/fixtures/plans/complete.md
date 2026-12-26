@@ -97,6 +97,7 @@ Closes: T1, issue-records.record, issue-records.absent-record, issue-records.ent
 - Behaviour: issue hygiene check
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 2 - Plan format carries due date, assignee and contract**
 
@@ -147,6 +148,7 @@ Closes: T2
 - Behaviour: plan format carries due date, assignee, Project and per-issue contract
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 3 - plan-issues creates parent, sub-issues and Project items**
 
@@ -205,6 +207,7 @@ Closes: T3
 - Behaviour: plan-issues creates parent, sub-issues, due date, assignee, priority and Project items
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 4 - PR evidence sections in next-issue and merge checks in ship**
 
@@ -262,6 +265,7 @@ Closes: T4
 - Behaviour: pR evidence sections in next-issue and merge checks in ship
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 5 - backlog-review skill**
 
@@ -331,6 +335,7 @@ Closes: T5, backlog.record, backlog.absent-record, backlog.entity-identity, back
 - Behaviour: backlog-review skill
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200
 
 **Issue 6 - Codex prompts and README for the new contract**
 
@@ -378,3 +383,4 @@ Closes: T6
 - Behaviour: codex prompts and README for the new contract
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
+- Size: 200

@@ -100,6 +100,11 @@ Rules:
   Acceptance section must include an explicit atomicity clause: when the error
   fires, no prior step in the same logical operation may be half-applied.
   Implementation validates first, then mutates. State it as a verifiable check.
+- **One check per criterion.** `decompose` draws the issues along the checks in the
+  Verification table. Write a criterion that needs two different checks as two criteria,
+  and name the command where one exists. A criterion that nobody can check until
+  everything is built will force one large issue: ask for the earlier result that would
+  show the work is on track.
 
 Write `<work-unit>/spec.md` with these sections, every one filled with verifiable
 content (no TODO/??? placeholders):

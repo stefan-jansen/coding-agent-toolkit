@@ -146,9 +146,9 @@ def test_gate_follows_the_branchs_required_checks_when_it_has_them():
     assert check_pr.gate({**gated, "required": {"ci/lint"}}, ISSUES) == [
         "status 'ci/lint' is failure"
     ]
-    assert check_pr.gate({**gated, "required": {"pytest (3.9)", "build (macos, 3.12)"}}, ISSUES) == [
-        "required check 'build (macos, 3.12)' has not reported"
-    ]
+    assert check_pr.gate(
+        {**gated, "required": {"pytest (3.9)", "build (macos, 3.12)"}}, ISSUES
+    ) == ["required check 'build (macos, 3.12)' has not reported"]
     # No readable list: every check is gated, as before.
     assert check_pr.gate(gated, ISSUES) == [
         "check 'pytest (3.x)' concluded cancelled",

@@ -298,6 +298,7 @@ REVIEW_LINES = {
     "Behaviour": "- Behaviour: single probe issue",
     "Files": "- Files: those the Deliverable names",
     "Risk": "- Risk: a regression in the behaviour the Tests cover",
+    "Size": "- Size: 200",
 }
 
 
@@ -324,6 +325,40 @@ def test_a_review_line_without_content_does_not_count(tmp_path, line):
     plan = tmp_path / "plan.md"
     plan.write_text(SINGLE.replace(REVIEW_LINES["Files"], line))
     assert "'### Review' has no 'Files:' line" in run(plan, "--strict").stderr
+
+
+@pytest.mark.parametrize(
+    "line, problem",
+    [
+        ("- Size: 600", None),
+        ("- **Size:** about 450 lines", None),
+        ("- Size: 0", None),
+        ("- Size: 300 lines of production code", None),
+        ("- Size: 2,000; one issue because the unchanged suite proves the rename", None),
+        ("- Size: 601", "is 601, more than 600"),
+        ("- Size: 1,200", "is 1200, more than 600"),
+        ("- Size: 400-900", "is 900, more than 600"),
+        ("- Size: 900; one issue because", "is 900, more than 600"),
+        ("- Size: 900; one issue because <reason>", "is 900, more than 600"),
+        ("- Size: 900; one issue because `pytest -q` proves the rename", None),
+        ("- Size: 200 to 400 lines (3 files, 900 with tests)", None),
+        ("- Size: 900; one issue because  <reason>", "is 900, more than 600"),
+        ("- Size: 200 lines to 900 lines", "does not start with a number of lines"),
+        ("- Size: small", "does not start with a number of lines"),
+        ("- Size: unknown (3 files)", "does not start with a number of lines"),
+        ("- Size: 3 files", "does not start with a number of lines"),
+        ("- Size: about 1.2k lines", "does not start with a number of lines"),
+        ("- Size: one issue because 3 files change", "does not start with a number of lines"),
+    ],
+)
+def test_a_large_issue_is_split_or_says_why_not(tmp_path, line, problem):
+    """A plan of a few very large issues passed every check, and nobody was asked why."""
+    plan = tmp_path / "plan.md"
+    plan.write_text(SINGLE.replace(REVIEW_LINES["Size"], line))
+    proc = run(plan, "--strict")
+    assert proc.returncode == (1 if problem else 0), proc.stderr
+    assert problem is None or f"issue 1: 'Size:' {problem}" in proc.stderr
+    assert run(plan).returncode == 0
 
 
 @pytest.mark.parametrize("line", ["Files: `a.py`", "* **Files:** `a.py`", "- files: a.py"])

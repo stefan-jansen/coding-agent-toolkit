@@ -34,7 +34,12 @@ CONTRACT = {
         "Covers:",
         "Blocked by: Issue",
         "starts with the test id or command",
+        f"split above {check_plan.MAX_LINES} lines",
+        "one issue because <reason>",
+        "the command fails before the work and passes after it",
+        "a repeated or interrupted run",
     ],
+    "align": ["One check per criterion"],
     "plan-issues": [
         ih.PLAN_MARKER,
         materialize.KEY_MARKER.format("<slug>"),
@@ -50,6 +55,10 @@ CONTRACT = {
         "select_issue.py",
         "--claim --who",
         "issue-<N>",
+        f"more than {check_plan.MAX_LINES} added lines of production",
+        "Requirement: <",
+        "Cases: <",
+        "Check: <",
     ],
     "ship": [
         *check_pr.SECTIONS,

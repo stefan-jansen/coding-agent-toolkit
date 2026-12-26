@@ -230,6 +230,12 @@ check (e.g. "on invalid input, no row is written and no side-effecting call
 fires"). Without this clause, /next-issue is free to ship a half-mutated
 failure path and the spec didn't say it was wrong.
 
+**One check per criterion.** `decompose` draws the issues along the checks in the
+Verification table. Write a criterion that needs two different checks as two criteria,
+and name the command where one exists. A criterion that nobody can check until
+everything is built will force one large issue: ask for the earlier result that would
+show the work is on track.
+
 ## Output
 
 Write `<work-unit>/spec.md` using `spec-template.md` (sibling file) as the structure.
