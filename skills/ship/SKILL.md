@@ -7,9 +7,9 @@ user-invocable: true
 # ship - merge ready issue PRs, close the milestone when it is done
 
 You are running the **SHIP** step of the workflow. `/next-issue` delivers each
-issue as its own branch `issue-<N>` and PR. Your job is to merge every PR that
-is ready and passes the gate, so its issue closes, and to close the milestone
-once none of its issues is left open.
+issue as a claim on `issue-<N>` followed by a PR at the first change.
+Merge ready PRs that pass the gate and close the milestone once none of
+its issues is left open.
 
 This step is **host-neutral**: same contract on Claude and Codex. The verbs are
 `gh` and `git`.
@@ -20,10 +20,11 @@ Parse these from the user's invocation (any order):
 
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
-| `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner --jq .nameWithOwner` | Target GitHub repo |
+| `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner --jq .nameWithOwner` | Code and PR repository |
+| `--issue-repo <owner/name>` | no | `--repo` | Issue and milestone repository |
 | `--milestone <title>` | no | the active milestone (resolved as in `/next-issue`) | Ship the ready PRs of this milestone |
 | `--pr <N>` | no | every ready PR of the milestone | Ship this one PR |
-| `--no-delete-branch` | no | false (delete) | Keep the issue branch after merge |
+| `--no-delete-branch` | no | false (delete) | Keep both the code and claim branches after merge |
 | `--dry-run` | no | false (act) | Print what would happen, change nothing |
 
 **Default behavior** is to act, not dry-run - landing the PRs is the point of
@@ -38,12 +39,16 @@ plan order (the `Issue N` of each issue's Plan reference footer). A draft PR is
 still being worked on; leave it. A one-issue plan has no milestone: use `--pr`.
 
 ```bash
-gh api "repos/<owner>/<repo>/pulls?state=open&per_page=100" \
-  --jq '.[] | select(.draft == false) | {number, title, head: .head.ref, body}'
+gh api --paginate "repos/<code>/pulls?state=open&per_page=100" \
+  --jq '.[] | {number, title, draft, head: .head.ref, body}'
 ```
 
-No ready PR → say which issues are open and which of them have a draft PR, and
-stop.
+For open issues without a ready PR, report any draft or branch-only owner
+from the code checkout. Leave these claims alone.
+
+```bash
+python3 "<skill-dir>/../next-issue/select_issue.py" --repo <issues> --code-repo <code> --issue <N>
+```
 
 ## Confirmation in public repos
 
@@ -152,6 +157,15 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
    30 s). Still open → close it with
    `gh issue close <N> --repo <owner>/<repo> --reason completed --comment "Shipped in <MERGE_SHA>"`
    and report the lost footer as a candidate toolkit issue.
+   After closure, unless `--no-delete-branch` was given, release a separate
+   claim from the code checkout with the issue remote configured.
+
+   ```bash
+   python3 "<skill-dir>/release_claim.py" --repo <code> --pr <PR>
+   ```
+
+   It checks the PR and owner and deletes only the matching claim at the
+   checked commit. Repeating it after deletion is safe.
 2. **Default branch advanced.** Fetch from the remote whose URL is
    `<owner>/<repo>`, not from `origin`, which can be a fork or a local mirror:
 
@@ -160,8 +174,8 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
    git fetch "$GH_REMOTE" && git log -1 "$GH_REMOTE/<default>" --format='%H %s'
    ```
 
-3. **Local checkout.** If the user is on the merged `issue-<N>` branch,
-   `git switch <default> && git pull --ff-only && git branch -D issue-<N>`.
+3. **Local checkout.** If the user is on the merged PR head branch,
+   `git switch <default> && git pull --ff-only && git branch -D <PR-head>`.
 4. **Close the milestone when it is done.** GitHub never closes a milestone by
    itself:
 
@@ -246,7 +260,7 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 ## Continue
 
 After the merges, while the milestone is open, run next-issue on it: invoke the `next-issue` skill
-with `--milestone '<title>'`, since another milestone may be open.
+with `--repo <issues> --code-repo <code> --milestone '<title>'`, since another milestone may be open.
 Issues whose blockers just closed are ready now. Once the milestone closed, the
 chain is done: report it.
 

@@ -4,8 +4,7 @@
     reconcile.py (--repo owner/name | --project owner/number) [--json] [--now ISO-TIME]
 
 Each finding carries the number of its invariant:
-  R2   a claim gone quiet: branch `issue-<N>` with an open draft PR whose head commit's
-       committer date is more than 24 hours before the run
+  R2   a claim with no PR or a draft PR and no commit for over 24 hours
   R3   a merged PR whose closing issue is still open
   R4   an issue closed as completed that no merged PR closes
   R5   a closed parent issue with an open sub-issue
@@ -32,6 +31,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "next-issue"))
+
+import claims  # noqa: E402
 import issue_hygiene as ih  # noqa: E402
 
 INVARIANTS = {
@@ -44,7 +46,6 @@ INVARIANTS = {
     "R11": "branch issue-<N>, issue closed",
 }
 QUIET = timedelta(hours=24)
-CLAIM_BRANCH = re.compile(r"^issue-(\d+)$")
 
 _PAGED = """
 query %s($owner: String!, $name: String!, $first: Int!, $after: String) {
@@ -64,7 +65,8 @@ QUERIES = {
         ", orderBy: {field: CREATED_AT, direction: ASC}",
         """number title state stateReason
         closedByPullRequestsReferences(first: 20, includeClosedPrs: true) {
-          nodes { number merged repository { nameWithOwner } } }
+          nodes { number merged state isDraft headRefName repository { nameWithOwner }
+            headRef { target { ... on Commit { committedDate } } } } }
         subIssues(first: 50) { nodes { number title state repository { nameWithOwner } } }""",
     ),
     "pullRequests": _PAGED
@@ -81,7 +83,7 @@ QUERIES = {
         "ReconcileBranches",
         "refs",
         ', refPrefix: "refs/heads/", query: "issue-"',
-        "name target { ... on Commit { committedDate } }",
+        "name target { ... on Commit { message committedDate } }",
     ),
     "milestones": _PAGED
     % (
@@ -172,14 +174,38 @@ def _finding(rule: str, repo: str, subject: str, detail: str) -> dict:
 
 
 def r2_quiet_claims(snap: dict, now: datetime) -> list[dict]:
-    drafts = {p["headRefName"]: p for p in snap["pullRequests"] if p["state"] == "OPEN"}
+    pulls = {p["headRefName"]: p for p in snap["pullRequests"] if p["state"] == "OPEN"}
+    issues = {i["number"]: i for i in snap["issues"] if i["state"] == "OPEN"}
     out = []
     for ref in snap["refs"]:
-        if not CLAIM_BRANCH.match(ref["name"]):
+        match = claims.CLAIM_BRANCH.fullmatch(ref["name"])
+        if not match:
             continue
-        pr = drafts.get(ref["name"])
-        committed = (ref.get("target") or {}).get("committedDate")
-        if not pr or not pr["isDraft"] or not committed:
+        n = int(match[1])
+        target = ref.get("target") or {}
+        owner = claims.commit_owner(n, target.get("message", ""))
+        pr = pulls.get(ref["name"])
+        if not pr and owner and n in issues:
+            links = issues[n].get("closedByPullRequestsReferences", {}).get("nodes", [])
+            pr = next(
+                (
+                    p
+                    for p in links
+                    if p.get("state") == "OPEN"
+                    and p["headRefName"] == claims.branch(n, snap["repo"])
+                ),
+                None,
+            )
+            if pr:
+                target = (pr.get("headRef") or {}).get("target") or {}
+        if pr and pr["isDraft"]:
+            detail = f"draft PR #{pr['number']}"
+        elif not pr and owner and n in issues:
+            detail = f"claimed by {owner}, no PR"
+        else:
+            continue
+        committed = target.get("committedDate")
+        if not committed:
             continue
         quiet = now - ih.parse_time(committed)
         if quiet > QUIET:
@@ -188,7 +214,7 @@ def r2_quiet_claims(snap: dict, now: datetime) -> list[dict]:
                     "R2",
                     snap["repo"],
                     f"branch {ref['name']}",
-                    f"draft PR #{pr['number']}, last commit {committed[:16]}Z,"
+                    f"{detail}, last commit {committed[:16]}Z,"
                     f" {quiet.days}d {quiet.seconds // 3600}h ago",
                 )
             )
@@ -293,7 +319,7 @@ def r11_branch_of_closed_issue(snap: dict, now: datetime) -> list[dict]:
     state = {i["number"]: i["state"] for i in snap["issues"]}
     out = []
     for ref in snap["refs"]:
-        m = CLAIM_BRANCH.match(ref["name"])
+        m = claims.CLAIM_BRANCH.match(ref["name"])
         if m and state.get(int(m.group(1))) == "CLOSED":
             out.append(
                 _finding(
