@@ -90,7 +90,7 @@ Closes: T1, issue-records.record, issue-records.absent-record, issue-records.ent
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 2 - Plan format carries due date, assignee, Project and per-issue contract**
+**Issue 2 - Plan format carries due date, assignee and contract**
 
 Key: plan-contract
 Priority: p1
@@ -132,7 +132,7 @@ Closes: T2
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 3 - plan-issues creates parent, sub-issues, due date, assignee, priority and Project items**
+**Issue 3 - plan-issues creates parent, sub-issues and Project items**
 
 Key: materialize
 Priority: p1

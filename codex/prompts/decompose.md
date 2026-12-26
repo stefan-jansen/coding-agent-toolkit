@@ -87,6 +87,9 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   `...`) counts as missing; `Closes:` and other field lines inside it are not its
   content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line: what the
   reviewer of the issue's PR must check.
+- An issue title has at most 60 characters and names the thing changed and what is true
+  of it afterwards ("A closed borrow window stops new orders"), without the reason or the
+  file names; those go in the body. `--strict` refuses a longer one.
 - Every issue carries a `Key: <slug>` line (lowercase letters, digits, single dashes),
   unique in the plan. `/plan-issues` finds the issue on GitHub by it, so the title may
   change later and the key may not: never edit or reuse the key of an issue that exists.

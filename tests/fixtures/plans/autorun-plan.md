@@ -26,7 +26,7 @@ Project: Agent toolkit
 
 ### Milestone: `workflow 1.9.0 - one approval, then the chain runs to a merged result`
 
-**Issue 1 - align decides interview and structure at intake, and specs carry a verification plan**
+**Issue 1 - align decides at intake; specs carry a verification plan**
 
 Key: align-intake
 Priority: p1
@@ -67,7 +67,7 @@ Closes: none
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 2 - check_plan validates Covers and Blocked by lines and spec criterion coverage**
+**Issue 2 - check_plan validates Covers and Blocked by lines**
 
 Key: plan-coverage
 Priority: p1
@@ -105,7 +105,7 @@ Closes: none
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 3 - plan-issues rewrites plan numbers to GitHub numbers and links Blocked by**
+**Issue 3 - plan-issues links Blocked by with GitHub numbers**
 
 Key: plan-numbers
 Priority: p1
@@ -180,7 +180,7 @@ Closes: none
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 5 - next-issue picks the first unblocked, unclaimed issue and claims it**
+**Issue 5 - next-issue claims the first unblocked, unclaimed issue**
 
 Key: claim
 Priority: p1
@@ -325,7 +325,7 @@ Closes: none
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 9 - global rules describe intake, structure and the unattended chain**
+**Issue 9 - Global rules describe intake and the unattended chain**
 
 Key: global-rules
 Priority: p1
@@ -358,7 +358,7 @@ Closes: none
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 
-**Issue 10 - trial run: approved spec to merged PR with no prompt in between**
+**Issue 10 - Trial run: approved spec to merged PR without a prompt**
 
 Key: trial-run
 Priority: p0
