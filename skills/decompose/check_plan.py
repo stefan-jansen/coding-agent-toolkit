@@ -68,10 +68,10 @@ MAX_LINES = 600  # added production code of one issue; more needs `one issue bec
 # `250`, `about 1,200 lines` or `200-400; one issue because ...`; not `1.2k` or `3 files`.
 ESTIMATE = re.compile(
     r"^[-*+\s]*size[*:\s]*(?:about\s+|~\s*)?(\d[\d,]*)(?:\s*(?:-|to)\s*(\d[\d,]*))?"
-    r"\s*(?:lines\b|[;(]|$)",
+    r"\s*(?:lines(?: of(?: production)? code)?\s*)?(?:[;(]|$)",
     re.I,
 )
-ONE_ISSUE = re.compile(r"\bone issue because\s+(?!<).*\w", re.I)
+ONE_ISSUE = re.compile(r"\bone issue because\b(?!\s*<).*\w", re.I)
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
