@@ -121,6 +121,60 @@ def test_gate_refuses_pending_or_failed_checks(case, expected):
     assert check_pr.gate({**pr(body), "checks": checks}, ISSUES) == expected
 
 
+def test_gate_follows_the_branchs_required_checks_when_it_has_them():
+    """Fails on a gate that refuses a PR over a check the base branch does not require.
+
+    A matrix job GitHub never schedules onto a runner lands as `cancelled` with no
+    runner and no steps, so gating every check blocks a merge the branch itself
+    would accept. The required ones are still gated, including one that is missing
+    from the head's checks altogether.
+    """
+    body = name_tests(render(7))
+    checks = {
+        "check_runs": [
+            {"name": "pytest (3.9)", "status": "completed", "conclusion": "success"},
+            {"name": "pytest (3.x)", "status": "completed", "conclusion": "cancelled"},
+        ],
+        "statuses": [{"context": "ci/lint", "state": "failure"}],
+    }
+    gated = {**pr(body), "checks": checks}
+
+    assert check_pr.gate({**gated, "required": {"pytest (3.9)"}}, ISSUES) == []
+    assert check_pr.gate({**gated, "required": {"pytest (3.x)"}}, ISSUES) == [
+        "check 'pytest (3.x)' concluded cancelled"
+    ]
+    assert check_pr.gate({**gated, "required": {"ci/lint"}}, ISSUES) == [
+        "status 'ci/lint' is failure"
+    ]
+    assert check_pr.gate({**gated, "required": {"pytest (3.9)", "build (macos, 3.12)"}}, ISSUES) == [
+        "required check 'build (macos, 3.12)' has not reported"
+    ]
+    # No readable list: every check is gated, as before.
+    assert check_pr.gate(gated, ISSUES) == [
+        "check 'pytest (3.x)' concluded cancelled",
+        "status 'ci/lint' is failure",
+    ]
+
+
+def test_required_contexts_are_none_when_absent_or_unreadable(monkeypatch):
+    """Fails on a fetch that lets an unprotected or admin-only branch gate nothing."""
+    calls = []
+
+    def rest(path, method="GET", **fields):
+        calls.append(path)
+        if "no-checks" in path:
+            return {"required_status_checks": None}
+        if "forbidden" in path:
+            raise cm.ih.GhError("404")
+        return {"required_status_checks": {"contexts": ["build (macos-latest, 3.12)"]}}
+
+    monkeypatch.setattr(check_pr.ih, "rest", rest)
+    assert check_pr.fetch_required_contexts(sb.REPO, "forbidden") is None
+    assert check_pr.fetch_required_contexts(sb.REPO, "no-checks") is None
+    assert check_pr.fetch_required_contexts(sb.REPO, "main") == {"build (macos-latest, 3.12)"}
+    assert calls and all(p.endswith("/protection") for p in calls)
+
+
 def test_milestone_closes_only_when_nothing_but_parents_is_open():
     parent = {"number": 1, "body": f"{cm.ih.PARENT_MARKER}\n### Objective"}
     sub = {"number": 2, "body": "<!-- plan-issues -->"}

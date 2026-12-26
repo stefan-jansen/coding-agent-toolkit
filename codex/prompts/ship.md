@@ -65,8 +65,12 @@ body, and remove it before merging.
    It refuses (exit 1), naming each missing item, when the PR body lacks a
    non-empty `Reuse`, `Performance` or `Tests` section, or when its `Tests`
    section leaves out a test or command that an issue it closes names, or when
-   a check run or commit status on the PR's head commit is failed, cancelled,
-   queued or still running (a repo with no checks passes). An issue
+   a check the base branch requires is failed, cancelled, queued, still running
+   or missing from the head commit altogether. A check the branch does not
+   require is not gated, so a matrix job GitHub never schedules onto a runner
+   does not block a merge the branch itself would accept; where the branch has
+   no readable required list, every check is gated (a repo with no checks
+   passes). An issue
    names one by starting a bullet of its `Tests` section with it in backticks;
    for a pytest id the test's name is enough in the PR. A section counts under
    any heading level, a bold line or a `<details><summary>` block. On a
@@ -77,10 +81,11 @@ body, and remove it before merging.
    surface the state and skip this PR. A `BEHIND` branch is updated first:
    `gh api -X PUT "repos/<owner>/<repo>/pulls/<PR>/update-branch"`, then wait
    for its checks.
-3. **Status checks green.** `check_pr.py` in gate 1 already refuses a head
-   commit whose checks are not all green, naming each one. After an
-   `update-branch` the head changes: run `check_pr.py` again once its checks
-   finish.
+3. **Required status checks green.** `check_pr.py` in gate 1 already refuses a
+   head commit whose required checks are not all green, naming each one, and
+   agrees with `mergeStateStatus` rather than holding a stricter line of its
+   own. After an `update-branch` the head changes: run `check_pr.py` again once
+   its checks finish.
 4. **No item still deferred**, before the PR that closes the milestone's last
    open issue. When the plan uses the verification regime (its issues carry
    `Closes:` lines), run:
