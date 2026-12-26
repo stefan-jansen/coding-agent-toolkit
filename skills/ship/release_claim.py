@@ -27,10 +27,11 @@ def release(repo: str, number: int, checkout: Path) -> None:
         if home == repo.lower() or head["ref"] != claims.branch(n, home):
             continue
         name = claims.branch(n)
-        target = next((r["target"] for r in claims.refs(home) if r["name"] == name), None)
-        if not target:
+        remote = si.github_remote(checkout, home)
+        sha = si.remote_branches(checkout, remote).get(name)
+        if not sha:
             return
-        if claims.commit_owner(n, target["message"]) != who:
+        if claims.commit_owner(n, claims.commit_message(home, sha)) != who:
             raise ih.GhError(f"{home} {name} no longer matches the claim owner")
         if ih.rest(f"repos/{home}/issues/{n}")["state"] != "closed":
             raise ih.GhError(f"{home}#{n} is still open")
@@ -38,8 +39,8 @@ def release(repo: str, number: int, checkout: Path) -> None:
         si.git(
             checkout,
             "push",
-            f"--force-with-lease={ref}:{target['oid']}",
-            si.github_remote(checkout, home),
+            f"--force-with-lease={ref}:{sha}",
+            remote,
             f":{ref}",
         )
 

@@ -78,6 +78,13 @@ QUERIES = {
         closingIssuesReferences(first: 50) {
           nodes { number title state repository { nameWithOwner } } }""",
     ),
+    "refs": _PAGED
+    % (
+        "ReconcileBranches",
+        "refs",
+        ', refPrefix: "refs/heads/", query: "issue-"',
+        "name target { ... on Commit { message committedDate } }",
+    ),
     "milestones": _PAGED
     % (
         "ReconcileMilestones",
@@ -111,7 +118,7 @@ query ReconcileProject($login: String!, $number: Int!, $first: Int!, $after: Str
 def read_repo(repo: str) -> dict:
     """Every node the detectors need, one paged query per connection."""
     owner, name = repo.split("/", 1)
-    snap: dict = {"repo": repo, "refs": claims.refs(repo)}
+    snap: dict = {"repo": repo}
     for conn, query in QUERIES.items():
 
         def page(after, conn=conn, query=query):

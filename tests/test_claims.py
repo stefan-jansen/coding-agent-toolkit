@@ -22,6 +22,7 @@ WHO = "host claude session-a"
 
 class Repositories:
     def __init__(self, root: Path):
+        self.calls = []
         self.root = root
         self.pulls = {APP: [], DEV: []}
         self.issues = {}
@@ -58,9 +59,6 @@ class Repositories:
                 refs.append(
                     {
                         "name": name,
-                        "associatedPullRequests": {
-                            "totalCount": sum(p["head"]["ref"] == name for p in self.pulls[repo])
-                        },
                         "target": {
                             "message": message,
                             "oid": sha,
@@ -70,11 +68,22 @@ class Repositories:
                 )
         return refs
 
-    def graphql(self, query, owner, name, **kwargs):
-        page = {"nodes": self.refs(f"{owner}/{name}"), "pageInfo": {"hasNextPage": False}}
-        return {"repository": {"refs": page}}
+    def gh(self, *args):
+        assert args[:2] != ("api", "graphql"), "claim workflow used gh api graphql"
+        if args[:2] == ("search", "prs"):
+            self.calls.append("search/prs")
+            return json.dumps(self.pulls[APP])
+        if args[:2] == ("api", "--paginate"):
+            return "\n".join(json.dumps(item) for item in self.rest(args[2]))
+        assert args[:2] == ("api", "-X")
+        fields = {}
+        for flag, field in zip(args[4::2], args[5::2]):
+            key, value = field.split("=", 1)
+            fields[key] = json.loads(value) if flag == "-F" else value
+        return json.dumps(self.rest(args[3], args[2], **fields))
 
     def rest(self, path, method="GET", **fields):
+        self.calls.append(path)
         _, owner, name, *parts = path.split("?")[0].split("/")
         repo = f"{owner}/{name}"
         resource = "/".join(parts)
@@ -97,6 +106,9 @@ class Repositories:
             return self.pulls[repo]
         if resource == "pulls/10":
             return self.pulls[repo][0]
+        if resource.startswith("git/commits/"):
+            sha = parts[-1]
+            return {"message": si.git(self.bare(repo), "log", "-1", "--format=%B", sha)}
         if resource.startswith("compare/"):
             revisions = resource.removeprefix("compare/")
             log = si.git(self.bare(repo), "log", "--reverse", "--format=%s", revisions)
@@ -117,10 +129,7 @@ class Repositories:
 @pytest.fixture
 def repos(tmp_path, monkeypatch):
     repos = Repositories(tmp_path)
-    monkeypatch.setattr(ih, "rest", repos.rest)
-    monkeypatch.setattr(ih, "rest_list", repos.rest)
-    monkeypatch.setattr(ih, "graphql", repos.graphql)
-    monkeypatch.setattr(ih, "gh", lambda *args: json.dumps(repos.pulls[APP]))
+    monkeypatch.setattr(ih, "gh", repos.gh)
     return repos
 
 
@@ -222,7 +231,9 @@ def test_existing_draft_claim_still_resumes(repos, capsys):
         draft=True,
         body=f"Closes #1.\n\n{si.CLAIM_MARKER}\nclaimed by {WHO}\n",
     )
+    repos.calls.clear()
     result = run_claim(repos, capsys, checkout=repos.second)
+    assert not any("/git/commits/" in path for path in repos.calls)
     assert result["resumed"] and result["pr"] == 10
     assert len(repos.pulls[APP]) == 1
 
@@ -258,7 +269,9 @@ def test_blocked_cross_repository_draft_supersedes_the_claim(repos, capsys):
     repos.change(claim["branch"])
     run_claim(repos, capsys, "--code-repo", APP, repo=DEV, action="--open-pr")
     event = {"cwd": str(repos.second), "session_id": "session-a"}
+    repos.calls.clear()
     answer = guard.decide(event)
+    assert repos.calls == ["search/prs"]
     assert "/pull/10" in answer["reason"] and "/issues/1" not in answer["reason"]
     repos.pulls[APP][0]["body"] += "\nBlocked: awaiting review"
     assert guard.decide(event) is None
@@ -327,3 +340,53 @@ def test_split_fetch_and_push_cannot_publish_the_other_repositories_history(repo
     with pytest.raises(ih.GhError, match="no remote"):
         si.push_claim(repos.work, APP, 1, WHO)
     assert repos.heads(APP) == ["main"]
+
+
+def test_selector_skips_unrelated_tips_and_needs_no_graphql(repos, capsys):
+    si.push_claim(repos.work, APP, 2, "other")
+    repos.calls.clear()
+    assert not run_claim(repos, capsys)["resumed"]
+    assert len(repos.calls) == 5
+    assert not any("/git/commits/" in path for path in repos.calls)
+    repos.calls.clear()
+    assert run_claim(repos, capsys, checkout=repos.second)["resumed"]
+    sha = si.git(repos.bare(APP), "rev-parse", "issue-1")
+    assert len(repos.calls) == 4
+    assert repos.calls[-1] == f"repos/{APP}/git/commits/{sha}"
+
+
+def test_stop_needs_no_graphql_and_only_searches_when_no_claim_exists(repos):
+    event = {"cwd": str(repos.second), "session_id": "session-a"}
+    assert guard.decide(event) is None
+    assert repos.calls == ["search/prs"]
+    si.push_claim(repos.work, APP, 1, WHO)
+    repos.calls.clear()
+    assert guard.decide(event)["decision"] == "block"
+    sha = si.git(repos.bare(APP), "rev-parse", "issue-1")
+    assert repos.calls == ["search/prs", f"repos/{APP}/git/commits/{sha}", f"repos/{APP}/issues/1"]
+
+
+def test_release_reads_only_the_matching_tip_without_graphql(repos):
+    si.push_claim(repos.work, DEV, 1, WHO)
+    si.push_claim(repos.work, DEV, 2, "other")
+    sha = si.git(repos.bare(DEV), "rev-parse", "issue-1")
+    repos.change(si.branch(1, DEV))
+    pr = si.open_pr(DEV, APP, repos.issues[DEV], WHO)
+    repos.pulls[APP][0]["merged"] = True
+    repos.issues[DEV]["state"] = "closed"
+    repos.calls.clear()
+    release_claim.release(APP, pr["number"], repos.work)
+    assert repos.heads(DEV) == ["issue-2", "main"]
+    assert repos.calls == [
+        f"repos/{APP}/pulls/10",
+        f"repos/{DEV}/git/commits/{sha}",
+        f"repos/{DEV}/issues/1",
+    ]
+
+
+def test_hook_does_not_read_a_shared_tip_twice(repos):
+    si.push_claim(repos.work, APP, 1, WHO)
+    si.git(repos.work, "push", "app-dev", "app/issue-1:refs/heads/issue-1")
+    repos.calls.clear()
+    assert guard.decide({"cwd": str(repos.work), "session_id": "other"}) is None
+    assert len(repos.calls) == 2

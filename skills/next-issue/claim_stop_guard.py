@@ -46,19 +46,22 @@ def claimed_prs(session_id: str) -> list[dict]:
 
 def claimed_issues(checkout: Path, session_id: str, prs: list[dict]) -> list[dict]:
     """A PR supersedes the issue as the place to record a blocker."""
-    linked = set()
+    linked: dict[str, set[str]] = {}
     for pr in prs:
         repo = "/".join(pr["url"].split("/")[3:5])
-        linked.update(keyword_refs(pr["body"], repo))
+        for home, n in keyword_refs(pr["body"], repo):
+            linked.setdefault(home, set()).add(claims.branch(n))
     issues = []
-    for repo in select_issue.github_remotes(checkout):
+    messages: dict[str, str] = {}
+    for repo, remote in select_issue.github_remotes(checkout).items():
         try:
-            for name, who in claims.owners(repo).items():
+            tips = select_issue.remote_branches(checkout, remote)
+            for name in linked.get(repo, ()):
+                tips.pop(name, None)
+            for name, who in claims.owners(repo, tips, messages).items():
                 if (who or "").split()[-2:] != ["claude", session_id]:
                     continue
                 n = int(name.removeprefix("issue-"))
-                if (repo, n) in linked:
-                    continue
                 issue = ih.rest(f"repos/{repo}/issues/{n}")
                 if issue["state"] == "open":
                     issues.append(

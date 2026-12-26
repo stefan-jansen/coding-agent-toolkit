@@ -221,7 +221,7 @@ def test_claim_goes_to_the_github_remote_when_origin_is_a_mirror(clone, tmp_path
             time.sleep(2)
         pick = si.claim_first(sb.REPO, mirror, "mirror-session", snapshot)
         assert pick[0]["number"] == number
-        assert si.branch(number) in si.remote_branches(mirror, sb.REPO)
+        assert si.branch(number) in si.remote_branches(mirror, "github")
     finally:
         release([number])
         sb.delete_issue(number)

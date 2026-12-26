@@ -12,6 +12,9 @@ the same issue and owner and opens the draft in the code repository.
 Exit 0 with a pick, 3 when nothing is ready (each open issue is listed with the
 reason), 2 on a usage, git or `gh` error.
 
+Use git and REST only. The account's shared GraphQL quota can run out while
+other sessions are working, and claims must remain available.
+
 Stdlib plus `gh`. Reuses ../backlog-review/issue_hygiene.py by relative path.
 """
 
@@ -119,9 +122,15 @@ def github_remote(checkout: Path, repo: str) -> str:
     raise GhError(f"no remote of {checkout} points at github.com/{repo}")
 
 
-def remote_branches(checkout: Path, repo: str) -> set[str]:
-    out = git(checkout, "ls-remote", "--heads", github_remote(checkout, repo), "issue-*")
-    return {line.split("refs/heads/", 1)[1] for line in out.splitlines() if "refs/heads/" in line}
+def remote_branches(checkout: Path, remote: str) -> dict[str, str]:
+    out = git(checkout, "ls-remote", "--heads", remote, "issue-*")
+    tips = {}
+    for line in out.splitlines():
+        sha, ref = line.split()
+        name = ref.removeprefix("refs/heads/")
+        if claims.CLAIM_BRANCH.fullmatch(name):
+            tips[name] = sha
+    return tips
 
 
 def open_issues(repo: str, milestone: str | None, number: int | None) -> list[dict]:
@@ -149,7 +158,7 @@ def load(
     code_repo: str | None = None,
 ) -> tuple:
     code = code_repo or repo
-    github_remote(checkout, repo)
+    remote = github_remote(checkout, repo)
     if code != repo:
         github_remote(checkout, code)
     issues = open_issues(repo, milestone, number)
@@ -166,7 +175,9 @@ def load(
         if n and (head.get("repo") or {}).get("full_name", "").lower() == code.lower():
             if (repo.lower(), n) in check_pr.keyword_refs(pr["body"], code):
                 prs[branch(n)] = pr
-    branches = claims.owners(repo, {n for n in heads.values() if branch(n) not in prs})
+    candidates = {branch(n) for n in blockers} - prs.keys()
+    tips = remote_branches(checkout, remote) if candidates else {}
+    branches = claims.owners(repo, {name: tips[name] for name in tips.keys() & candidates}, {})
     return issues, blockers, branches, prs
 
 
@@ -195,7 +206,7 @@ def push_claim(checkout: Path, repo: str, number: int, who: str) -> bool:
     )
     if proc.returncode == 0:
         return True
-    if branch(number) in remote_branches(checkout, repo):
+    if branch(number) in remote_branches(checkout, remote):
         return False
     raise GhError(f"git push {branch(number)}: {proc.stderr.strip()}")
 
