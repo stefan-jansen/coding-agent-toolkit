@@ -36,8 +36,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # Due and Assignee, plus Key, Priority and four sections for each of 2 issues.
-    assert len(warnings) == 2 + 2 * 6
+    # Due, plus Key, Priority and six sections for each of 2 issues.
+    assert len(warnings) == 1 + 2 * 8
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -61,7 +61,8 @@ REMOVALS = {
         "'Priority:",
     ),
     "due": ("Due: 2026-11-28", None, "'Due:'"),
-    "assignee": ("Assignee: stefan-jansen", None, "'Assignee:'"),
+    "problem": ("### What happens today", None, "What happens today"),
+    "reason": ("### Why change it this way?", None, "Why change it this way?"),
     "deliverable": ("### Deliverable", "**Issue 1 - Issue hygiene check**", "Deliverable"),
     "acceptance": (
         "### Acceptance criteria",
@@ -239,6 +240,8 @@ def test_two_issue_plan_without_milestone_still_fails(tmp_path):
 
 SINGLE = (PLANS / "single.md").read_text()
 SINGLE_SECTIONS = {
+    "What happens today": "A single task creates an unnecessary milestone.",
+    "Why change it this way?": "One issue can track the entire change.",
     "Deliverable": "`probe-single.txt` in the repo root.",
     "Acceptance criteria": "- `probe-single.txt` exists.",
     "Tests": "`test -f probe-single.txt` fails while the file is missing.",
@@ -333,8 +336,8 @@ def test_review_lines_parse_as_people_write_them(tmp_path, line):
 @pytest.mark.parametrize(
     "key, message",
     [
-        ("probe-one", "line 35: issue 2: key 'probe-one' is already the key of issue 1"),
-        ("Probe two", "line 35: issue 2: 'Key: Probe two' is not a slug"),
+        ("probe-one", "issue 2: key 'probe-one' is already the key of issue 1"),
+        ("Probe two", "issue 2: 'Key: Probe two' is not a slug"),
     ],
 )
 def test_shared_or_malformed_key_fails(tmp_path, key, message):
@@ -343,7 +346,8 @@ def test_shared_or_malformed_key_fails(tmp_path, key, message):
     text = (PLANS / "sandbox.md").read_text().replace("Key: probe-two", f"Key: {key}")
     proc = run(write(tmp_path, "plan.md", text))
     assert proc.returncode == 1
-    assert message in proc.stderr
+    line = next(n for n, row in enumerate(text.splitlines(), 1) if row.startswith("**Issue 2 "))
+    assert f"line {line}: {message}" in proc.stderr
 
 
 def test_a_title_over_60_characters_fails_strict(tmp_path):
