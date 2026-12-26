@@ -9,7 +9,9 @@ command that an issue it closes names, or when a check the base branch
 requires is not green. Checks the branch does not require are not gated.
 A section counts under a heading of any
 level, a bold line, or a <details><summary> block. The issues a PR closes are
-the `close/fix/resolve #N` keywords in its body and commit messages. An issue
+the `close/fix/resolve #N` keywords in its body and commit messages, also for an
+issue of another repository (`Closes owner/repo#N`); one that cannot be read refuses
+the merge (exit 2). An issue
 names a test or command by starting a bullet of its Tests section with it in
 backticks, as in `- `tests/test_x.py::test_y`: fails when ...`; the PR's Tests
 section must contain it, or for a pytest id the test's name.
@@ -38,16 +40,16 @@ KEYWORD = re.compile(
 NAMED = re.compile(r"^\s*[-*]\s+`([^`\n]+)`", re.M)
 
 
-def keyword_refs(text: str, repo: str) -> set[int]:
-    """Issue numbers in `repo` that a closing keyword in `text` names."""
-    return {
-        int(num)
-        for other, num in KEYWORD.findall(text or "")
-        if not other or other.lower() == repo.lower()
-    }
+def keyword_refs(text: str, repo: str) -> set[tuple[str, int]]:
+    """(repository, number) of each issue a closing keyword in `text` names.
+
+    The repository is lower case, since GitHub ignores case in names; `repo` is the one
+    a reference without a repository means.
+    """
+    return {((other or repo).lower(), int(num)) for other, num in KEYWORD.findall(text or "")}
 
 
-def closing_refs(pr: dict, repo: str) -> set[int]:
+def closing_refs(pr: dict, repo: str) -> set[tuple[str, int]]:
     refs = keyword_refs(pr["body"], repo)
     for message in pr["commits"]:
         refs |= keyword_refs(message, repo)
@@ -143,9 +145,8 @@ def gate(pr: dict, issues: list[dict]) -> list[str]:
     for issue in sorted(issues, key=lambda i: i["number"]):
         for item in named_evidence(issue.get("body")):
             if not mentioned(item, tests):
-                problems.append(
-                    f"PR Tests section does not name `{item}` from issue #{issue['number']}"
-                )
+                ref = issue.get("ref") or f"#{issue['number']}"
+                problems.append(f"PR Tests section does not name `{item}` from issue {ref}")
     return problems
 
 
@@ -163,7 +164,10 @@ def fetch(repo: str, number: int) -> tuple[dict, list[dict]]:
         "checks": fetch_checks(repo, raw["head"]["sha"]),
         "required": fetch_required_contexts(repo, raw["base"]["ref"]),
     }
-    issues = [ih.rest(f"repos/{repo}/issues/{n}") for n in sorted(closing_refs(pr, repo))]
+    issues = []
+    for home, n in sorted(closing_refs(pr, repo)):
+        ref = f"#{n}" if home == repo.lower() else f"{home}#{n}"
+        issues.append({**ih.rest(f"repos/{home}/issues/{n}"), "ref": ref})
     return pr, issues
 
 
@@ -186,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
                     "repo": args.repo,
                     "pr": args.pr,
                     "milestone": (pr["milestone"] or {}).get("title"),
-                    "closes": [i["number"] for i in issues],
+                    "closes": [i["ref"] for i in issues],
                     "problems": problems,
                 },
                 indent=2,
