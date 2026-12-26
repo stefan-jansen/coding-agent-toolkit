@@ -102,9 +102,10 @@ deliver the part that has its own check, and move the rest to a new issue:
    with a new `Key:` and `Blocked by:` this one. Give a later issue that needs the rest
    a `Blocked by:` the new one. After a one-issue plan, write the rest as a one-issue
    plan of its own.
-2. Run the checks plan-issues runs before `--apply`, with `check_plan.py --strict`.
-   Clear every line about an issue you wrote or changed; an older plan may still lack
-   fields in the others.
+2. Run `check_plan.py --strict` and clear every line about an issue you wrote or changed;
+   an older plan may still lack fields in the others. When its issues have `Closes:`
+   lines, also run `verification premises check`, `verification claims list` and
+   `verification closure check` on the plan.
 3. Run `materialize.py --apply` from the plan-issues skill directly. The skill itself
    would start another next-issue. It creates only the new issue and its links. After a
    one-issue plan, link the two yourself, or the rest can be picked up too early:
@@ -113,6 +114,7 @@ deliver the part that has its own check, and move the rest to a new issue:
 4. Once the new issue exists, reduce this issue's body on GitHub to match the plan (REST
    `PATCH`), since nothing later edits the text of an existing issue. Keep its Plan
    reference footer and `<!-- plan-issues` markers, by which later runs recognise it.
+   In the text above the footer, name other issues by their GitHub numbers.
 5. Finish this issue on the claim you hold. Name the split in your report.
 
 **Fail-loud means fail-atomic**: when an error path raises (e.g. `ValueError`
