@@ -8,8 +8,9 @@ creates the issue alone. Exits 1 and names the offending line on a shape
 violation, including a
 `Blocked by:` line that names a missing issue, the issue itself, or a cycle, and
 a `Key:` that is not a slug or that two issues share. The issue-contract
-fields (plan-level `Due:` and `Assignee:`; per issue `Key:`, `Priority:`, the
-`Deliverable`, `Acceptance criteria`, `Tests` and `Review` sections, and the
+fields (plan-level `Due:`; per issue `Key:`, `Priority:`, the
+`What happens today`, `Why change it this way?`, `Deliverable`,
+`Acceptance criteria`, `Tests` and `Review` sections, and the
 `Behaviour:`, `Files:` and `Risk:` lines of `Review`, which say what the
 reviewer must check) print one warning each when missing and leave the exit
 code at 0, so a plan written before the contract still materialises;
@@ -53,7 +54,14 @@ COVERS = re.compile(r"^Covers:\s*(.*?)\s*$")
 BLOCKED_BY = re.compile(r"^Blocked by:\s*(.*?)\s*$")
 SPEC_CRITERION = re.compile(r"^(\d+)\.\s")
 VERIFICATION_ROW = re.compile(r"^\|\s*(\d+)\s*\|")
-ISSUE_SECTIONS = ("Deliverable", "Acceptance criteria", "Tests", "Review")
+ISSUE_SECTIONS = (
+    "What happens today",
+    "Why change it this way?",
+    "Deliverable",
+    "Acceptance criteria",
+    "Tests",
+    "Review",
+)
 # What the reviewer must check, one line each in the Review section.
 REVIEW_LINES = {
     name: re.compile(rf"^(?:[-*+]\s+)?\**{word}(?:\**:|:\**)\s*[^\s*]", re.I)
@@ -308,7 +316,7 @@ def contract_warnings(lines: list[str]) -> list[str]:
     out: list[str] = []
     fields = plan["fields"]
     for name in PLAN_FIELDS:
-        if name not in fields and name != "Project":
+        if name not in fields and name not in ("Project", "Assignee"):
             out.append(f"plan: no '{name}:' line before the milestone heading")
     if "Due" in fields:
         try:

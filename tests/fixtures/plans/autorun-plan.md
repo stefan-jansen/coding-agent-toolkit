@@ -33,6 +33,14 @@ Priority: p1
 Covers: 1, 2
 Premises: none - edits skill text and a template; computes over no data.
 
+### What happens today
+
+New work starts with the wrong scope.
+
+### Why change it this way?
+
+Choose the structure before decomposition.
+
 ### Deliverable
 
 - `skills/align/SKILL.md` and `codex/prompts/align.md`: an intake section before
@@ -74,6 +82,14 @@ Priority: p1
 Covers: 2
 Premises: none - parses Markdown structure only.
 
+### What happens today
+
+An acceptance criterion can disappear.
+
+### Why change it this way?
+
+Require numbered coverage and valid dependencies.
+
 ### Deliverable
 
 - `skills/decompose/check_plan.py`: parse `Covers:` and `Blocked by:` lines per issue
@@ -112,6 +128,14 @@ Priority: p1
 Covers: 3
 Blocked by: Issue 2
 Premises: none - maps plan numbers to issue numbers it created.
+
+### What happens today
+
+Local numbering differs from GitHub.
+
+### Why change it this way?
+
+Resolve dependencies after creating issues.
 
 ### Deliverable
 
@@ -154,6 +178,14 @@ Covers: 6
 Blocked by: Issue 2
 Premises: none - branches on the issue count of a parsed plan.
 
+### What happens today
+
+Small changes create unnecessary project records.
+
+### Why change it this way?
+
+A standalone issue can represent a single change.
+
 ### Deliverable
 
 - `check_plan.py`: a plan with exactly one issue may omit the milestone heading.
@@ -187,6 +219,14 @@ Priority: p1
 Covers: 4
 Blocked by: Issue 3
 Premises: none - reads issue state from the GitHub API.
+
+### What happens today
+
+Two hosts can claim the same task.
+
+### Why change it this way?
+
+Reserve each branch atomically.
 
 ### Deliverable
 
@@ -223,6 +263,14 @@ Priority: p1
 Covers: 2
 Premises: none - compares text of a PR body with text of issue bodies.
 
+### What happens today
+
+Incomplete tests can pass review.
+
+### Why change it this way?
+
+Check the requested evidence before merging.
+
 ### Deliverable
 
 `skills/ship/check_pr.py`: each backticked test id or command in a closing issue's
@@ -254,6 +302,14 @@ Priority: p0
 Covers: 3, 7
 Blocked by: Issue 1, Issue 2, Issue 3, Issue 4, Issue 5, Issue 6
 Premises: none - edits skill text.
+
+### What happens today
+
+The chain can pause after approval.
+
+### Why change it this way?
+
+State the same continuation rules in both hosts.
 
 ### Deliverable
 
@@ -292,6 +348,14 @@ Priority: p1
 Covers: 5
 Blocked by: Issue 5
 Premises: none - reads GitHub and local process state; no dataset.
+
+### What happens today
+
+Interrupted work can be forgotten.
+
+### Why change it this way?
+
+Detect stalled milestones on each machine.
 
 ### Deliverable
 
@@ -333,6 +397,14 @@ Covers: 1, 3
 Blocked by: Issue 7
 Premises: none - documentation of rules.
 
+### What happens today
+
+Sessions use inconsistent intake rules.
+
+### Why change it this way?
+
+Publish the same entry conditions.
+
 ### Deliverable
 
 `~/dotfiles` AGENTS.md (served as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`):
@@ -365,6 +437,14 @@ Priority: p0
 Covers: 3, 4, 7
 Blocked by: Issue 7, Issue 8
 Premises: none - an end-to-end run on a sandbox repo.
+
+### What happens today
+
+Individual checks can miss a broken handoff.
+
+### Why change it this way?
+
+Exercise the complete flow in a sandbox.
 
 ### Deliverable
 

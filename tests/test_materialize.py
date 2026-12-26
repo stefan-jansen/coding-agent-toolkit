@@ -555,3 +555,21 @@ def test_one_issue_plan_never_retitles_another_plans_issue(monkeypatch, tmp_path
     assert apply_offline(fake, plan) == 1
     assert "from another plan file" in capsys.readouterr().err
     assert titles_and_keys(fake) == {1: ("Single probe issue", "probe-single")}
+
+
+@pytest.mark.parametrize("login", [None, "review-owner"])
+def test_issue_explains_request_without_default_assignment(monkeypatch, tmp_path, login):
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    text = (PLANS / "single.md").read_text()
+    text = re.sub(r"^Assignee: .*\n", "", text, flags=re.M)
+    if login:
+        text = f"Assignee: {login}\n" + text
+    plan = tmp_path / "plan.md"
+    plan.write_text(text)
+    assert not materialize.load_plan(plan, None, None)["warnings"]
+    materialize.main(["--repo", fake_github.REPO, "--plan", str(plan), "--apply"])
+    (issue,) = fake.issues.values()
+    assert issue["assignees"] == ([login] if login else [])
+    body = issue["body"]
+    assert body.index("### What happens today") < body.index("### Why change it this way?")
+    assert body.index("### Why change it this way?") < body.index("### Deliverable")

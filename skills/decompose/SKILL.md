@@ -54,7 +54,6 @@ JSON schema and no structured-output mode is involved.
 ## <optional free-form sections: context, findings, architecture, verification>
 
 Due: <YYYY-MM-DD>
-Assignee: <GitHub login>
 Project: <GitHub Project title>    (only when the product has one)
 
 ### Milestone: `<version> - <title>`
@@ -65,6 +64,14 @@ Key: <slug>
 Priority: p1
 Covers: <spec criterion numbers>
 Blocked by: Issue <N>    (only when gated)
+
+### What happens today
+
+<Describe what a user encounters, the evidence and the consequence.>
+
+### Why change it this way?
+
+<Explain why the proposed approach addresses the problem and its main tradeoff.>
 
 ### Deliverable
 
@@ -107,14 +114,14 @@ Hard rules:
 
 Issue contract (`plan-issues` turns these into GitHub fields):
 
-- `Due:`, `Assignee:` and `Project:` each sit on a line of their own before the
-  milestone heading. `Due` becomes the milestone's due date; `Assignee` is the
-  human accountable for every issue (default `stefan-jansen`), not the agent
-  session; `Project` names the one GitHub Project per client or product, and
-  is left out when the spec names none.
+- Put `Due:` before the milestone heading. Add `Project:` for the product's existing
+  Project. Omit `Assignee:` by default. Include it only for an explicitly named
+  person responsible for every issue. Record the delivery role separately in the body.
+- Each issue must stand alone. Explain the current behavior, who it affects and
+  why the change helps before giving implementation instructions.
 - Every issue carries a `Priority: p0`, `p1` or `p2` line (p0 blocks other work,
-  p1 belongs in this milestone, p2 can slip) and four `###` sections:
-  `Deliverable`, `Acceptance criteria`, `Tests` and `Review`. A section holding
+  p1 belongs in this milestone, p2 can slip) and six `###` sections:
+  `What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` and `Review`. A section holding
   nothing but blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`,
   `...`) counts as missing; `Closes:` and other field lines inside it are not its
   content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line: what the

@@ -52,7 +52,7 @@ handoff / continue - at any session, host, or day boundary
 |---|---|
 | `align` | Surveys the codebase / prior work read-only, then interrogates you into `spec.md` - a verifiable end-state aligned to both your intent and what already exists. Seed it from a brief and it asks only what the brief left open. |
 | `decompose` | Breaks the spec into issues a reviewer can check in one sitting (`plan.md`), each carrying the issue contract below; `check_plan.py --strict` validates it. Named `decompose` because `/plan` is Claude Code's built-in plan mode. |
-| `plan-issues` | Creates the milestone with its due date and the spec's objective, one issue per chunk with assignee and priority, the blocked-by links that order them, and the GitHub Project items with Status and Target date. Dry-run by default; `--apply` to write; a re-run creates nothing. |
+| `plan-issues` | Creates the milestone with its due date and the spec's objective, one issue per chunk with priority and an optional human assignee, the blocked-by links that order them, and the GitHub Project items with Status and Target date. Dry-run by default; `--apply` to write; a re-run creates nothing. |
 | `next-issue` | Claims the first ready issue (open, blockers closed, no branch yet, in plan order) by pushing branch `issue-<N>` with a draft PR, so two sessions never take the same issue; then implementation, tests, and a PR whose body carries Reuse, Performance and Tests sections. |
 | `ship` | Merges each ready issue PR whose gate passes: the three sections, and every test or command its issue names. Closes the milestone once none of its issues is open. In a Claude session the plugin's merge guard runs the same gate on any other merge. |
 | `backlog-review` | Puts every open issue of a repo or Project in one class (complete, missing fields, stale, likely duplicate), lists overdue milestones, and applies only the closures you approve. |
@@ -74,8 +74,8 @@ when it belongs to a multi-issue plan, and a non-empty `Acceptance criteria`
 section.
 `skills/backlog-review/issue_hygiene.py --repo <owner/name>` (or
 `--project <owner/number>`) lists each issue that lacks one and exits 1. The
-plan carries these fields (`Due:`, `Assignee:`, `Project:`, and per issue
-`Priority:` with `Deliverable`, `Acceptance criteria`, `Tests` and `Review`
+plan carries these fields (`Due:`, optional `Assignee:` and `Project:`, and per issue
+`Priority:` with `What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` and `Review`
 sections), so they reach GitHub without hand-editing. Each plan issue also has a
 `Key: <slug>` line, by which `plan-issues` finds its GitHub issue after a title change.
 

@@ -13,7 +13,7 @@ issue contract on GitHub:
 - a milestone with the plan's due date, whose description holds the spec's
   objective and the paths of the spec and the plan;
 - one issue per plan issue, in the milestone, marked `<!-- plan-issues -->`,
-  with the plan's assignee, its `priority:` label and its `Key:` as a marker line
+  with any explicit assignee, its `priority:` label and its `Key:` as a marker line
   (`<!-- plan-issues:key=<slug> -->`);
 - plan references in issue bodies (`Issue 2`, `Issues 2-4`, `Issues 2 and
   3`) rewritten to GitHub numbers, the **Plan reference** footer, code spans and
@@ -30,6 +30,9 @@ title, `Due:` and `Project:`; each run adds its issues to the one Project.
 Permissions: the `gh` token needs write access to the repository (issues,
 labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
 `materialize.py` checks the `project` scope before it writes anything.
+
+Omit `Assignee:` unless a specific human has taken responsibility for all issues.
+Keep the problem and rationale in each issue before the deliverable.
 
 ## Arguments
 
@@ -48,8 +51,8 @@ python3 <toolkit>/skills/decompose/check_plan.py <plan-path>
 ```
 
 A shape failure aborts with the line; a key that is no slug or that two issues
-share is one. Missing `Due:`, `Assignee:`, `Key:`, `Priority:`,
-`Deliverable`, `Acceptance criteria`, `Tests` or `Review` print as warnings;
+share is one. Missing `Due:`, `Key:`, `Priority:`,
+`What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` or `Review` print as warnings;
 an old plan still materialises and the gaps show in the hygiene report.
 
 ## Dry-run (default)
@@ -75,7 +78,7 @@ python3 <toolkit>/skills/plan-issues/materialize.py --repo <owner/name> --plan <
 ```
 
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
-(align's intake chose "one issue") becomes one issue with the plan's assignee,
+(align's intake chose "one issue") becomes one issue with any explicit assignee,
 priority label and Project item, marked `<!-- plan-issues:single -->`, matched among
 the repo's one-issue plans by key. No milestone.
 

@@ -12,6 +12,14 @@ Project: Workflow sandbox
 Key: probe-single
 Priority: p2
 
+### What happens today
+
+A single task creates an unnecessary milestone.
+
+### Why change it this way?
+
+One issue can track the entire change.
+
 ### Deliverable
 
 `probe-single.txt` in the repo root.

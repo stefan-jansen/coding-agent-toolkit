@@ -13,6 +13,14 @@ Project: Workflow sandbox
 Key: select-one
 Priority: p1
 
+### What happens today
+
+Two sessions can pick the same task.
+
+### Why change it this way?
+
+One branch identifies a unique claim.
+
 ### Deliverable
 
 `select-one.txt`.
@@ -35,6 +43,14 @@ Priority: p1
 
 Key: select-two
 Priority: p1
+
+### What happens today
+
+A dependent task could start too early.
+
+### Why change it this way?
+
+Check open blockers before selecting work.
 
 ### Deliverable
 
@@ -59,6 +75,14 @@ Priority: p1
 Key: select-three
 Priority: p1
 Blocked by: Issue 1
+
+### What happens today
+
+The first task may already be taken.
+
+### Why change it this way?
+
+Allow another independent task to proceed.
 
 ### Deliverable
 
