@@ -120,17 +120,24 @@ tells you**. The skill's job is to set the boundaries.
    `spec.md` it references via the "Plan reference" footer.
 2. **Stop when the work outgrows its issue**: more than 600 added lines of production
    code, or more than 300 and twice the `Size:` line, unless that line says
-   `one issue because`. Count them with `git diff --numstat <default>...HEAD` before each
-   push. Then deliver the part that has its own check, and move the rest to a new issue:
+   `one issue because`. Count them before each push: fetch, then add up the added lines
+   of the production files in `git diff --numstat "$GH_REMOTE/<default>...HEAD"`. Then
+   deliver the part that has its own check, and move the rest to a new issue:
 
    1. In `plan.md`, reduce this issue to that part and append the rest as the last issue,
       with a new `Key:` and `Blocked by:` this one. Give a later issue that needs the rest
       a `Blocked by:` the new one. After a one-issue plan, write the rest as a one-issue
       plan of its own.
-   2. Run `check_plan.py --strict`, then plan-issues with `--apply`. It creates only the
-      new issue and its links.
-   3. Change this issue's body on GitHub to match the plan (REST `PATCH`), since
-      plan-issues never edits the text of an existing issue. Name the split in your report.
+   2. Run `check_plan.py --strict` and clear every line about an issue you wrote or
+      changed; an older plan may still lack fields in the others.
+   3. Change this issue's body on GitHub to match the plan (REST `PATCH`), since nothing
+      later edits the text of an existing issue.
+   4. Run `materialize.py --apply` from the plan-issues skill directly. The skill itself
+      would start another next-issue. It creates only the new issue and its links. After a
+      one-issue plan, link the two yourself, or the rest can be picked up too early:
+      `gh api repos/<owner>/<repo>/issues/<new>/dependencies/blocked_by -F issue_id=<id>`,
+      with the `id` field of this issue, not its number.
+   5. Finish this issue on the claim you hold. Name the split in your report.
 3. **Honor fail-loud-means-fail-atomic.** If your implementation has an error
    path that raises, no prior step in the same logical operation should be
    half-applied. Prefer a validation pre-pass before any state mutation.

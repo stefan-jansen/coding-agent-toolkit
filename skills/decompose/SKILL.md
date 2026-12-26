@@ -121,7 +121,7 @@ Issue contract (`plan-issues` turns these into GitHub fields):
   content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line, what the
   reviewer of the issue's PR must check, and a `Size:` line: the estimated added
   lines of production code, without tests, documents and generated files (`0` when
-  there are none). Above 600 the line also says `one issue because <reason>`.
+  there are none), as `250` or `200-400`. Above 600 the line also says `one issue because <reason>`.
 - An issue title has at most 60 characters and names the thing changed and what is true
   of it afterwards ("A closed borrow window stops new orders"), without the reason or the
   file names; those go in the body. `--strict` refuses a longer one.

@@ -65,8 +65,13 @@ REVIEW_LINES = {
     )
 }
 MAX_LINES = 600  # added production code of one issue; more needs `one issue because <reason>`
-LINES = re.compile(r"\d[\d,]*")
-ONE_ISSUE = re.compile(r"\bone issue because\s+\w", re.I)
+# `250`, `about 1,200 lines` or `200-400; one issue because ...`; not `1.2k` or `3 files`.
+ESTIMATE = re.compile(
+    r"^[-*+\s]*size[*:\s]*(?:about\s+|~\s*)?(\d[\d,]*)(?:\s*(?:-|to)\s*(\d[\d,]*))?"
+    r"\s*(?:lines\b|[;(]|$)",
+    re.I,
+)
+ONE_ISSUE = re.compile(r"\bone issue because\s+(?!<).*\w", re.I)
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
@@ -312,12 +317,13 @@ def coverage_errors(plan: dict, spec_lines: list[str]) -> list[str]:
 
 def size_problem(line: str) -> str | None:
     """What is wrong with the `Size:` line of a Review section."""
-    lines = [int(n.replace(",", "")) for n in LINES.findall(ONE_ISSUE.split(line)[0])]
-    if not lines:
-        return "names no number of lines"
-    if max(lines) > MAX_LINES and not ONE_ISSUE.search(line):
+    estimate = ESTIMATE.match(line)
+    if not estimate:
+        return "does not start with a number of lines, such as 'Size: 250' or 'Size: 200-400'"
+    most = max(int(n.replace(",", "")) for n in estimate.groups() if n)
+    if most > MAX_LINES and not ONE_ISSUE.search(line):
         return (
-            f"is {max(lines)}, more than {MAX_LINES}: split the issue, "
+            f"is {most}, more than {MAX_LINES}: split the issue, "
             "or add 'one issue because <reason>'"
         )
     return None

@@ -335,8 +335,14 @@ def test_a_review_line_without_content_does_not_count(tmp_path, line):
         ("- Size: 1,200", "is 1200, more than 600"),
         ("- Size: 400-900", "is 900, more than 600"),
         ("- Size: 900; one issue because", "is 900, more than 600"),
-        ("- Size: small", "names no number of lines"),
-        ("- Size: one issue because 3 files change", "names no number of lines"),
+        ("- Size: 900; one issue because <reason>", "is 900, more than 600"),
+        ("- Size: 900; one issue because `pytest -q` proves the rename", None),
+        ("- Size: 200 to 400 lines (3 files, 900 with tests)", None),
+        ("- Size: small", "does not start with a number of lines"),
+        ("- Size: unknown (3 files)", "does not start with a number of lines"),
+        ("- Size: 3 files", "does not start with a number of lines"),
+        ("- Size: about 1.2k lines", "does not start with a number of lines"),
+        ("- Size: one issue because 3 files change", "does not start with a number of lines"),
     ],
 )
 def test_a_large_issue_is_split_or_says_why_not(tmp_path, line, problem):
