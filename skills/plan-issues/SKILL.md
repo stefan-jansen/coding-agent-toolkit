@@ -13,7 +13,7 @@ issue:
 
 - a **milestone** with the plan's due date, whose description holds the spec's
   objective and the paths of the spec and the plan;
-- one **issue** per planned issue, in the milestone, with the plan's assignee,
+- one **issue** per planned issue, in the milestone, with any explicit assignee,
   its `priority:` label and the `<!-- plan-issues -->` marker;
 - a GitHub "blocked by" link for each `Blocked by:` line, which sets the order;
 - every issue on the plan's **GitHub Project**, with Status and Target date set.
@@ -30,6 +30,9 @@ labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
 This step is **host-neutral**: same contract on Claude and Codex. The work is
 done by `materialize.py` beside this file (stdlib plus `gh`); you run it and
 report.
+
+Omit `Assignee:` unless a specific human has taken responsibility for all issues.
+Keep the problem and rationale in each issue before the deliverable.
 
 ## Arguments
 
@@ -58,7 +61,6 @@ The `decompose` step produces this shape and validates it with
 
 ```
 Due: 2026-12-15
-Assignee: <login>
 Project: <GitHub Project title>
 
 ### Milestone: `<version> - <title>`
@@ -67,6 +69,14 @@ Project: <GitHub Project title>
 
 Key: <slug>
 Priority: p1
+
+### What happens today
+
+<Describe what a user encounters, the evidence and the consequence.>
+
+### Why change it this way?
+
+<Explain why the proposed approach addresses the problem and its main tradeoff.>
 
 ### Deliverable
 ### Acceptance criteria
@@ -149,7 +159,7 @@ A milestone an earlier version of this step created has a parent issue
 for a plan issue; `ship` closes it with the milestone.
 
 **One-issue plan.** A plan with exactly one issue and no `### Milestone:` heading
-(align's intake chose "one issue") becomes one issue with the plan's assignee,
+(align's intake chose "one issue") becomes one issue with any explicit assignee,
 priority label and Project item, marked `<!-- plan-issues:single -->`, matched among
 the repo's one-issue plans by key as in step 3. No milestone.
 

@@ -31,6 +31,14 @@ Project: Agent toolkit
 Key: hygiene-check
 Priority: p1
 
+### What happens today
+
+Incomplete issues hide missing decisions.
+
+### Why change it this way?
+
+Report missing fields before work starts.
+
 ### Deliverable
 
 `skills/backlog-review/issue_hygiene.py` (stdlib plus `gh`):
@@ -96,6 +104,14 @@ Closes: T1, issue-records.record, issue-records.absent-record, issue-records.ent
 Key: plan-contract
 Priority: p1
 
+### What happens today
+
+A plan loses metadata when converted to issues.
+
+### Why change it this way?
+
+Structured fields preserve the same contract.
+
 ### Deliverable
 
 **`check_plan.py`:**
@@ -140,6 +156,14 @@ Key: materialize
 Priority: p1
 
 Gated on issues 1 and 2.
+
+### What happens today
+
+Tasks lose their ordering on GitHub.
+
+### Why change it this way?
+
+A shared milestone and dependencies preserve it.
 
 ### Deliverable
 
@@ -192,6 +216,14 @@ Priority: p1
 
 Gated on issue 1.
 
+### What happens today
+
+Merges can omit proof of reproduction.
+
+### Why change it this way?
+
+Check the tests against the original issue.
+
 ### Deliverable
 
 **`next-issue`:** the draft PR body carries Reuse, Performance and Tests sections, filled from the work done:
@@ -241,6 +273,14 @@ Key: backlog-review
 Priority: p1
 
 Gated on issue 1.
+
+### What happens today
+
+Stale claims can make the backlog misleading.
+
+### Why change it this way?
+
+Reconcile issue state against branches and pull requests.
 
 ### Deliverable
 
@@ -303,6 +343,14 @@ Key: codex-prompts
 Priority: p2
 
 Gated on issues 2-5.
+
+### What happens today
+
+The two hosts can give different instructions.
+
+### Why change it this way?
+
+Keep one contract across the prompts.
 
 ### Deliverable
 

@@ -14,6 +14,14 @@ Project: Workflow sandbox
 Key: probe-one
 Priority: p1
 
+### What happens today
+
+An approved plan can remain local.
+
+### Why change it this way?
+
+A real issue makes the task visible.
+
 ### Deliverable
 
 `probe-one.txt` in the repo root.
@@ -40,6 +48,14 @@ Gated on issue 1: needs Issue 1's file, quoted as "Issue 1" and `Issue 1` here.
 Key: probe-two
 Priority: p2
 Blocked by: Issue 1
+
+### What happens today
+
+A second run can duplicate the first issue.
+
+### Why change it this way?
+
+Stable keys identify existing records.
 
 ### Deliverable
 
