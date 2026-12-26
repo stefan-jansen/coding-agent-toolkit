@@ -48,7 +48,7 @@ subsection per invariant, each instance with its R-number:
 
 | R-number | Reported when |
 |---|---|
-| R2 | branch `issue-<N>` has an open draft PR and its head commit's committer date is more than 24 hours old |
+| R2 | an open issue has a claim commit on `issue-<N>` with no PR, or a draft PR, and the latest commit is over 24 hours old. For a linked draft in another repository use its head commit |
 | R3 | a merged PR closes an issue that is open |
 | R4 | an issue closed as completed is closed by no merged PR |
 | R5 | a closed parent issue has an open sub-issue |

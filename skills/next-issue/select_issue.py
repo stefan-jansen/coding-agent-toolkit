@@ -101,14 +101,15 @@ def git(checkout: Path, *args: str) -> str:
 
 
 def github_remotes(checkout: Path) -> dict[str, str]:
-    """Map each GitHub repository to a remote that pushes there."""
-    remotes = {}
+    """Use only remotes whose fetch URL and every push URL agree on the repository."""
+    targets: dict[str, set[str]] = {}
     for line in git(checkout, "remote", "-v").splitlines():
-        name, address, direction = line.split()[:3]
+        name, address = line.split()[:2]
         match = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", address, re.I)
-        if match and direction == "(push)":
-            remotes[match[1].lower()] = name
-    return remotes
+        targets.setdefault(name, set()).add(match[1].lower() if match else "")
+    return {
+        repo: name for name, repos in targets.items() if len(repos) == 1 for repo in repos if repo
+    }
 
 
 def github_remote(checkout: Path, repo: str) -> str:
@@ -126,7 +127,7 @@ def remote_branches(checkout: Path, repo: str) -> set[str]:
 def open_issues(repo: str, milestone: str | None, number: int | None) -> list[dict]:
     if number is not None:
         issue = ih.rest(f"repos/{repo}/issues/{number}")
-        return [issue] if issue["state"] == "open" else []
+        return [issue] if issue["state"] == "open" and "pull_request" not in issue else []
     found = [
         m
         for m in ih.rest_list(f"repos/{repo}/milestones?state=open&per_page=100")

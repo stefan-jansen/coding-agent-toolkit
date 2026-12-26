@@ -8,7 +8,7 @@ contract as the Claude `next-issue` skill
 ---
 
 Run the NEXT-ISSUE step. Claim ONE ready issue of the active milestone of the
-current GitHub repo by pushing branch `issue-<N>`, implement it there, and
+issue repository by pushing branch `issue-<N>`, implement it in the code repository, and
 deliver it as one PR that closes it. Host-neutral: same contract on Claude and
 Codex.
 
@@ -16,7 +16,8 @@ Codex.
 
 Parse from the user's invocation (any order):
 
-- `--repo <owner/name>` - defaults to current repo from
+- `--code-repo <owner/name>` - code and PR repository, defaults to `--repo`.
+- `--repo <owner/name>` - issue repository, defaults to current repo from
   `gh repo view --json nameWithOwner --jq .nameWithOwner`.
 - `--milestone <title>` - defaults to the most recently active open milestone.
 - `--issue <N>` - defaults to the first ready issue; also how a one-issue plan,
@@ -26,6 +27,8 @@ Parse from the user's invocation (any order):
 **Act by default** (no `--apply` flag). `--dry-run` is the preview.
 
 ## Resolve milestone
+
+With `--issue`, skip this step. Otherwise use the issue repository.
 
 ```bash
 gh api "repos/<owner>/<repo>/milestones?state=open" --jq '.[].title'
@@ -41,50 +44,45 @@ gh api "repos/<owner>/<repo>/milestones?state=open" --jq '.[].title'
 `select_issue.py` picks and claims; never pick by hand. `<who>` names this
 machine and session: `"$(hostname -s) codex <session id>"`.
 
-```bash
-python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --milestone "<title>" --claim --who "<who>"
-python3 <toolkit>/skills/next-issue/select_issue.py --repo <owner>/<repo> --issue <N> --claim --who "<who>"   # one issue
-```
-
-Ready = open, not a parent issue an earlier plan-issues created
-(`<!-- plan-issues:parent -->`; `/ship` closes it with the milestone), every
-"blocked by" issue closed, no `issue-<N>` branch
-on the remote. The pick is the first ready issue in plan order (the Plan
-reference footer's `Issue N`); a claim this session already holds (PR says
-`claimed by <who>`) is resumed first. `--claim` pushes `issue-<N>` from the
-default branch with one empty commit `claim #<N> by <who>`, without force, and
-opens a draft PR (plain where drafts are unavailable) whose body is
-`Closes #<N>.` plus the claim marker. Git refuses a second push of the branch,
-so of two concurrent claims one wins; the loser moves on by itself. Exit 3 =
-nothing ready: report each listed reason and stop. Never take over or delete
-another session's branch.
-
-A claim held is work owed. End a turn with a claimed PR open only when the work
-cannot go on without a person or an event this session cannot cause (a stop
-condition below, an expired credential, a review verdict). Then add one line
-`Blocked: <what is needed, from whom>` to the PR body and say the same in the
-reply; remove the line when the work resumes. In a Claude session the plugin's
-Stop hook (`claim_stop_guard.py`) refuses to end the turn while a PR claimed by
-this session has no such line, unless a background task or scheduled wakeup of
-the session is pending.
-
-## GitHub remote
-
-`origin` can be a fork or a local mirror. Use the remote whose URL is
-`<owner>/<repo>` for every fetch and push; abort if none matches:
+Run from the code checkout. Configure a GitHub remote for each repository.
+Repeat the same arguments and identity when resuming in another checkout.
 
 ```bash
-GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
+python3 <toolkit>/skills/next-issue/select_issue.py --repo <issues> --code-repo <code> --milestone "<title>" --claim --who "<who>"
+python3 <toolkit>/skills/next-issue/select_issue.py --repo <issues> --code-repo <code> --issue <N> --claim --who "<who>"
 ```
 
-## Branch (one branch and one PR per issue)
+A ready issue is open, has no open blockers, has no `issue-<N>` branch in
+the issue repository and lacks the legacy parent marker `<!-- plan-issues:parent -->`.
+The selector resumes this session's claim first, by commit or by an existing
+PR marked `claimed by <who>`. Otherwise it takes the first ready issue in plan
+order (the Plan reference footer's `Issue N`).
 
-```bash
-git fetch "$GH_REMOTE" issue-<N>
-git switch issue-<N> 2>/dev/null || git switch -c issue-<N> --track "$GH_REMOTE/issue-<N>"
-```
+`--claim` creates `issue-<N>` from the issue repository's default branch with
+the empty commit `claim #<N> by <who>` and opens no PR. Git allows only one
+creator. Other sessions try the next ready issue. Exit 3 means nothing is ready.
+Report the listed reasons and stop. Never take over or delete a stale claim.
 
-Never commit to default branch.
+End a turn holding a claim only when a person or an external event must unblock
+it. Add `Blocked: <what is needed, from whom>` to the issue body before a PR
+exists or to the PR body afterwards. Say the same in the reply and remove the
+line on resumption. Claude's Stop hook (`claim_stop_guard.py`) checks open PRs
+and claims on the checkout's GitHub remotes unless a task or wakeup is pending.
+
+## Code branch
+
+Use the printed code branch as `BRANCH`. Set `GH_REMOTE` to the code repository's
+remote in `git remote -v` and verify both URLs. `origin` may be a fork or mirror.
+Run `git fetch "$GH_REMOTE"` and choose one of the following.
+
+- For the original `issue-<N>` or a resumed code branch, use `git switch "$BRANCH"`
+  or `git switch -c "$BRANCH" --track "$GH_REMOTE/$BRANCH"` if absent locally.
+- For a new `issue-<N>-from-<owner>/<issue-repo>`, run
+  `git switch -c "$BRANCH" "$GH_REMOTE/<default>"`. Keep issue history out of it.
+
+Never commit to the default branch. Across repositories use
+`Closes <owner>/<issue-repo>#<N>.` wherever the templates show `Closes #<N>.`
+Write commit messages and PR evidence without copying private titles or text.
 
 ## Implement
 
@@ -129,7 +127,7 @@ red.
 
 ## Commit
 
-Commit as you go on `issue-<N>`; the PR is squash-merged into one commit with
+Commit as you go on the code branch; the PR is squash-merged into one commit with
 this message:
 
 ```
@@ -144,8 +142,8 @@ Closes #<N>.
 NOT `gh issue close` manually - the merge is the trace.
 
 A code reviewer that reads commits, such as roborev, does not see the issue. So the
-message of every commit you want reviewed also says what the change is for, copied from
-the issue:
+message of every commit you want reviewed also says what the change is for, in terms safe
+for the code repository:
 
 ```
 Requirement: <what must be true afterwards, in one or two sentences>
@@ -165,12 +163,21 @@ connector tools (`github_create_blob`, `github_create_pull_request`,
 Connector preference is a documented Codex behaviour that the
 orchestration prompt must explicitly suppress.
 
+At the first real change, push the code branch and open its draft immediately.
+
 ```bash
-git push "$GH_REMOTE" issue-<N>
+git push "$GH_REMOTE" "$BRANCH"
+python3 <toolkit>/skills/next-issue/select_issue.py --repo <issues> --code-repo <code> --issue <N> --open-pr --who "<who>"
 ```
 
-The claim opened the PR. Fill its body with the evidence `/ship` checks
-(`skills/ship/check_pr.py`), keeping the first line and claim marker:
+`--open-pr` checks ownership and the pushed diff against the code repository's
+default branch. It refuses an unchanged branch and returns an existing PR
+on retry. Where drafts are unavailable it opens a plain PR. Across repositories
+the generated title uses only the issue reference. Replace it with a public
+description of the change.
+
+**PR body template.** Keep the generated closing line and claim marker
+when filling in the evidence.
 
 ```markdown
 Closes #<N>.
@@ -194,8 +201,8 @@ claimed by <who>
 To update the body, use the REST API:
 
 ```bash
-gh api -X PATCH "/repos/<owner>/<repo>/pulls/<num>" -f body="$NEW_BODY"
-gh pr ready <num> --repo <owner>/<repo>   # once the suite is green
+gh api -X PATCH "/repos/<code>/pulls/<num>" -f body="$NEW_BODY"
+gh pr ready <num> --repo <code>   # once the suite is green
 ```
 
 Do **not** use `gh pr edit --body[-file]`. On repos with classic-projects
@@ -210,7 +217,7 @@ next-issue - DRY RUN
   repo:        <owner>/<repo>
   milestone:   <title>           (<k> open issues)
   picking:     #<N> <title>      (select_issue.py without --claim)
-  branch:      issue-<N>         (yours, resumed / will claim)
+  branch:      <code branch>         (yours, resumed / will claim)
   skipped:     #<M> <reason>, ...
 
   Body of issue (first 30 lines):
@@ -223,7 +230,7 @@ No claim, no tests, no file writes, no `gh` writes.
 
 ## Output
 
-After a non-dry-run shipment, write a new transition file at
+After a non-dry-run implementation, write a new transition file at
 `.workspace/transitions/$(date +%Y-%m-%d)/$(date +%H%M%S).md`, creating the
 date directory first:
 
@@ -232,12 +239,12 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 ```
 
 ```markdown
-## HH:MM - next-issue #<N> shipped
+## HH:MM - next-issue #<N> ready
 - repo: <owner>/<repo>
 - milestone: <title>
 - issue: #<N> <title>
 - commit: <sha7>
-- branch: issue-<N>
+- branch: <code branch>
 - PR: #<n>
 - tests: <count> passed
 ```
@@ -246,6 +253,9 @@ Report: which issue is ready, its PR, and any frictions in the step itself, as c
 issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Continue
+
+Keep the same repository arguments on every next-issue run. For ship, pass
+`--repo <code> --issue-repo <issues>` and use the code repository's visibility.
 
 Once the PR is ready, ship it: read and follow `~/.codex/prompts/ship.md`. In a private repo run it on
 this PR (`--pr <num>`); it merges the PR when its gates pass and then runs this

@@ -16,7 +16,8 @@ query ReconcileBranches($owner: String!, $name: String!, $first: Int!, $after: S
   repository(owner: $owner, name: $name) {
     refs(first: $first, after: $after, refPrefix: "refs/heads/", query: "issue-") {
       pageInfo { hasNextPage endCursor }
-      nodes { name target { ... on Commit { oid message committedDate } } }
+      nodes { name target { ... on Commit { oid message committedDate } }
+              associatedPullRequests(first: 1, states: OPEN) { totalCount } }
     }
   }
 }
@@ -43,7 +44,7 @@ def commit_owner(number: int, message: str) -> str | None:
 
 
 def owners(repo: str, numbers: set[int] | None = None) -> dict[str, str | None]:
-    """Include unrecognised branches as occupied. A push can precede the PR by a crash."""
+    """Keep unknown branches occupied and recover a claim after a push interrupted PR creation."""
     result = {}
     base = None
     for ref in refs(repo):
@@ -53,7 +54,7 @@ def owners(repo: str, numbers: set[int] | None = None) -> dict[str, str | None]:
         n = int(match[1])
         tip = ref["target"]
         who = commit_owner(n, tip["message"])
-        if not who:
+        if not who and not ref["associatedPullRequests"]["totalCount"]:
             base = base or ih.rest(f"repos/{repo}")["default_branch"]
             comparison = ih.rest(f"repos/{repo}/compare/{base}...{tip['oid']}?per_page=1")
             if comparison["commits"]:

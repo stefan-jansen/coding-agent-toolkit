@@ -48,8 +48,9 @@ align           →  spec.md with Verification table; one approval
 decompose       →  plan.md             (issue contract; check_plan.py --strict --spec)
 plan-issues     →  milestone + due date, parent, sub-issues, blocked-by links,
                    Project items (dry run, then --apply; materialize.py, idempotent)
-next-issue      →  claim: push branch issue-<N> + draft PR (select_issue.py);
-                   impl + tests; PR with Reuse / Performance / Tests sections
+next-issue      →  claim issue-<N> in the issue repo (select_issue.py --claim);
+                   first pushed change in the code repo -> --open-pr;
+                   PR with Reuse / Performance / Tests sections
 ship            →  check_pr.py gate per issue PR, squash-merge; close milestone
                    and parent when no sub-issue is open (close_milestone.py)
 backlog-review  →  classify open issues; apply only approved actions
@@ -66,7 +67,8 @@ Every one of the five ends with the same four stop conditions, which
 Claude session `merge_guard.py` (registered by the plugin's `hooks.json`) runs
 ship's gate on any other `gh pr merge` or merge API call.
 `claim_stop_guard.py` (a Stop hook there) keeps a session working while it
-holds a claimed PR with no `Blocked:` line.
+holds a claim with no `Blocked:` line on the issue or its subsequent PR.
+When the repositories differ, ship also releases the separate claim after merge.
 
 Each step lives under `skills/<step>/`. `decompose` is not called `plan`
 because `/plan` is Claude Code's built-in plan-mode prefix.

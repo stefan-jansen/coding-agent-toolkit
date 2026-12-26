@@ -58,6 +58,9 @@ class Repositories:
                 refs.append(
                     {
                         "name": name,
+                        "associatedPullRequests": {
+                            "totalCount": sum(p["head"]["ref"] == name for p in self.pulls[repo])
+                        },
                         "target": {
                             "message": message,
                             "oid": sha,
@@ -316,3 +319,11 @@ def test_stale_snapshot_cannot_advance_an_existing_branch_at_main(repos):
     original = repos.refs(APP)
     assert si.claim_first(APP, repos.work, WHO, snapshot)[0] is None
     assert original == repos.refs(APP)
+
+
+def test_split_fetch_and_push_cannot_publish_the_other_repositories_history(repos):
+    si.git(repos.work, "remote", "set-url", "--push", "app-dev", str(repos.bare(APP)))
+    si.git(repos.work, "remote", "remove", "app")
+    with pytest.raises(ih.GhError, match="no remote"):
+        si.push_claim(repos.work, APP, 1, WHO)
+    assert repos.heads(APP) == ["main"]

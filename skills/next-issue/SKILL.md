@@ -8,9 +8,7 @@ user-invocable: true
 
 You are running the **NEXT-ISSUE** step of the workflow. Your job is to claim
 ONE ready GitHub issue of the active milestone and deliver it as one branch
-and one PR that closes it. Every issue has its own branch `issue-<N>` and its
-own PR, so issues close as their PRs merge, and sessions on different machines
-never share a branch.
+in the code repository and one PR that closes the issue.
 
 This step is **host-neutral**: same contract on Claude and Codex. The verbs are
 `gh`, `git`, and whatever the project's test runner is (`uv run pytest`, `npm
@@ -22,7 +20,8 @@ Parse these from the user's invocation (any order):
 
 | Arg | Required | Default | Meaning |
 |---|---|---|---|
-| `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner` | Target GitHub repo |
+| `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner` | Issue repository |
+| `--code-repo <owner/name>` | no | `--repo` | Code and PR repository |
 | `--milestone <title>` | no | the most recently active milestone with open issues | Restrict picking to this milestone |
 | `--issue <N>` | no | the first ready issue (below) | Explicitly target one; also the way to run a one-issue plan, which has no milestone |
 | `--dry-run` | no | false (act) | Print what would happen, change nothing |
@@ -35,80 +34,62 @@ Unlike `/plan-issues`, `next-issue` mutates the working tree by design. Use
 
 ## What "active milestone" means
 
-If `--milestone` is not given, resolve it like this:
+With `--issue`, skip milestone selection. Otherwise resolve a missing milestone in the issue repository.
 
 1. List open milestones in the repo:
    `gh api "repos/<owner>/<repo>/milestones?state=open" --jq '.[].title'`
 2. If exactly one is open → pick it.
 3. If multiple → ask the user, listing them with their open-issue count from
-   `gh issue list --milestone "<title>" --state open --json number`.
+   `gh issue list --repo <issues> --milestone "<title>" --state open --json number`.
 4. If zero → tell the user there's nothing to pick up and stop. Suggest
    `/plan-issues` or a new milestone. A one-issue plan has no milestone: run
    with `--issue <N>`.
 
 ## What "next issue" means, and the claim
 
-`select_issue.py` beside this file picks and claims; never pick by hand. Run it
-in the checkout, with `<who>` naming this machine and session (Claude:
-`"$(hostname -s) claude $CLAUDE_CODE_SESSION_ID"`; Codex: `"$(hostname -s) codex
-<session id>"`):
+`select_issue.py` beside this file picks and claims; never pick by hand. Use
+`"$(hostname -s) claude $CLAUDE_CODE_SESSION_ID"` or
+`"$(hostname -s) codex <session id>"` for `<who>`.
+
+Run from the code checkout. Configure a GitHub remote for each repository.
+Repeat the same arguments and identity when resuming in another checkout.
 
 ```bash
-python3 "<skill-dir>/select_issue.py" --repo <owner>/<repo> --milestone "<title>" --claim --who "<who>"
-python3 "<skill-dir>/select_issue.py" --repo <owner>/<repo> --issue <N> --claim --who "<who>"   # one issue
+python3 "<skill-dir>/select_issue.py" --repo <issues> --code-repo <code> --milestone "<title>" --claim --who "<who>"
+python3 "<skill-dir>/select_issue.py" --repo <issues> --code-repo <code> --issue <N> --claim --who "<who>"
 ```
 
-An issue is **ready** when it is open, is not a parent issue an earlier version
-of plan-issues created (body contains `<!-- plan-issues:parent -->`; ship closes
-it with the milestone), every issue it is "blocked by" is closed, and no branch `issue-<N>` exists on the
-remote. The pick is the first ready issue in plan order (the `Issue N` of its
-Plan reference footer). A claim this session already holds (its PR says
-`claimed by <who>`) is resumed before anything new is claimed.
+A ready issue is open, has no open blockers, has no `issue-<N>` branch in
+the issue repository and lacks the legacy parent marker `<!-- plan-issues:parent -->`.
+The selector resumes this session's claim first, by commit or by an existing
+PR marked `claimed by <who>`. Otherwise it takes the first ready issue in plan
+order (the Plan reference footer's `Issue N`).
 
-`--claim` pushes `issue-<N>` from the default branch with one empty commit
-`claim #<N> by <who>`, without force, and opens a draft PR (a plain one where
-the repo's plan has no drafts) whose body is `Closes #<N>.` plus the claim
-marker. Git refuses the push when the branch already exists, so of two sessions
-claiming at once exactly one wins; the other moves to the next ready issue on
-its own. The script prints the branch and the PR number. Exit 3 means nothing
-is ready: it lists each open issue with the reason (claimed by whom, blocked by
-which issue). Every skipped issue is someone else's or waits on a blocker, so
-report that and stop; when no open plan issue is left, the milestone is done.
+`--claim` creates `issue-<N>` from the issue repository's default branch with
+the empty commit `claim #<N> by <who>` and opens no PR. Git allows only one
+creator. Other sessions try the next ready issue. Exit 3 means nothing is ready.
+Report the listed reasons and stop. Never take over or delete a stale claim.
 
-Never take over a branch another session holds, and never delete one: a stale
-claim is reported, and the person decides.
+End a turn holding a claim only when a person or an external event must unblock
+it. Add `Blocked: <what is needed, from whom>` to the issue body before a PR
+exists or to the PR body afterwards. Say the same in the reply and remove the
+line on resumption. Claude's Stop hook (`claim_stop_guard.py`) checks open PRs
+and claims on the checkout's GitHub remotes unless a task or wakeup is pending.
 
-A claim held is work owed. End a turn with a claimed PR open only when the work
-cannot go on without a person or an event this session cannot cause (a stop
-condition below, an expired credential, a review verdict). Then add one line
-`Blocked: <what is needed, from whom>` to the PR body and say the same in the
-reply; remove the line when the work resumes. In a Claude session the plugin's
-Stop hook (`claim_stop_guard.py`) refuses to end the turn while a PR claimed by
-this session has no such line, unless a background task or scheduled wakeup of
-the session is pending.
+## Code branch
 
-## GitHub remote
+Use the printed code branch as `BRANCH`. Set `GH_REMOTE` to the code repository's
+remote in `git remote -v` and verify both URLs. `origin` may be a fork or mirror.
+Run `git fetch "$GH_REMOTE"` and choose one of the following.
 
-Do not assume `origin` is the GitHub repository. It can be a fork, with the
-target repository under `upstream`, or a local mirror with GitHub under another
-name. Resolve the remote whose URL is `<owner>/<repo>` once, and name it in
-every fetch and push below:
+- For the original `issue-<N>` or a resumed code branch, use `git switch "$BRANCH"`
+  or `git switch -c "$BRANCH" --track "$GH_REMOTE/$BRANCH"` if absent locally.
+- For a new `issue-<N>-from-<owner>/<issue-repo>`, run
+  `git switch -c "$BRANCH" "$GH_REMOTE/<default>"`. Keep issue history out of it.
 
-```bash
-GH_REMOTE=$(git remote -v | grep -E "github\.com[:/]<owner>/<repo>(\.git)?[[:space:]]" | cut -f1 | head -1)
-[ -n "$GH_REMOTE" ] || { echo "no remote points at github.com/<owner>/<repo>" >&2; exit 1; }
-```
-
-## Branch
-
-Work on the claimed branch, in this checkout or a worktree:
-
-```bash
-git fetch "$GH_REMOTE" issue-<N>
-git switch issue-<N> 2>/dev/null || git switch -c issue-<N> --track "$GH_REMOTE/issue-<N>"
-```
-
-Never commit to the default branch (`main` / `master`).
+Never commit to the default branch. Across repositories use
+`Closes <owner>/<issue-repo>#<N>.` wherever the templates show `Closes #<N>.`
+Write commit messages and PR evidence without copying private titles or text.
 
 ## Implementation contract
 
@@ -160,7 +141,7 @@ tells you**. The skill's job is to set the boundaries.
 
    `<M>` is the plan's issue number from the "Plan reference" footer ("Issue M
    in milestone ..."), not the GitHub number. A non-zero exit is a refusal, and
-   a refusal changes nothing: no closing commit, no push of one, the PR
+   a refusal changes nothing: no closing commit, no push of one, any existing PR
    stays a draft, no issue or milestone closed, nothing published, no student-facing
    file written. Leave the working tree as it is, report each item the command
    named and why, and stop.
@@ -206,8 +187,8 @@ Closes #<N>.
 `test`, `chore`). `<scope>` is the area, lowercased.
 
 A code reviewer that reads commits, such as roborev, does not see the issue. So the
-message of every commit you want reviewed also says what the change is for, copied from
-the issue:
+message of every commit you want reviewed also says what the change is for, in terms safe
+for the code repository:
 
 ```
 Requirement: <what must be true afterwards, in one or two sentences>
@@ -223,13 +204,21 @@ issue with `gh issue close`: the merge is the trace.
 
 ## Push + PR
 
+At the first real change, push the code branch and open its draft immediately.
+
 ```bash
-git push "$GH_REMOTE" issue-<N>
+git push "$GH_REMOTE" "$BRANCH"
+python3 "<skill-dir>/select_issue.py" --repo <issues> --code-repo <code> --issue <N> --open-pr --who "<who>"
 ```
 
-The claim opened the PR. PR body template. Fill it with the evidence `/ship` checks
-(`../ship/check_pr.py`) and keep the first line and the claim marker as the
-script wrote them:
+`--open-pr` checks ownership and the pushed diff against the code repository's
+default branch. It refuses an unchanged branch and returns an existing PR
+on retry. Where drafts are unavailable it opens a plain PR. Across repositories
+the generated title uses only the issue reference. Replace it with a public
+description of the change.
+
+**PR body template.** Keep the generated closing line and claim marker
+when filling in the evidence.
 
 ```markdown
 Closes #<N>.
@@ -254,8 +243,8 @@ Write it with the REST API and mark the PR ready once the suite is green and
 the gate passed:
 
 ```bash
-gh api -X PATCH "/repos/<owner>/<repo>/pulls/<num>" -f body="$NEW_BODY"
-gh pr ready <num> --repo <owner>/<repo>
+gh api -X PATCH "/repos/<code>/pulls/<num>" -f body="$NEW_BODY"
+gh pr ready <num> --repo <code>
 ```
 
 Do **not** use `gh pr edit --body[-file]` for the body. On repos with
@@ -273,7 +262,7 @@ next-issue - DRY RUN
   repo:        <owner>/<repo>
   milestone:   <title>           (<k> open issues)
   picking:     #<N> <title>      (select_issue.py without --claim)
-  branch:      issue-<N>         (yours, resumed / will claim)
+  branch:      <code branch>         (yours, resumed / will claim)
   skipped:     #<M> <reason>, ...
 
   Body of issue (truncated to 30 lines):
@@ -300,7 +289,7 @@ Do not claim, run tests or touch files in dry-run.
   do not commit, surface the failing output to the user.
 - Branch is on default branch and you would have to commit there → abort.
 - Issue gate refuses (`verification coverage` exits non-zero) → no closing
-  commit, the PR stays a draft, nothing closed or published; name each
+  commit, any existing PR stays a draft, nothing closed or published; name each
   uncovered item.
 
 ## Output to the user
@@ -315,12 +304,12 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 ```
 
 ```markdown
-## HH:MM - next-issue #<N> shipped
+## HH:MM - next-issue #<N> ready
 - repo: <owner>/<repo>
 - milestone: <title>
 - issue: #<N> <title>
 - commit: <sha7>
-- branch: issue-<N>
+- branch: <code branch>
 - PR: #<n>
 - tests: <count> passed
 ```
@@ -330,6 +319,9 @@ listed as candidate issues for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Continue
+
+Keep the same repository arguments on every next-issue run. For ship, pass
+`--repo <code> --issue-repo <issues>` and use the code repository's visibility.
 
 Once the PR is ready, ship it: invoke the `ship` skill. In a private repo run it on
 this PR (`--pr <num>`); it merges the PR when its gates pass and then runs this
