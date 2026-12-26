@@ -85,11 +85,65 @@ def test_named_evidence_is_the_leading_backticked_item_of_each_tests_bullet():
     assert not check_pr.mentioned("uv run pytest -q -m github", "ran pytest")
 
 
-def test_closing_references_come_from_commits_and_body_in_this_repo_only():
-    text = "Fixes: #3, resolved stefan-jansen/workflow-sandbox#4, closes other/repo#5, #6"
-    assert check_pr.keyword_refs(text, sb.REPO) == {3, 4}
+def test_closing_references_come_from_commits_and_body():
+    text = "Fixes: #3, resolved Stefan-Jansen/workflow-sandbox#4, closes other/repo#5, #6"
+    assert check_pr.keyword_refs(text, sb.REPO) == {(sb.REPO, 3), (sb.REPO, 4), ("other/repo", 5)}
     got = check_pr.closing_refs(pr("Closes #2.", commits=["feat: x\n\nCloses #7."]), sb.REPO)
-    assert got == {2, 7}
+    assert got == {(sb.REPO, 2), (sb.REPO, 7)}
+
+
+def fake_pr_closing(monkeypatch, body: str, issues: dict[str, dict]) -> None:
+    """GitHub with PR 1 of o/code and the given issues by path; anything else is a 404."""
+    raw = {"title": "t", "body": body, "milestone": None, "head": {"sha": "s"}}
+    known = {"repos/o/code/pulls/1": raw | {"base": {"ref": "main"}}}
+    known |= {f"repos/{path}": issue for path, issue in issues.items()}
+
+    def rest(path, method="GET", **fields):
+        if path not in known:
+            raise cm.ih.GhError(f"404 {path}")
+        return known[path]
+
+    monkeypatch.setattr(check_pr.ih, "rest", rest)
+    monkeypatch.setattr(check_pr.ih, "rest_list", lambda path: [])
+    monkeypatch.setattr(check_pr, "fetch_checks", lambda repo, sha: None)
+
+
+def test_gate_reads_an_issue_in_another_repository(monkeypatch, capsys):
+    """Fails when a library's planned issue, kept in its own repository, is not gated,
+    or when issue 7 of one repository is taken for issue 7 of the other."""
+    body = (
+        "Closes o/Plans#7. Closes #7.\n\n## Reuse\nx\n## Performance\nx\n"
+        "## Tests\n- `test_code`: fails on x\n"
+    )
+    issues = {
+        "o/plans/issues/7": {"number": 7, "body": "### Tests\n\n- `test_planned`: fails on y\n"},
+        "o/code/issues/7": {"number": 7, "body": "### Tests\n\n- `test_code`: fails on x\n"},
+    }
+    fake_pr_closing(monkeypatch, body, issues)
+    assert check_pr.main(["--repo", "o/code", "--pr", "1", "--json"]) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["closes"] == ["#7", "o/plans#7"]
+    assert out["problems"] == ["PR Tests section does not name `test_planned` from issue o/plans#7"]
+
+
+def test_an_unreadable_issue_in_another_repository_refuses(monkeypatch, capsys):
+    """Fails when an issue the token cannot read counts as no issue at all."""
+    body = "Closes o/plans#7.\n\n## Reuse\nx\n## Performance\nx\n## Tests\nx\n"
+    fake_pr_closing(monkeypatch, body, {})
+    assert check_pr.main(["--repo", "o/code", "--pr", "1"]) == 2
+    assert "o/plans/issues/7" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("doc", ["skills/ship/SKILL.md", "codex/prompts/ship.md"])
+def test_ship_footer_pattern_keeps_references_to_other_repositories(doc):
+    """Fails when the squash commit loses the reference, or takes a line of prose for one."""
+    text = (Path(__file__).parent.parent / doc).read_text()
+    pattern = re.search(r"\| grep -Ei '([^']+)'", text).group(1)
+    lines = ["Closes #3.", "fixes o-1/plans.dev#20.", "Closes the gap (#4)", "See o/plans#5"]
+    got = subprocess.run(
+        ["grep", "-Ei", pattern], input="\n".join(lines), capture_output=True, text=True
+    )
+    assert got.stdout.splitlines() == lines[:2]
 
 
 @pytest.mark.parametrize(

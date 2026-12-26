@@ -32,7 +32,8 @@ the verb. `--dry-run` prints the gate results without merging.
 ## Which PRs
 
 With `--pr <N>`, that PR. Otherwise every open, non-draft PR whose body closes
-an open issue of the milestone (`Closes #<N>.`, as `/next-issue` writes it), in
+an open issue of the milestone (`Closes #<N>.`, as `/next-issue` writes it, or
+`Closes <owner>/<planning-repo>#<N>.` when the issues are in another repository), in
 plan order (the `Issue N` of each issue's Plan reference footer). A draft PR is
 still being worked on; leave it. A one-issue plan has no milestone: use `--pr`.
 
@@ -116,7 +117,7 @@ keeps the closing footer:
 gh pr ready <PR>   # only if draft
 FOOTERS=$( { gh api "repos/<owner>/<repo>/pulls/<PR>" --jq .body
              gh api "repos/<owner>/<repo>/pulls/<PR>/commits" --jq '.[].commit.message'; } \
-  | grep -Ei '^(closes|fixes|resolves) #[0-9]+' | sort -u)
+  | grep -Ei '^(closes|fixes|resolves) ([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]+' | sort -u)
 gh pr merge <PR> --repo <owner>/<repo> --squash \
   --subject "<PR title>" \
   --body "<one-line summary>
@@ -145,10 +146,11 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
 
 ## After each merge
 
-1. **The issue closed.** GitHub closes it a few seconds after the merge:
+1. **The issue closed.** For an issue in another repository, use that repository here
+   and in step 4. GitHub closes it a few seconds after the merge:
    `gh api "repos/<owner>/<repo>/issues/<N>" --jq .state` until `closed` (up to
    30 s). Still open → close it with
-   `gh issue close <N> --reason completed --comment "Shipped in <MERGE_SHA>"`
+   `gh issue close <N> --repo <owner>/<repo> --reason completed --comment "Shipped in <MERGE_SHA>"`
    and report the lost footer as a candidate toolkit issue.
 2. **Default branch advanced.** Fetch from the remote whose URL is
    `<owner>/<repo>`, not from `origin`, which can be a fork or a local mirror:
