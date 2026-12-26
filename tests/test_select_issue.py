@@ -33,7 +33,7 @@ def claim_pr(who):
 
 
 def pick(issues, blockers=None, branches=(), prs=None, who=None):
-    chosen, own, _ = si.choose(issues, blockers or {}, set(branches), prs or {}, who)
+    chosen, own, _ = si.choose(issues, blockers or {}, dict.fromkeys(branches), prs or {}, who)
     return chosen and (chosen["number"], own)
 
 
@@ -55,7 +55,7 @@ def test_own_claim_is_resumed_first():
 
 def test_branch_without_pr_still_counts_as_claimed():
     """A session can die between the push and the PR; its branch alone holds the claim."""
-    _, _, skipped = si.choose([record(20, 1)], {}, {"issue-20"}, {})
+    _, _, skipped = si.choose([record(20, 1)], {}, {"issue-20": None}, {})
     assert skipped[0][1] == "branch issue-20 exists"
 
 
@@ -144,12 +144,12 @@ def test_skips_claimed(clone, milestone):
     one, two, _ = milestone["numbers"]
     code, out = run(clone, "--milestone", milestone["title"], "--claim", "--who", "session-a")
     assert (code, out["pick"]["number"], out["resumed"]) == (0, one, False)
-    assert len(claim_prs(one)) == 1
+    assert not claim_prs(one)
     code, out = run(clone, "--milestone", milestone["title"], "--who", "session-b")
     assert out["pick"]["number"] == two
     code, out = run(clone, "--milestone", milestone["title"], "--claim", "--who", "session-a")
     assert (out["pick"]["number"], out["resumed"]) == (one, True)
-    assert len(claim_prs(one)) == 1  # resuming opens no second PR
+    assert not claim_prs(one)
 
 
 @pytest.mark.github
@@ -166,7 +166,7 @@ def test_skips_blocked(clone, milestone):
 
 @pytest.mark.github
 def test_concurrent_claims_one_wins(clone, tmp_path):
-    """Two sessions read the same state, then both claim: one branch, one PR, one winner.
+    """Two sessions read the same state, then both claim: one branch, no PR, one winner.
 
     Both decide from one snapshot taken before either pushes, which is the race two
     processes started together can hit; the loser must detect it at the push.
@@ -189,12 +189,12 @@ def test_concurrent_claims_one_wins(clone, tmp_path):
             time.sleep(2)
         winner = si.claim_first(sb.REPO, clone, "racer-a", snapshot)
         loser = si.claim_first(sb.REPO, second, "racer-b", snapshot)
-        assert winner[0]["number"] == number and winner[2] is not None
+        assert winner[0]["number"] == number and winner[2] is None
         assert loser[0] is None
         assert [(i["number"], r) for i, r in loser[3]] == [
             (number, "claimed by another session during this run")
         ], loser[3]
-        assert [si.claimant(p) for p in claim_prs(number)] == ["racer-a"]
+        assert not claim_prs(number)
     finally:
         release([number])
         sb.delete_issue(number)
@@ -221,7 +221,7 @@ def test_claim_goes_to_the_github_remote_when_origin_is_a_mirror(clone, tmp_path
             time.sleep(2)
         pick = si.claim_first(sb.REPO, mirror, "mirror-session", snapshot)
         assert pick[0]["number"] == number
-        assert [si.claimant(p) for p in claim_prs(number)] == ["mirror-session"]
+        assert si.branch(number) in si.remote_branches(mirror, sb.REPO)
     finally:
         release([number])
         sb.delete_issue(number)
