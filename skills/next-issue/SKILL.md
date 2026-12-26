@@ -196,8 +196,11 @@ Cases: <the cases the issue names, and what must happen in each>
 Check: <the command that shows it>
 ```
 
-Write only what the issue asks for. A defect you know of belongs in a fix or in your
-report.
+Then it says what was changed, how, and what was left out on purpose with the reason.
+A reviewer given the issue and such an account found more real defects than one that
+saw only the change.
+
+Do not write a known defect into the message. It belongs in a fix or in your report.
 
 `Closes #N` fires when the PR merges to the default branch. Do NOT close the
 issue with `gh issue close`: the merge is the trace.
