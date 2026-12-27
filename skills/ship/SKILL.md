@@ -259,6 +259,10 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
 ## Continue
 
+In a session for one issue (its first message carries `Purpose: implement ...`, or
+`next-issue` ran with `--issue <N>`), start no other issue: end with the record that
+`next-issue` describes under "A session for one issue". Any other session goes on:
+
 After the merges, while the milestone is open, run next-issue on it: invoke the `next-issue` skill
 with `--repo <issues> --code-repo <code> --milestone '<title>'`, since another milestone may be open.
 Issues whose blockers just closed are ready now. Once the milestone closed, the

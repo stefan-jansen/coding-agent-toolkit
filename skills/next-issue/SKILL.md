@@ -23,7 +23,7 @@ Parse these from the user's invocation (any order):
 | `--repo <owner/name>` | no | current repo via `gh repo view --json nameWithOwner` | Issue repository |
 | `--code-repo <owner/name>` | no | `--repo` | Code and PR repository |
 | `--milestone <title>` | no | the most recently active milestone with open issues | Restrict picking to this milestone |
-| `--issue <N>` | no | the first ready issue (below) | Explicitly target one; also the way to run a one-issue plan, which has no milestone |
+| `--issue <N>` | no | the first ready issue (below) | Work on this one only, then end (see "A session for one issue"); also the way to run a one-issue plan, which has no milestone |
 | `--dry-run` | no | false (act) | Print what would happen, change nothing |
 
 **Default behavior** is to act, not dry-run - implementing code is the point of
@@ -321,7 +321,32 @@ Then report: which issue is ready, its PR, and any frictions in the step itself,
 listed as candidate issues for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
+## A session for one issue
+
+With `--issue <N>`, or when the session's first message carries
+`Purpose: implement <owner>/<repo>#<N>`, the session is for the named issue only.
+It ends once the issue's PR is merged, or is ready where the merge needs the user's
+confirmation. Claim no other issue, also when one is ready: whoever started the
+session starts the next one. A follow-up you find goes under `Left open`.
+
+End the last reply with this record, one line each, in this order. It stays in
+the reply; do not copy it to GitHub. Leave out duration, model and tokens, which
+the transcript already holds.
+
+```
+Purpose: implement <owner>/<repo>#<N>
+Outcome: <what is true now, with the numbers that show it>
+Results: <PRs and files a reader opens, separated by commas>
+Left open: <what remains, or none>
+Not checked: <what nobody tried, or none>
+```
+
+A purpose may name several issues, separated by commas; the session ends after the
+last of them.
+
 ## Continue
+
+A session for one issue ships its PR and stops there. Any other session goes on:
 
 Keep the same repository arguments on every next-issue run. For ship, pass
 `--repo <code> --issue-repo <issues>` and use the code repository's visibility.
