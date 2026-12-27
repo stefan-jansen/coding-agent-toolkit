@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: This skill should be used when the user asks to "message another session", "ask the other agent", "delegate to a peer session", "coordinate with the session in my other pane/worktree", "tell the <name> session ...", "check on the migration/test run in the other terminal", "see what the <name> session is doing", "inspect/peek at another session's context or transcript", "find a session's transition/handoff file", or runs `/delegate`. Covers how to discover, address, message, and monitor your other Claude Code sessions with ListAgents / SendMessage, and how to resolve a peer's transcript JSONL + latest transition file on disk. Claude-only (Codex has no equivalent).
+description: This skill should be used when the user asks to "message another session", "ask the other agent", "delegate to a peer session", "coordinate with the session in my other pane/worktree", "tell the <name> session ...", "check on the migration/test run in the other terminal", "start a session for this issue", "see what the <name> session is doing", "inspect/peek at another session's context or transcript", "find a session's transition/handoff file", or runs `/delegate`. Covers how to discover, address, message, and monitor your other Claude Code sessions with ListAgents / SendMessage, and how to resolve a peer's transcript JSONL + latest transition file on disk. Claude-only (Codex has no equivalent).
 user-invocable: true
 ---
 
@@ -83,6 +83,43 @@ turn. Make it self-contained:
 - Good: `Schema migration landed on main: new column is tenant_id, non-null.
   Rebase before you touch billing/*. Reply once you've rebased.`
 - Bad: `heads up, rebase` (no referent, no ask).
+
+## Start a session for a piece of work
+
+A session started for one piece of work begins with its purpose, so that the
+session, its reader and any tool that lists sessions know what it is for and when
+it is over. Put this block first in the prompt, one line each, in this order:
+
+```
+Purpose: implement <owner>/<repo>#<N>
+Goal: <what the work is for, in one sentence>
+Ends when: <the condition that ends the session>
+```
+
+The other purposes are `Purpose: plan <what>` for work that ends with a
+specification or issues, and `Purpose: explore <what>` for a question outside any
+plan. Look for an existing issue before you write `explore`.
+
+After the block, write:
+
+- the task, self-contained, with the files to read and what was already ruled out;
+- the skill to follow: `next-issue --issue <N>` for an issue, `align` for a plan;
+- that the last reply ends with this record:
+
+```
+Purpose: implement <owner>/<repo>#<N>
+Outcome: <what is true now, with the numbers that show it>
+Results: <PRs and files a reader opens, separated by commas>
+Left open: <what remains, or none>
+Not checked: <what nobody tried, or none>
+```
+
+When the project or the user's instructions name a command that starts sessions,
+use it, since it writes the block itself. Otherwise pass the prompt to `claude` or
+`codex` in a terminal of its own. When the record has arrived and nothing is left
+uncommitted or unpushed, the session is finished and can be closed.
+
+A scoped request to a session that already runs starts with the same block.
 
 ## Permission boundary — hard rule
 

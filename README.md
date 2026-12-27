@@ -60,6 +60,10 @@ handoff / continue - at any session, host, or day boundary
 | `continue` | Replays a transition's snapshot, flags any drift, and surfaces next steps and open code reviews. Never auto-executes. |
 | `delegate` | Coordinate your other Claude Code sessions over `ListAgents` / `SendMessage`: discover peers, address the right one, send an actionable message, monitor the reply. Claude-only (Codex has no cross-session messaging), so it ships no `codex/prompts/` mirror. |
 
+A session can also be for one issue: `next-issue --issue <N>` ends after that issue
+and closes with a short record (outcome, results, what is left open, what was not
+checked). `delegate` starts other sessions in the same form.
+
 `Closes #N` in each issue PR's body closes that issue when the PR merges;
 `ship` then closes the milestone once none of its issues is open. A milestone
 belongs to one repository; one outcome across repositories is a milestone of

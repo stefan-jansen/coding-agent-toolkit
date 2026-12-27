@@ -179,3 +179,37 @@ def test_chain_continues(step):
     if after == "next-issue":  # with two milestones open, the default picks either
         for surface in (skill, prompt):
             assert "--milestone '<title>'" in section(surface, "Continue")
+
+
+BLOCKS = {
+    "Goal": ["Purpose", "Goal", "Ends when"],
+    "Outcome": ["Purpose", "Outcome", "Results", "Left open", "Not checked"],
+}
+SURFACES = [*SKILLS.glob("*/SKILL.md"), *PROMPTS.glob("*.md")]
+
+
+def test_purpose_and_record_have_one_form():
+    """A program reads both blocks; a line renamed in one skill is lost for its sessions."""
+    shown = {name: set() for name in BLOCKS}
+    for path in SURFACES:
+        for block in re.findall(r"```\n(Purpose: .*?)```", path.read_text(), re.S):
+            fields = [line.split(":")[0] for line in block.splitlines()]
+            assert fields in BLOCKS.values(), path
+            shown[fields[1]].add(f"{path.parent.name}/{path.name}")
+    assert shown["Goal"] == {"delegate/SKILL.md"}
+    assert shown["Outcome"] == {
+        "delegate/SKILL.md",
+        "next-issue/SKILL.md",
+        "prompts/next-issue.md",
+    }
+
+
+@pytest.mark.parametrize("step", ["next-issue", "ship"])
+def test_named_issue_ends_the_session(step):
+    """The exception stands before the instruction to go on, on both hosts."""
+    for surface in text(step):
+        go_on = section(surface, "Continue")
+        assert "ession for one issue" in go_on.split("Any other session goes on:")[0]
+        assert "ends" in section(surface, "A session for one issue") or step == "ship"
+    skill, prompt = (section(s, "A session for one issue") for s in text(step))
+    assert skill == prompt
