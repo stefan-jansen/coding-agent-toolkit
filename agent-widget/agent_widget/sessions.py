@@ -22,6 +22,7 @@ terminal window per host, attached to that machine's tmux.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -657,17 +658,19 @@ def viewer_name() -> str:
     """
     form = "#{client_activity}\t#{client_pid}\t#{client_flags}\t#{client_name}"
     found = [line.split("\t", 3) for line in tmux("list-clients", "-F", form).splitlines()]
-    stopped = [c for c in found if "suspended" in c[2].split(",")]
-    if not (visible := [c for c in found if c not in stopped]):
+    visible = [c for c in found if "suspended" not in c[2].split(",")]
+    if not visible:
         return ""
     name = max(visible, key=lambda c: int(c[0]))[3]
-    ended = {c[1] for c in stopped if c[3] == name}
-    for pid in ended:
-        os.kill(int(pid), signal.SIGKILL)
+    # Asked by name, because tmux 3.8 leaves stopped clients out of its list.
+    asked = "display-message", "-p", "-c", name, "#{client_pid}\t#{client_flags}"
     deadline = time.time() + 2
-    while ended & set(tmux("list-clients", "-F", "#{client_pid}").split()):
-        if time.time() > deadline:
+    while time.time() < deadline:
+        pid, _, flags = tmux(*asked).strip().partition("\t")
+        if "suspended" not in flags.split(","):
             break
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(int(pid), signal.SIGKILL)
         time.sleep(0.02)
     return name
 

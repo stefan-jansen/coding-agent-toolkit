@@ -322,6 +322,11 @@ def test_jump_reaches_the_terminal_that_attached_again(monkeypatch):
             assert time.time() < deadline, tmux("list-clients", "-F", form)
             time.sleep(0.05)
 
+    def visible():
+        """tmux 3.8 leaves a stopped client out of the list, earlier ones list it as suspended."""
+        clients = tmux("list-clients", "-F", form).splitlines()
+        return [c for c in clients if "suspended" not in c]
+
     monkeypatch.setattr(ap, "tmux", tmux)
     monkeypatch.setattr(ap, "raise_terminal", lambda app: None)
     monkeypatch.setattr(ap, "config", lambda: {"terminal_app": ""})
@@ -342,14 +347,13 @@ def test_jump_reaches_the_terminal_that_attached_again(monkeypatch):
         threading.Thread(target=drain, args=(ours,), daemon=True).start()
         attach = f"tmux -L {socket} attach -t one\n".encode()
         os.write(ours, attach)
-        until(lambda: tmux("list-clients"))
+        until(visible)
         tmux("suspend-client")
-        until(lambda: "suspended" in tmux("list-clients", "-F", form))
+        until(lambda: not visible())
         os.write(ours, attach)
-        until(lambda: len(tmux("list-clients").splitlines()) == 2)
+        until(visible)
         assert ap.main(["jump", target]) == 0
-        visible = [c for c in tmux("list-clients", "-F", form).splitlines() if "suspended" not in c]
-        assert [c.split()[-1] for c in visible] == [target]
+        assert [c.split()[-1] for c in visible()] == [target]
     finally:
         subprocess.run(["tmux", "-L", socket, "kill-server"], capture_output=True)
         if shell:
