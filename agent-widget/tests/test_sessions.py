@@ -3,11 +3,15 @@
 Transcript entries carry the fields Claude Code 2.1 and Codex 0.179 write; their text is made up.
 """
 
+import contextlib
+import fcntl
 import json
 import os
 import pathlib
 import shutil
 import subprocess
+import termios
+import threading
 import time
 import uuid
 
@@ -300,6 +304,64 @@ def other_machine(tmp_path, monkeypatch):
     yield tmp_path
     subprocess.run(["tmux", "kill-server"], capture_output=True)
     shutil.rmtree(sockets)
+
+
+def test_jump_reaches_the_terminal_that_attached_again(monkeypatch):
+    """Ctrl+Z leaves a stopped client under the terminal's name; it took the switch instead."""
+    socket = f"agent-widget-{uuid.uuid4().hex[:8]}"
+    form = "#{client_flags} #{pane_id}"
+
+    def tmux(*args):
+        return subprocess.run(
+            ["tmux", "-L", socket, *args], check=True, capture_output=True, text=True
+        ).stdout
+
+    def until(done):
+        deadline = time.time() + 10
+        while not done():
+            assert time.time() < deadline, tmux("list-clients", "-F", form)
+            time.sleep(0.05)
+
+    monkeypatch.setattr(ap, "tmux", tmux)
+    monkeypatch.setattr(ap, "raise_terminal", lambda app: None)
+    monkeypatch.setattr(ap, "config", lambda: {"terminal_app": ""})
+    ours, theirs = os.openpty()
+    shell = None
+    try:
+        tmux("-f", "/dev/null", "new-session", "-d", "-s", "one", "cat")
+        target = tmux("new-session", "-d", "-P", "-F", "#{pane_id}", "-s", "two", "cat").strip()
+        shell = subprocess.Popen(
+            ["bash", "--norc", "-i"],
+            stdin=theirs,
+            stdout=theirs,
+            stderr=theirs,
+            start_new_session=True,
+            preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),
+            env={"TERM": "xterm", "PATH": os.environ["PATH"]},
+        )
+        threading.Thread(target=drain, args=(ours,), daemon=True).start()
+        attach = f"tmux -L {socket} attach -t one\n".encode()
+        os.write(ours, attach)
+        until(lambda: tmux("list-clients"))
+        tmux("suspend-client")
+        until(lambda: "suspended" in tmux("list-clients", "-F", form))
+        os.write(ours, attach)
+        until(lambda: len(tmux("list-clients").splitlines()) == 2)
+        assert ap.main(["jump", target]) == 0
+        visible = [c for c in tmux("list-clients", "-F", form).splitlines() if "suspended" not in c]
+        assert [c.split()[-1] for c in visible] == [target]
+    finally:
+        subprocess.run(["tmux", "-L", socket, "kill-server"], capture_output=True)
+        if shell:
+            shell.kill()
+            shell.wait(5)
+
+
+def drain(terminal):
+    """Read what is drawn, so that the clients do not wait for a full terminal."""
+    with contextlib.suppress(OSError):
+        while os.read(terminal, 65536):
+            pass
 
 
 def test_jump_to_another_machine_opens_one_window_and_reuses_it(other_machine, capfd):

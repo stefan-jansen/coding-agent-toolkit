@@ -28,6 +28,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
@@ -648,16 +649,37 @@ def jump_on_host(host: str, pane: str) -> int:
     return 0
 
 
+def viewer_name() -> str:
+    """The name of the client used last, or "" when no terminal shows tmux.
+
+    A client stopped with Ctrl+Z shows nothing but keeps its name. When its terminal attached
+    again, tmux takes the name for the stopped one, so that one has to end.
+    """
+    form = "#{client_activity}\t#{client_pid}\t#{client_flags}\t#{client_name}"
+    found = [line.split("\t", 3) for line in tmux("list-clients", "-F", form).splitlines()]
+    stopped = [c for c in found if "suspended" in c[2].split(",")]
+    if not (visible := [c for c in found if c not in stopped]):
+        return ""
+    name = max(visible, key=lambda c: int(c[0]))[3]
+    ended = {c[1] for c in stopped if c[3] == name}
+    for pid in ended:
+        os.kill(int(pid), signal.SIGKILL)
+    deadline = time.time() + 2
+    while ended & set(tmux("list-clients", "-F", "#{client_pid}").split()):
+        if time.time() > deadline:
+            break
+        time.sleep(0.02)
+    return name
+
+
 def jump(args: argparse.Namespace) -> int:
     if args.host:
         return jump_on_host(args.host, args.pane)
     if not show(args.pane):
         return 1
     app = config()["terminal_app"]
-    clients = tmux("list-clients", "-F", "#{client_activity}\t#{client_name}").splitlines()
-    if clients:
-        latest = max((c.split("\t") for c in clients), key=lambda c: int(c[0]))[1]
-        tmux("switch-client", "-c", latest, "-t", args.pane)
+    if client := viewer_name():
+        tmux("switch-client", "-c", client, "-t", args.pane)
         raise_terminal(app)
     else:
         open_terminal(app, ["tmux", "attach", "-t", args.pane])
