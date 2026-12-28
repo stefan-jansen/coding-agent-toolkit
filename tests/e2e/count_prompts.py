@@ -10,14 +10,8 @@ merges a pull request, found with the merge guard's parser, or at the end of the
 transcript when nothing was merged. Prints the count and each message, and exits
 0 when the count is 0, 1 when it is not, 2 when no message matches the approval.
 
-A typed message, in a Claude transcript, is a user entry with text content that is
-not a tool result, meta entry, compaction summary or sidechain, and whose origin is
-`human` or absent (a typed slash command has none); task notifications and other
-injected entries carry another origin. The interrupt marker Escape leaves has no
-origin and is skipped by its text; whatever the person types after it counts. A
-message typed while the agent works arrives as a `queued_command` attachment, and an
-answer to AskUserQuestion as its tool result; both count. In a Codex rollout it is a
-`UserMessage` item in a turn not started by an automation, a peer agent or a recovery.
+What counts as a typed message is decided by `skills/align/save_prompt.py`; an answer to
+AskUserQuestion, which arrives as its tool result, counts here too.
 """
 
 from __future__ import annotations
@@ -29,25 +23,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "ship"))
+SKILLS = Path(__file__).resolve().parents[2] / "skills"
+sys.path[:0] = [str(SKILLS / "ship"), str(SKILLS / "align")]
 
 import merge_guard  # noqa: E402
+from save_prompt import claude_typed, codex_typed, text_of  # noqa: E402
 
 APPROVAL = r"^\s*(go|yes|approved?|lgtm|ok)\b"
-CODEX_NOT_TYPED = {
-    "automation_heartbeat_scheduled",
-    "app_tool_send_message",
-    "daemon_recovery",
-    "capacity_retry_automatic",
-    "resume_interrupted_task",
-    "guardian_review",
-}
-# Text Claude Code writes as a user entry itself: command output, and the marker Escape leaves.
-CLAUDE_INJECTED = (
-    "<local-command-stdout>",
-    "<local-command-stderr>",
-    "[Request interrupted by user",
-)
 
 
 @dataclass
@@ -55,12 +37,6 @@ class Event:
     line: int
     kind: str  # "typed" or "merge"
     text: str
-
-
-def text_of(content) -> str:
-    if isinstance(content, list):
-        return " ".join(p.get("text", "") for p in content if p.get("type") == "text")
-    return content or ""
 
 
 def claude_events(entry: dict, line: int, asks: set) -> list[Event]:
@@ -77,28 +53,16 @@ def claude_events(entry: dict, line: int, asks: set) -> list[Event]:
             if part.get("name") == "Bash" and merge_guard.is_merge(command, "/"):
                 found.append(Event(line, "merge", command))
         return found
-    attachment = entry.get("attachment") or {}
-    if attachment.get("type") == "queued_command":  # typed while the agent was working
-        if (attachment.get("origin") or {}).get("kind") in (None, "human"):
-            return [Event(line, "typed", text_of(attachment.get("prompt")))]
+    typed = claude_typed(entry)
+    if typed is not None:
+        return [Event(line, "typed", typed)]
+    if entry.get("type") != "user" or not isinstance(content, list):
         return []
-    if entry.get("type") != "user":
-        return []
-    if entry.get("isMeta") or entry.get("isCompactSummary") or entry.get("isSidechain"):
-        return []
-    origin = entry.get("origin")
-    if isinstance(origin, dict) and origin.get("kind") not in (None, "human"):
-        return []
-    if isinstance(content, list) and any(p.get("type") == "tool_result" for p in content):
-        return [
-            Event(line, "typed", "answer: " + text_of(p.get("content")))
-            for p in content
-            if p.get("type") == "tool_result" and p.get("tool_use_id") in asks
-        ]
-    content = text_of(content)
-    if not content or content.startswith(CLAUDE_INJECTED):
-        return []
-    return [Event(line, "typed", content)]
+    return [
+        Event(line, "typed", "answer: " + text_of(p.get("content")))
+        for p in content
+        if p.get("type") == "tool_result" and p.get("tool_use_id") in asks
+    ]
 
 
 def codex_command(item: dict) -> str:
@@ -111,18 +75,10 @@ def codex_command(item: dict) -> str:
 
 
 def codex_events(entry: dict, line: int, trigger: list) -> list[Event]:
-    payload = entry.get("payload") or {}
-    if entry.get("type") != "event_msg":
-        return []
-    if payload.get("type") == "task_started":
-        trigger[0] = (payload.get("turn_attribution") or {}).get("turn_trigger")
-        return []
-    if payload.get("type") != "item_completed":
-        return []
-    item = payload.get("item") or {}
-    if item.get("type") == "UserMessage" and trigger[0] not in CODEX_NOT_TYPED:
-        text = " ".join(c.get("text", "") for c in item.get("content", []) if isinstance(c, dict))
-        return [Event(line, "typed", text)]
+    typed = codex_typed(entry, trigger)
+    if typed is not None:
+        return [Event(line, "typed", typed)]
+    item = (entry.get("payload") or {}).get("item") or {}
     if item.get("type") == "CommandExecution":
         command = codex_command(item)
         if merge_guard.is_merge(command, "/"):

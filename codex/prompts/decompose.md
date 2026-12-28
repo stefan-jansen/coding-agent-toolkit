@@ -211,6 +211,7 @@ Once the checks below pass, show the plan on about one page and ask for approval
 - the objective in one sentence, and the acceptance criteria that decide when it is reached;
 - each issue in order: its title, then at most three sentences with its purpose, its result and
   its place in the sequence, with `Covers` and `Blocked by`;
+- each request of the user that is not among the criteria, with the reason;
 - the defaults you took and every decision listed under `Decisions requiring approval`.
 
 The user approves, or says what to cut, add or reorder. Then change the spec and the plan, run the
@@ -225,7 +226,8 @@ python3 "<toolkit>/skills/decompose/check_plan.py" --strict --spec <work-unit>/s
 
 It exits non-zero and names the offending line, and with `--strict` each
 missing issue-contract field; with `--spec`, each spec criterion without a
-Verification row or a covering issue. Do not hand off a plan that
+Verification row or a covering issue, and each message stored in `prompts/` without a
+request listed in the spec. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the page described under "Get the one approval", the plan path, and that the check passed.

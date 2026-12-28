@@ -19,6 +19,7 @@ FLOOR = "3.9"
 ROOT = Path(__file__).resolve().parent.parent
 PLANS = Path(__file__).parent / "fixtures" / "plans"
 ARGPARSE_SCRIPTS = [
+    "align/save_prompt.py",
     "backlog-review/backlog_review.py",
     "backlog-review/issue_hygiene.py",
     "backlog-review/reconcile.py",

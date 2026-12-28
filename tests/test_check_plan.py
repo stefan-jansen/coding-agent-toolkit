@@ -434,3 +434,53 @@ def test_a_title_over_60_characters_fails_strict(tmp_path):
         assert run(plan).returncode == 0
     line = text.splitlines().index(f"**Issue 1 - {'t' * 61}**") + 1
     assert f"line {line}: issue 1: the title has 61 characters, more than 60" in proc.stderr
+
+
+REQUESTS = """## Requests
+
+From `prompts/{name}`.
+
+| Request | Outcome |
+|---|---|
+| One approval | Criteria 1 and 2 |
+| A chart | Later: after the first report |
+
+## Acceptance criteria
+"""
+
+
+def unit(tmp_path, spec: str, *prompts: str) -> subprocess.CompletedProcess:
+    """check_plan.py on a work unit with this spec and these stored prompts."""
+    for name in prompts:
+        (tmp_path / "prompts").mkdir(exist_ok=True)
+        (tmp_path / "prompts" / name).write_text("as typed\n")
+    return run(PLANS / "autorun-plan.md", "--spec", str(write(tmp_path, "spec.md", spec)))
+
+
+def with_requests(section: str) -> str:
+    return AUTORUN_SPEC.read_text().replace("## Acceptance criteria\n", section, 1)
+
+
+def test_a_stored_prompt_must_be_listed_in_the_spec(tmp_path):
+    """A later message was stored and nobody compared the spec with it."""
+    listed = with_requests(REQUESTS.format(name="a.md"))
+    assert unit(tmp_path, listed, "a.md").returncode == 0
+    proc = unit(tmp_path, listed, "a.md", "b.md")
+    assert proc.returncode == 1 and "lists no request of prompts/b.md" in proc.stderr
+    named_only = listed.replace("From `prompts/a.md`.", "From `prompts/a.md`.\n\nFrom `b.md`.")
+    proc = unit(tmp_path, named_only, "a.md", "b.md")
+    assert "lists no request of prompts/a.md" in proc.stderr
+    proc = unit(tmp_path, AUTORUN_SPEC.read_text(), "a.md")
+    assert proc.returncode == 1 and "no '## Requests' section" in proc.stderr
+
+
+@pytest.mark.parametrize(
+    ("outcome", "problem"),
+    [("", "'A chart' has no outcome"), ("Criteria 2, 12 and 13", "names criterion 13")],
+)
+def test_each_request_has_an_outcome(tmp_path, outcome, problem):
+    spec = with_requests(REQUESTS.format(name="a.md")).replace(
+        "Later: after the first report", outcome
+    )
+    proc = unit(tmp_path, spec, "a.md")
+    assert proc.returncode == 1 and problem in proc.stderr

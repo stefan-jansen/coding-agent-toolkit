@@ -41,7 +41,7 @@ CONTRACT = {
         "the command fails before the work and passes after it",
         "a repeated or interrupted run",
     ],
-    "align": ["One check per criterion"],
+    "align": ["One check per criterion", "## Requests", "Never retype"],
     "plan-issues": [
         ih.PLAN_MARKER,
         materialize.KEY_MARKER.format("<slug>"),
@@ -192,6 +192,31 @@ def test_the_user_approves_once_and_sees_the_issues():
         assert section(skill, name) and section(skill, name) == section(prompt, name)
     for surface in (skill, prompt):
         assert "Once the user approved the plan" in section(surface, "Continue")
+
+
+UNIT_FILES = {
+    "align": ["prompts/", "spec.md", "plan.md", "issues/<N>-<slug>/", "result.md"],
+    "decompose": ["prompts/", "spec.md", "plan.md"],
+    "next-issue": ["prompts/", "spec.md", "issues/<N>-<slug>/", "result.md"],
+    "ship": ["result.md"],
+}
+
+
+@pytest.mark.parametrize("step", sorted(UNIT_FILES))
+def test_the_steps_agree_on_the_work_unit(step):
+    """One step writes where the next does not read. `align` defines the layout; each step
+    names the parts it reads or writes, and no other place below a unit."""
+    layout = section((SKILLS / "align" / "SKILL.md").read_text(), "The work unit")
+    for surface in text(step):
+        assert [name for name in UNIT_FILES[step] if name not in surface] == []
+        below = set(re.findall(r"<work-unit>/([\w.]+)", surface))
+        assert sorted(name for name in below if name not in layout) == []
+
+
+@pytest.mark.parametrize("heading", ["The work unit", "From the request to the spec"])
+def test_align_states_the_unit_alike_in_both_surfaces(heading):
+    skill, prompt = text("align")
+    assert section(skill, heading) and section(skill, heading) == section(prompt, heading)
 
 
 BLOCKS = {

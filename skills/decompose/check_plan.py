@@ -23,7 +23,10 @@ same rules; change both together. plan-issues/materialize.py imports `parse`.
 
 With `--spec`, it also fails when the spec has no Verification row for one of
 its acceptance criteria, when a criterion is named by no issue's `Covers:`
-line, or when a `Covers:` line names a criterion the spec does not have.
+line, or when a `Covers:` line names a criterion the spec does not have. When
+the work unit holds `prompts/*.md`, the user's messages as `save_prompt.py`
+stored them, the spec's `## Requests` section must name each file, followed by a
+table row for each request with its outcome.
 """
 
 from __future__ import annotations
@@ -354,6 +357,50 @@ def coverage_errors(plan: dict, spec_lines: list[str]) -> list[str]:
     return errors
 
 
+REQUEST_ROW = re.compile(r"^\|(.+)\|([^|]*)\|\s*$")
+RULE_ROW = re.compile(r"^\|[\s:|-]+\|\s*$")
+NAMED_CRITERIA = re.compile(r"\bcriteri(?:on|a)\s+(\d+(?:(?:\s*,\s*|\s+and\s+)\d+)*)", re.I)
+
+
+def request_errors(spec_lines: list[str], prompts: list[str]) -> list[str]:
+    """Every stored prompt is named in the spec's Requests, with an outcome for each request."""
+    if not prompts:
+        return []
+    section = _spec_section(spec_lines, "Requests")
+    if section is None:
+        return [f"spec: no '## Requests' section, but prompts/ holds {', '.join(prompts)}"]
+    criteria = {
+        int(m.group(1))
+        for ln in _spec_section(spec_lines, "Acceptance criteria") or []
+        if (m := SPEC_CRITERION.match(ln))
+    }
+    rows = dict.fromkeys(prompts, 0)
+    errors, current, previous = [], [], ""
+    for line in section:
+        if named := [name for name in prompts if name in line]:
+            current = named
+        if RULE_ROW.match(line):  # the line above it was the table's header
+            if REQUEST_ROW.match(previous):
+                rows.update({name: rows[name] - 1 for name in current})
+        elif row := REQUEST_ROW.match(line):
+            rows.update({name: rows[name] + 1 for name in current})
+            request, outcome = (cell.strip() for cell in row.groups())
+            if not outcome:
+                errors.append(f"spec: request '{request}' has no outcome")
+            for listed in NAMED_CRITERIA.findall(outcome):
+                errors += [
+                    f"spec: request '{request}' names criterion {n}, which the spec does not have"
+                    for n in map(int, re.findall(r"\d+", listed))
+                    if n not in criteria
+                ]
+        previous = line
+    return errors + [
+        f"spec: '## Requests' lists no request of prompts/{name}"
+        for name, count in rows.items()
+        if count < 1
+    ]
+
+
 def size_problem(line: str) -> str | None:
     """What is wrong with the `Size:` line of a Review section."""
     estimate = ESTIMATE.match(line)
@@ -458,7 +505,9 @@ def main(argv: list[str] | None = None) -> int:
 
     errors = check(lines)
     if spec is not None and not errors:
-        errors = coverage_errors(parse(lines), spec.read_text().splitlines())
+        spec_lines = spec.read_text().splitlines()
+        prompts = sorted(p.name for p in spec.parent.glob("prompts/*.md"))
+        errors = request_errors(spec_lines, prompts) + coverage_errors(parse(lines), spec_lines)
     if errors:
         print(f"check_plan: FAIL {path}", file=sys.stderr)
         for e in errors:

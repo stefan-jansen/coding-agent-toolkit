@@ -173,6 +173,16 @@ tells you**. The skill's job is to set the boundaries.
    alone, so intermediate commits are fine; the PR is squash-merged into one
    commit whose message follows the format below.
 
+## What the issue leaves in the work unit
+
+The unit is the folder of the plan named in the Plan reference footer. Read `spec.md` and the
+stored messages in `prompts/` there when the issue leaves a question open. Put what a later agent
+needs and the pull request does not hold into `issues/<N>-<slug>/`, with the GitHub number and the
+issue's key: measurements, intermediate results, approaches tried and rejected with the reason. For
+an issue that delivers a finding and no code, write its `result.md` there: the answer first, the
+evidence, how to repeat it, what stays open. Commit the folder. Write nothing when there is nothing
+to keep. The file names in the unit are for this work; code for reuse belongs in the repository.
+
 ## Commit message format
 
 ```

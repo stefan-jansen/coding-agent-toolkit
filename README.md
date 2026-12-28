@@ -148,7 +148,7 @@ reading what the previous one wrote.
 | `AGENTS.md` | Canonical project instructions, read natively by Codex and by Claude Code. Do not add a `CLAUDE.md`: Claude Code reads `AGENTS.md` only when none exists. |
 | `.workspace/memory/` | Persistent project memory - facts that survive a `/clear`. |
 | `.workspace/transitions/` | Session handoffs (`handoff` / `continue`). |
-| `.workspace/work/<unit>/` | Active work units: specs, plans, references, follow-up notes. |
+| `.workspace/work/YYYY-MM-DD-<topic>/` | One work unit per milestone: `prompts/` (the user's messages, as typed), `spec.md`, `plan.md`, `issues/<N>-<slug>/`, `result.md`. |
 
 There is deliberately no "execute as the other host" command - wrapping
 `claude -p` or `codex exec` in a subprocess just to pass file paths
