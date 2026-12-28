@@ -8,13 +8,14 @@ creates the issue alone. Exits 1 and names the offending line on a shape
 violation, including a
 `Blocked by:` line that names a missing issue, the issue itself, or a cycle, and
 a `Key:` that is not a slug or that two issues share. The issue-contract
-fields (plan-level `Due:`; per issue `Key:`, `Priority:`, the
-`What happens today`, `Why change it this way?`, `Deliverable`,
-`Acceptance criteria`, `Tests` and `Review` sections, and the
-`Behaviour:`, `Files:`, `Risk:` and `Size:` lines of `Review`, which say what the
-reviewer must check and how much; a `Size:` above 600 lines needs a reason)
+fields (plan-level `Due:`; per issue `Key:`, `Priority:`, the sections of its
+form, a test or command that shows the result, and the `Inspect:`, `Risk:` and
+`Size:` lines of `Review evidence`; a `Size:` above 600 lines needs a reason)
 print one warning each when missing and leave the exit code at 0, so a plan
 written before the contract still materialises; `--strict` makes them fail too.
+An issue with the line `Kind: research` has the research form. One written before
+the present form, with `What happens today` or `Why change it this way?`, is checked
+against the form it was written in.
 `Project:` is optional: a plan without one adds its issues to no GitHub Project.
 
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
@@ -55,6 +56,23 @@ BLOCKED_BY = re.compile(r"^Blocked by:\s*(.*?)\s*$")
 SPEC_CRITERION = re.compile(r"^(\d+)\.\s")
 VERIFICATION_ROW = re.compile(r"^\|\s*(\d+)\s*\|")
 ISSUE_SECTIONS = (
+    "Purpose",
+    "Deliverable",
+    "Context",
+    "Scope",
+    "Acceptance criteria and tests",
+    "Decisions requiring approval",
+    "Review evidence",
+)
+RESEARCH_SECTIONS = (
+    "Question",
+    "Decision",
+    "Context",
+    "Expected result",
+    "Method",
+    *ISSUE_SECTIONS[3:],
+)
+EARLIER_SECTIONS = (
     "What happens today",
     "Why change it this way?",
     "Deliverable",
@@ -62,9 +80,19 @@ ISSUE_SECTIONS = (
     "Tests",
     "Review",
 )
-# What the reviewer must check, one line each in the Review section.
-REVIEW_LINES = {
-    name: re.compile(rf"^(?:[-*+]\s+)?\**{word}(?:\**:|:\**)\s*[^\s*]", re.I)
+KIND = re.compile(r"^Kind:\s*(\S+)\s*$")
+# A bullet that starts with a test id or command in backticks, below its criterion or alone.
+NAMED = re.compile(r"^\s*[-*]\s+`([^`\n]+)`", re.M)
+
+
+def _review_line(word: str) -> re.Pattern:
+    return re.compile(rf"^(?:[-*+]\s+)?\**{word}(?:\**:|:\**)\s*[^\s*]", re.I)
+
+
+# What the reviewer inspects, one line each in the section that says so.
+REVIEW_LINES = {name: _review_line(name) for name in ("Inspect", "Risk", "Size")}
+EARLIER_REVIEW_LINES = {
+    name: _review_line(word)
     for name, word in (
         ("Behaviour", "behaviou?r"),
         ("Files", "files"),
@@ -88,13 +116,16 @@ def _section_heading(name: str) -> re.Pattern:
     return re.compile(rf"^(?:#{{3,6}}\s+{re.escape(name)}|\*\*{re.escape(name)}:?\*\*):?\s*$", re.I)
 
 
-SECTION_HEADINGS = {name: _section_heading(name) for name in ISSUE_SECTIONS}
+SECTION_HEADINGS = {
+    name: _section_heading(name)
+    for name in (*ISSUE_SECTIONS, *RESEARCH_SECTIONS, *EARLIER_SECTIONS)
+}
 # A section ends at the next `###`-or-deeper heading or a bold line naming another issue
 # section; other bold lines are labels inside it. Issue field lines (`Closes:`, `Premises:`)
 # may sit in a section but are not its content.
 ANY_HEADING = re.compile(r"^#{3,6}\s+\S")
 FIELD_LINE = re.compile(
-    r"^(?:Closes|Advances|Priority|Covers|Blocked by|Premises|Simulates trading|Key):", re.I
+    r"^(?:Closes|Advances|Priority|Covers|Blocked by|Premises|Simulates trading|Key|Kind):", re.I
 )
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 PLACEHOLDERS = {"todo", "tbd", "-", "n/a", "..."}
@@ -337,6 +368,35 @@ def size_problem(line: str) -> str | None:
     return None
 
 
+def form(body: list[str]) -> tuple[str, ...]:
+    """The sections an issue must have: research, implementation, or the earlier form."""
+    if any((m := KIND.match(line)) and m.group(1).lower() == "research" for line in body):
+        return RESEARCH_SECTIONS
+    earlier = [SECTION_HEADINGS[name] for name in EARLIER_SECTIONS[:2]]
+    if any(rx.match(line) for line in body for rx in earlier):
+        return EARLIER_SECTIONS
+    return ISSUE_SECTIONS
+
+
+def section_problems(name: str, lines: list[str] | None) -> list[str]:
+    """What is wrong with one section of an issue."""
+    if lines is None:
+        return [f"no '### {name}' section"]
+    if is_empty(lines):
+        return [f"'### {name}' section is empty or only a placeholder"]
+    if name == "Acceptance criteria and tests" and not NAMED.search("\n".join(lines)):
+        return [f"'### {name}' names no test or command (a bullet that starts with it in `...`)"]
+    wanted = {"Review evidence": REVIEW_LINES, "Review": EARLIER_REVIEW_LINES}.get(name, {})
+    out = []
+    for item, rx in wanted.items():
+        found = next((ln.strip() for ln in lines if rx.match(ln.strip())), None)
+        if found is None:
+            out.append(f"'### {name}' has no '{item}:' line")
+        elif item == "Size" and (problem := size_problem(found)):
+            out.append(f"'Size:' {problem}")
+    return out
+
+
 def contract_warnings(lines: list[str]) -> list[str]:
     """One message per missing or malformed issue-contract field."""
     plan = parse(lines)
@@ -363,19 +423,9 @@ def contract_warnings(lines: list[str]) -> list[str]:
             out.append(f"{where}: no 'Priority: p0|p1|p2' line")
         elif issue["priority"].lower() not in ("p0", "p1", "p2"):
             out.append(f"{where}: 'Priority: {issue['priority']}' is not p0, p1 or p2")
-        for name, rx in SECTION_HEADINGS.items():
-            lines = section_lines(issue["body"], rx)
-            if lines is None:
-                out.append(f"{where}: no '### {name}' section")
-            elif is_empty(lines):
-                out.append(f"{where}: '### {name}' section is empty or only a placeholder")
-            elif name == "Review":
-                for item, rx in REVIEW_LINES.items():
-                    found = next((ln.strip() for ln in lines if rx.match(ln.strip())), None)
-                    if found is None:
-                        out.append(f"{where}: '### Review' has no '{item}:' line")
-                    elif item == "Size" and (problem := size_problem(found)):
-                        out.append(f"{where}: 'Size:' {problem}")
+        for name in form(issue["body"]):
+            found = section_lines(issue["body"], SECTION_HEADINGS[name])
+            out += [f"{where}: {problem}" for problem in section_problems(name, found)]
     return out
 
 

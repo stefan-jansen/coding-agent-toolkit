@@ -31,13 +31,9 @@ Project: Agent toolkit
 Key: hygiene-check
 Priority: p1
 
-### What happens today
+### Purpose
 
 Incomplete issues hide missing decisions.
-
-### Why change it this way?
-
-Report missing fields before work starts.
 
 ### Deliverable
 
@@ -55,12 +51,20 @@ It exits 1 when any violation exists. `plan-issues`, `ship` and `backlog-review`
 call it by relative path, as `plan-issues` already calls
 `../decompose/check_plan.py`.
 
-### Acceptance criteria
+### Context
+
+Report missing fields before work starts.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 - The check fails on an issue that lacks each required field in turn and passes on a complete issue (spec criterion 9).
 - `--json` output lists one object per violation with the issue number, the field and the repo.
-
-### Tests
+- `tests/test_issue_hygiene.py`: the regressions described here.
 
 `tests/test_issue_hygiene.py`, with an integration test marked `github`, runs against the sandbox repo:
 - one issue is created with `gh issue create` for each missing field, the way a hand-filed issue arises, and the check reports exactly that field;
@@ -68,6 +72,10 @@ call it by relative path, as `plan-issues` already calls
 
 Unit tests replay API responses recorded from those sandbox issues. Each check
 is shown to matter by removing it: its test then fails.
+
+### Decisions requiring approval
+
+None.
 
 ### Premises
 
@@ -92,11 +100,10 @@ The GitHub REST and GraphQL issue objects for one repo or Project.
 
 Closes: T1, issue-records.record, issue-records.absent-record, issue-records.entity-identity, issue-records.known-at, issue-records.institution
 
-### Review
+### Review evidence
 
-- Behaviour: issue hygiene check
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200
 
 **Issue 2 - Plan format carries due date, assignee and contract**
@@ -104,13 +111,9 @@ Closes: T1, issue-records.record, issue-records.absent-record, issue-records.ent
 Key: plan-contract
 Priority: p1
 
-### What happens today
+### Purpose
 
 A plan loses metadata when converted to issues.
-
-### Why change it this way?
-
-Structured fields preserve the same contract.
 
 ### Deliverable
 
@@ -124,14 +127,26 @@ Structured fields preserve the same contract.
 change still passes without `--strict`, which keeps the existing pipeline
 working (spec, Existing surface).
 
-### Acceptance criteria
+### Context
+
+Structured fields preserve the same contract.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 - `check_plan.py` on a plan without the new fields exits 0 and prints one warning per missing field.
 - `check_plan.py --strict` exits 0 on a complete plan and exits 1 on the same plan with one `Priority:` line removed.
-
-### Tests
+- `tests/test_check_plan.py`: the regressions described here.
 
 `tests/test_check_plan.py` covers three plans written by `decompose`: one in the old shape, one complete, and the complete one with a single field removed. Removing the new field checks makes the `--strict` test fail.
+
+### Decisions requiring approval
+
+None.
 
 Premises: none - parses a markdown file; it computes over no data.
 
@@ -143,11 +158,10 @@ Premises: none - parses a markdown file; it computes over no data.
 
 Closes: T2
 
-### Review
+### Review evidence
 
-- Behaviour: plan format carries due date, assignee, Project and per-issue contract
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200
 
 **Issue 3 - plan-issues creates parent, sub-issues and Project items**
@@ -157,13 +171,9 @@ Priority: p1
 
 Gated on issues 1 and 2.
 
-### What happens today
+### Purpose
 
 Tasks lose their ordering on GitHub.
-
-### Why change it this way?
-
-A shared milestone and dependencies preserve it.
 
 ### Deliverable
 
@@ -178,19 +188,31 @@ The dry run prints all of these. Each step matches existing objects by title or
 marker before creating anything. After `--apply`, it runs `issue_hygiene.py` on
 the milestone and prints the result.
 
-### Acceptance criteria
+### Context
+
+A shared milestone and dependencies preserve it.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 - Spec criterion 8 holds on the sandbox repo: milestone with a due date, one parent, one sub-issue per plan issue with assignee, priority and contract body, all on the Project.
 - `issue_hygiene.py` reports 0 violations on the result.
 - A second `--apply` creates no issue, sub-issue link, label, Project or Project item. Counts are compared before and after.
 - An old-shape plan materialises, and its missing fields appear in the hygiene report without stopping the run.
-
-### Tests
+- `uv run pytest -m github`: the regressions described here.
 
 An integration test marked `github` runs `plan-issues` on a fixture plan against
 the sandbox. It asserts the counts after each of two `--apply` runs and the
 hygiene result. Breaking the title match, so that a second run duplicates an
 issue, makes the test fail.
+
+### Decisions requiring approval
+
+None.
 
 Premises: none - writes issues from a plan file; the issue records it reads back are covered by issue 1's premises.
 
@@ -202,11 +224,10 @@ Premises: none - writes issues from a plan file; the issue records it reads back
 
 Closes: T3
 
-### Review
+### Review evidence
 
-- Behaviour: plan-issues creates parent, sub-issues, due date, assignee, priority and Project items
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200
 
 **Issue 4 - PR evidence sections in next-issue and merge checks in ship**
@@ -216,13 +237,9 @@ Priority: p1
 
 Gated on issue 1.
 
-### What happens today
+### Purpose
 
 Merges can omit proof of reproduction.
-
-### Why change it this way?
-
-Check the tests against the original issue.
 
 ### Deliverable
 
@@ -236,19 +253,31 @@ the three sections or when an open issue in the milestone is not in the PR's
 closing references. After a merge it runs `issue_hygiene.py` and the
 backlog-review report on the repo and prints both.
 
-### Acceptance criteria
+### Context
+
+Check the tests against the original issue.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 Spec criterion 10:
 - On the sandbox, `ship` refuses a PR missing each section in turn, and refuses a PR that leaves a milestone issue unreferenced.
 - On a complete PR it merges, closes the milestone, and every PR-closed issue shows the merge commit as its closer.
-
-### Tests
+- `uv run pytest -m github`: the regressions described here.
 
 An integration test marked `github` opens four sandbox PRs through `next-issue`:
 one with each section deleted from the body, and one complete. It also opens a
 fifth whose milestone holds an extra issue. It asserts which ones `ship` refuses
 and the merged state of the complete one. Removing the section check makes the
 test fail.
+
+### Decisions requiring approval
+
+None.
 
 Premises: none - reads PR bodies and closing references for presence; it computes over no data.
 
@@ -260,11 +289,10 @@ Premises: none - reads PR bodies and closing references for presence; it compute
 
 Closes: T4
 
-### Review
+### Review evidence
 
-- Behaviour: pR evidence sections in next-issue and merge checks in ship
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200
 
 **Issue 5 - backlog-review skill**
@@ -274,13 +302,9 @@ Priority: p1
 
 Gated on issue 1.
 
-### What happens today
+### Purpose
 
 Stale claims can make the backlog misleading.
-
-### Why change it this way?
-
-Reconcile issue state against branches and pull requests.
 
 ### Deliverable
 
@@ -295,17 +319,29 @@ proposes one action per flagged issue (close, merge into #N, fill field X), and
 applies only the actions the user approves in chat. `plan-issues` and `ship` run
 it in report-only mode.
 
-### Acceptance criteria
+### Context
+
+Reconcile issue state against branches and pull requests.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 - On sandbox issues seeded with one issue per class, the report puts each in its seeded class.
 - After approving only "close #N as duplicate of #M", applying it closes exactly #N, with a comment linking #M.
-
-### Tests
+- `uv run pytest -m github`: the regressions described here.
 
 An integration test marked `github` covers the seeded classification and the
 apply step. Staleness is seeded through a milestone whose due date has passed,
 since the API cannot backdate an issue. Raising the Jaccard threshold to 1.0
 makes the duplicate case fail.
+
+### Decisions requiring approval
+
+None.
 
 ### Premises
 
@@ -330,11 +366,10 @@ The open issues of one repo or Project, with their timelines.
 
 Closes: T5, backlog.record, backlog.absent-record, backlog.entity-identity, backlog.known-at
 
-### Review
+### Review evidence
 
-- Behaviour: backlog-review skill
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200
 
 **Issue 6 - Codex prompts and README for the new contract**
@@ -344,13 +379,9 @@ Priority: p2
 
 Gated on issues 2-5.
 
-### What happens today
+### Purpose
 
 The two hosts can give different instructions.
-
-### Why change it this way?
-
-Keep one contract across the prompts.
 
 ### Deliverable
 
@@ -359,14 +390,26 @@ Keep one contract across the prompts.
 - The README pipeline section names `backlog-review` and the issue contract.
 - `install.sh` links the new prompt.
 
-### Acceptance criteria
+### Context
+
+Keep one contract across the prompts.
+
+### Scope
+
+- May change: the files the Deliverable names
+- Leave alone: plans and issues that exist
+
+### Acceptance criteria and tests
 
 - The project's canonical-vs-prompt consistency check passes.
 - `codex exec` running the backlog-review prompt on the sandbox writes a report containing all four classes.
-
-### Tests
+- `uv run pytest -m github`: the regressions described here.
 
 The consistency check is shown failing when a prompt omits a section the canonical skill states, and passing on the committed state.
+
+### Decisions requiring approval
+
+None.
 
 Premises: none - instruction text; it computes over no data.
 
@@ -378,9 +421,8 @@ Premises: none - instruction text; it computes over no data.
 
 Closes: T6
 
-### Review
+### Review evidence
 
-- Behaviour: codex prompts and README for the new contract
-- Files: those the Deliverable names
-- Risk: a regression in the behaviour the Tests cover
+- Inspect: the run of the named tests, failing before the change and passing after
+- Risk: a regression in the behaviour the tests cover
 - Size: 200

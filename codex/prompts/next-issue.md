@@ -199,7 +199,7 @@ claimed by <who>
 
 ## Tests
 
-<each test or command the issue's Tests section names, the defect it catches, and the run in which it failed on that defect>
+<each test or command the issue names under its criteria, the defect it catches, and the run in which it failed on that defect>
 ```
 
 To update the body, use the REST API:

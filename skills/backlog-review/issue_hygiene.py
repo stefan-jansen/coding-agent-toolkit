@@ -306,6 +306,9 @@ def section(body: str | None, name: str) -> str | None:
     return None
 
 
+CRITERIA_SECTIONS = ("Acceptance criteria", "Acceptance criteria and tests")
+
+
 def has_content(text: str | None) -> bool:
     return bool(text) and bool(_COMMENT.sub("", text).strip())
 
@@ -325,7 +328,8 @@ def violations(issue: dict) -> list[dict]:
             found.append(("milestone", "plan issue without a milestone"))
     elif not milestone.get("dueOn"):
         found.append(("milestone-due-date", f"milestone '{milestone['title']}' has no due date"))
-    if not has_content(section(issue.get("body"), "Acceptance criteria")):
+    criteria = (section(issue.get("body"), name) for name in CRITERIA_SECTIONS)
+    if not any(has_content(text) for text in criteria):
         found.append(("acceptance-criteria", "no non-empty 'Acceptance criteria' section"))
     repo = issue["repository"]["nameWithOwner"]
     return [

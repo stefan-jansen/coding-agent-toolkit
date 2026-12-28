@@ -12,7 +12,8 @@ contract on GitHub, so that each later `/next-issue` run traces 1:1 to a closed
 issue:
 
 - a **milestone** with the plan's due date, whose description holds the spec's
-  objective and the paths of the spec and the plan;
+  objective, reasons, numbered acceptance criteria, exclusions and the paths of the spec and
+  the plan, so that `Covers: 1, 3` in an issue can be read on GitHub;
 - one **issue** per planned issue, in the milestone, with any explicit assignee,
   its `priority:` label and the `<!-- plan-issues -->` marker;
 - a GitHub "blocked by" link for each `Blocked by:` line, which sets the order;
@@ -32,7 +33,7 @@ done by `materialize.py` beside this file (stdlib plus `gh`); you run it and
 report.
 
 Omit `Assignee:` unless a specific human has taken responsibility for all issues.
-Keep the problem and rationale in each issue before the deliverable.
+Keep the purpose of each issue before its deliverable.
 
 ## Arguments
 
@@ -70,17 +71,13 @@ Project: <GitHub Project title>
 Key: <slug>
 Priority: p1
 
-### What happens today
-
-<Describe what a user encounters, the evidence and the consequence.>
-
-### Why change it this way?
-
-<Explain why the proposed approach addresses the problem and its main tradeoff.>
-
+### Purpose
 ### Deliverable
-### Acceptance criteria
-### Tests
+### Context
+### Scope
+### Acceptance criteria and tests
+### Decisions requiring approval
+### Review evidence
 
 **Issue 2 - <issue title>**
 ...

@@ -85,6 +85,16 @@ def test_named_evidence_is_the_leading_backticked_item_of_each_tests_bullet():
     assert not check_pr.mentioned("uv run pytest -q -m github", "ran pytest")
 
 
+def test_named_evidence_below_criteria():
+    """Fails when a check listed under its criterion is not asked for in the PR."""
+    issue_body = (
+        "### Acceptance criteria and tests\n\n- A closed window stops `new` orders.\n"
+        "  - `tests/test_a.py::test_closed`: fails when one is sent.\n\n"
+        "### Review evidence\n\n- `skills/x.py`: not a check\n"
+    )
+    assert check_pr.named_evidence(issue_body) == ["tests/test_a.py::test_closed"]
+
+
 def test_closing_references_come_from_commits_and_body():
     text = "Fixes: #3, resolved Stefan-Jansen/workflow-sandbox#4, closes other/repo#5, #6"
     assert check_pr.keyword_refs(text, sb.REPO) == {(sb.REPO, 3), (sb.REPO, 4), ("other/repo", 5)}

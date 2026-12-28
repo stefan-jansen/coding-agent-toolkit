@@ -44,8 +44,9 @@ shortcut.
 ## Step chain
 
 ```
-align           →  spec.md with Verification table; one approval
-decompose       →  plan.md             (issue contract; check_plan.py --strict --spec)
+align           →  spec.md with Verification table
+decompose       →  plan.md             (issue contract; check_plan.py --strict --spec);
+                   the user approves spec and plan together, once
 plan-issues     →  milestone + due date, parent, sub-issues, blocked-by links,
                    Project items (dry run, then --apply; materialize.py, idempotent)
 next-issue      →  claim issue-<N> in the issue repo (select_issue.py --claim);
@@ -59,9 +60,9 @@ continue        →  read latest transition, verify, surface next steps
                    (no auto-execute)
 ```
 
-After the user approves the spec, each of align, decompose, plan-issues,
-next-issue and ship runs the next step itself (Codex: reads and follows the
-next prompt file), next-issue and ship alternating until the milestone closes.
+Each of align, decompose, plan-issues, next-issue and ship runs the next step
+itself (Codex: reads and follows the next prompt file); decompose waits for the
+user's one approval first. next-issue and ship alternate until the milestone closes.
 Every one of the five ends with the same four stop conditions, which
 `tests/test_prompt_consistency.py::test_chain_continues` holds identical. In a
 Claude session `merge_guard.py` (registered by the plugin's `hooks.json`) runs
