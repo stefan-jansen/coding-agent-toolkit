@@ -51,6 +51,7 @@ decompose       →  plan.md             (issue contract; check_plan.py --strict
                    the user approves spec and plan together, once
 plan-issues     →  milestone + due date, parent, sub-issues, blocked-by links,
                    Project items (dry run, then --apply; materialize.py, idempotent)
+                   a changed plan: entry in ## Changes, then update_issues.py
 next-issue      →  claim issue-<N> in the issue repo (select_issue.py --claim);
                    first pushed change in the code repo -> --open-pr;
                    PR with Reuse / Performance / Tests sections

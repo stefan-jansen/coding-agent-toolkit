@@ -218,6 +218,9 @@ Issue contract (`plan-issues` turns these into GitHub fields):
   verification; the command to run and the expected result is.
 - **Order by gating.** If issue B cannot start until issue A lands, write
   `Blocked by: Issue A` in B's body. Do not rely on issue numbers to imply it.
+- **Plan as far as the evidence reaches.** When the later issues depend on a result, make the last issue
+  of the plan the decision itself (`Kind: research`), with the changed plan as its deliverable,
+  and say in one sentence what may follow. Do not write issues whose content you would guess.
 - **Do not design what the spec left open.** An open question in the spec stays
   an open question; name it in the plan and say who decides.
 - **State premises where the code relies on them.** Every issue whose code
@@ -270,7 +273,8 @@ Once the checks below pass, show the plan on about one page and ask for approval
 
 The user approves, or says what to cut, add or reorder. Then change the spec and the plan, run the
 checks again and show what changed. The approval covers the spec and the plan, and the whole chain
-up to the merged milestone. A run without a user present ends here with the plan written.
+up to the merged milestone, with the changes that "When the plan changes" in plan-issues leaves
+to the agent. A run without a user present ends here with the plan written.
 
 ## Before you finish
 

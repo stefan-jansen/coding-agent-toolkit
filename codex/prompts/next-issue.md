@@ -105,16 +105,14 @@ deliver the part that has its own check, and move the rest to a new issue:
    an older plan may still lack fields in the others. When its issues have `Closes:`
    lines, also run `verification premises check`, `verification claims list` and
    `verification closure check` on the plan.
-3. Run `materialize.py --apply` from the plan-issues skill directly. The skill itself
-   would start another next-issue. It creates only the new issue and its links. After a
-   one-issue plan, link the two yourself, or the rest can be picked up too early:
+3. Add the split to `## Changes` at the end of the plan. Then run `update_issues.py
+   --overwrite <N> --apply` from the plan-issues skill, with this issue's number, since you
+   hold its claim. It creates the new issue with its links and reduces the text of this one.
+   After a one-issue plan, run `materialize.py --apply` on the plan of the rest and link the
+   two yourself, or the rest can be picked up too early:
    `gh api repos/<owner>/<repo>/issues/<new>/dependencies/blocked_by -F issue_id=<id>`,
    with the `id` field of this issue, not its number.
-4. Once the new issue exists, reduce this issue's body on GitHub to match the plan (REST
-   `PATCH`), since nothing later edits the text of an existing issue. Keep its Plan
-   reference footer and `<!-- plan-issues` markers, by which later runs recognise it.
-   In the text above the footer, name other issues by their GitHub numbers.
-5. Finish this issue on the claim you hold. Name the split in your report.
+4. Finish this issue on the claim you hold. Name the split in your report.
 
 **Fail-loud means fail-atomic**: when an error path raises (e.g. `ValueError`
 on missing input), no prior step in the same logical operation should be
@@ -272,7 +270,9 @@ With `--issue <N>`, or when the session's first message carries
 `Purpose: implement <owner>/<repo>#<N>`, the session is for the named issue only.
 It ends once the issue's PR is merged, or is ready where the merge needs the user's
 confirmation. Claim no other issue, also when one is ready: whoever started the
-session starts the next one. A follow-up you find goes under `Left open`.
+session starts the next one. A follow-up you find goes under `Left open`. So does a result that
+changes another issue of the plan, with its key and the evidence; whoever runs the milestone
+changes the plan.
 
 End the last reply with this record, one line each, in this order. It stays in
 the reply; do not copy it to GitHub. Leave out duration, model and tokens, which

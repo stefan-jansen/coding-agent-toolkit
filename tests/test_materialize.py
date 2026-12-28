@@ -361,7 +361,8 @@ def test_milestone_states_the_criteria_its_issues_cover(monkeypatch, tmp_path):
     plan = str(PLANS / "sandbox.md")
     args = ["--repo", fake_github.REPO, "--plan", plan, "--spec", str(spec), "--apply"]
     materialize.main(args)
-    assert fake.milestone(MILESTONE)["description"] == (
+    description = fake.milestone(MILESTONE)["description"]
+    assert materialize.TEXT_LINE.sub("", description).rstrip() == (
         "Orders stop.\n\n### Acceptance criteria\n\n1. One.\n2. Two.\n\n"
         f"### Out of scope\n\n- Refunds.\n\nSpec: `{spec}`\nPlan: `{plan}`"
     )

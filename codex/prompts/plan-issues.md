@@ -104,6 +104,37 @@ report, report-only; its last section lists contradictory lifecycle states
 python3 <toolkit>/skills/backlog-review/backlog_review.py report --repo <owner/name>
 ```
 
+## When the plan changes
+
+A plan is approved before the work has shown what is true. After each merged issue, compare its
+result with the open issues: does one rest on an assumption that proved wrong, is one no longer
+needed, is one missing? When something changes:
+
+1. Record it at the end of `plan.md`, under `## Changes`, and keep the evidence in the issue's
+   folder of the work unit:
+   `- YYYY-MM-DD: <what was learned>. Evidence: <file, PR or number>. Changed: <keys of the issues>. Approved by: <the user, or within the approved plan>.`
+2. **Ask the user only when the objective, a criterion, the scope or the cost changes.** The cost
+   changes when the open work grows by more than half or a paid run is added. Ask once, with the
+   evidence and your recommendation, and change `spec.md` along with the plan. Every other change
+   is yours to make: reword, split, join, reorder, add or drop issues.
+3. Edit the issues in `plan.md`. Never change or reuse the key of an issue that exists; a new one
+   gets a new key. The numbers give the order of the work. Run `check_plan.py --strict --spec`.
+4. Run `update_issues.py`, read the changes it shows, then run it with `--apply`:
+
+   ```bash
+   python3 <toolkit>/skills/plan-issues/update_issues.py --repo <owner/name> --plan <plan-path> [--apply]
+   ```
+
+   It creates the new issues, updates text, title, priority and links of the open ones and the
+   milestone, and closes as not planned those that left the plan and that an entry under
+   `## Changes` names by key. It writes nothing while a person has edited a text that the plan
+   changed too, or an agent works on an issue that would change. Read what the person wrote and
+   carry it into the plan where it belongs; then `--overwrite <N>` takes the plan's text and
+   `--keep <N>` leaves the issue. Tell the agent that holds a claimed issue before you change it.
+
+One session changes the plan: the one that runs the milestone. A session for one issue changes
+only its own issue, when it splits it, and reports what concerns others in its record.
+
 ## Output
 
 Write a new transition file at

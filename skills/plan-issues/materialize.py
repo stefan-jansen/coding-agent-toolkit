@@ -19,7 +19,9 @@ Every step matches existing objects (labels case-insensitively, issues by key,
 items by content) before creating anything, so a re-run creates nothing. The
 plan's `Key:` is written into the issue body as a marker, so an issue whose title
 changed in the plan is retitled. An issue without a marker is matched by title
-and given one. It ends with the issue_hygiene.py report for the milestone.
+and given one. Each text it writes carries a hash of itself, by which
+update_issues.py, the script for a changed plan, tells whether a person edited it
+since. It ends with the issue_hygiene.py report for the milestone.
 
 Stdlib plus `gh`. Reuses ../decompose/check_plan.py and
 ../backlog-review/issue_hygiene.py by relative path.
@@ -28,6 +30,7 @@ Stdlib plus `gh`. Reuses ../decompose/check_plan.py and
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
 import time
@@ -45,6 +48,11 @@ SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone
 # The plan issue's `Key:`, on a line of its own; people's edits may leave CRLF line ends.
 KEY_MARKER = "<!-- plan-issues:key={} -->"
 KEY_LINE = re.compile(rf"^{KEY_MARKER.format(f'({check_plan.SLUG.pattern})')}\s*$", re.M)
+# A hash of the text as written here. A text that no longer matches was edited on GitHub.
+TEXT_MARKER = "<!-- plan-issues:text={} -->"
+TEXT_LINE = re.compile(rf"^{TEXT_MARKER.format('([0-9a-f]{12})')}\s*$\n?", re.M)
+OWN_MARKER = re.compile(r"<!-- plan-issues\b[^>]*-->\s*$")
+BLOCKED_LINE = re.compile(r"Blocked: *\S")  # a worker's note that it waits; not plan text
 LABEL_COLORS = {"p0": "b60205", "p1": "d93f0b", "p2": "fbca04"}
 TARGET_DATE = "Target date"
 
@@ -94,10 +102,35 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
     }
 
 
+def text_lines(body: str) -> list[str]:
+    """The lines of an issue or milestone text that come from the plan: without markers,
+    the plan reference footer, `Blocked:` notes, blank lines and trailing blanks."""
+    head = body.replace("\r\n", "\n").split(FOOTER, 1)[0]
+    lines = (line.rstrip() for line in head.split("\n"))
+    return [ln for ln in lines if ln and not OWN_MARKER.match(ln) and not BLOCKED_LINE.match(ln)]
+
+
+def text_hash(body: str, due: str | None = None) -> str:
+    text = "\n".join([*text_lines(body), *([f"due {due}"] if due else [])])
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def written_hash(body: str) -> str | None:
+    """The hash of the text the plan steps last wrote here; None in an older issue."""
+    m = TEXT_LINE.search(body)
+    return m.group(1) if m else None
+
+
+def stamp(body: str) -> str:
+    """An issue body with the hash of its text."""
+    return f"{TEXT_MARKER.format(text_hash(body))}\n{TEXT_LINE.sub('', body)}"
+
+
 def milestone_description(plan: dict) -> str:
     """What the milestone is for and when it is done, and where the spec and plan live."""
     spec = f"Spec: `{plan['spec']}`\n" if plan["spec"] else ""
-    return f"{plan['objective']}\n\n{spec}Plan: `{plan['path']}`"
+    text = f"{plan['objective']}\n\n{spec}Plan: `{plan['path']}`"
+    return f"{text}\n\n{TEXT_MARKER.format(text_hash(text, plan['due']))}"
 
 
 def with_key(body: str, key: str | None) -> str:
@@ -150,11 +183,11 @@ def match_issues(planned: list[dict], existing: list[dict]) -> list[dict | None]
 
 def issue_body(plan: dict, issue: dict) -> str:
     body = "\n".join(issue["body"])
-    return with_key(
+    text = (
         f"{ih.PLAN_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - "
-        f"Issue {issue['number']} in milestone `{plan['milestone']}`.",
-        issue["key"],
+        f"Issue {issue['number']} in milestone `{plan['milestone']}`."
     )
+    return stamp(with_key(text, issue["key"]))
 
 
 FOOTER = "\n---\n\n**Plan reference**"
@@ -194,10 +227,8 @@ def rewrite_refs(body: str, numbers: dict[int, int]) -> str:
 
 def single_body(plan: dict, issue: dict) -> str:
     body = "\n".join(issue["body"])
-    return with_key(
-        f"{SINGLE_MARKER}\n{body}\n\n---\n\n**Plan reference**: `{plan['path']}` - one-issue plan.",
-        issue["key"],
-    )
+    footer = f"**Plan reference**: `{plan['path']}` - one-issue plan."
+    return stamp(with_key(f"{SINGLE_MARKER}\n{body}\n\n---\n\n{footer}", issue["key"]))
 
 
 def labels_for(priority: str | None) -> list[str]:
@@ -361,20 +392,17 @@ class Applier:
             for i in self.milestone_issues(milestone)
             if ih.PARENT_MARKER not in (i.get("body") or "")
         ]
-        issues = []
-        for issue, hit in zip(self.plan["issues"], match_issues(self.plan["issues"], existing)):
-            if hit:
-                issues.append(self.reuse_issue(issue, hit))
-                continue
-            new = self.create_issue(
-                issue["title"],
-                issue_body(self.plan, issue),
-                labels_for(issue["priority"]),
-                milestone,
-            )
-            self.log("issue", True, f"#{new['number']} {new['title']}")
-            issues.append(new)
-        return issues
+        return [
+            self.reuse_issue(issue, hit) if hit else self.create_planned(issue, milestone)
+            for issue, hit in zip(self.plan["issues"], match_issues(self.plan["issues"], existing))
+        ]
+
+    def create_planned(self, issue: dict, milestone: int) -> dict:
+        new = self.create_issue(
+            issue["title"], issue_body(self.plan, issue), labels_for(issue["priority"]), milestone
+        )
+        self.log("issue", True, f"#{new['number']} {new['title']}")
+        return new
 
     def ensure_refs(self, issues: list[dict]) -> None:
         """Rewrite plan issue numbers to GitHub numbers; edit only bodies that change."""
@@ -383,6 +411,8 @@ class Applier:
         for made in issues:
             body = made.get("body") or ""
             new = rewrite_refs(body, numbers)
+            if new != body and written_hash(body) == text_hash(body):
+                new = stamp(new)
             if new == body:
                 self.log("reference rewrite", False, f"#{made['number']} (no change)")
                 continue
@@ -541,8 +571,8 @@ class Applier:
             f=field_id,
         )
 
-    def ensure_single(self) -> dict:
-        """The one issue of a one-issue plan, matched among the repo's one-issue plans, open
+    def find_single(self) -> dict | None:
+        """The issue of a one-issue plan, matched among the repo's one-issue plans, open
         or closed. Those plans choose their keys independently, so a key match under another
         title is trusted only when the issue names this plan file."""
         issue = self.plan["issues"][0]
@@ -555,6 +585,11 @@ class Applier:
                     f"#{hit['number']} '{hit['title']}' has the key '{issue['key']}' from another"
                     " plan file; choose another key, or if it is this issue, retitle it on GitHub"
                 )
+        return hit
+
+    def ensure_single(self) -> dict:
+        issue = self.plan["issues"][0]
+        if hit := self.find_single():
             return self.reuse_issue(issue, hit)
         new = self.create_issue(
             issue["title"], single_body(self.plan, issue), labels_for(issue["priority"]), None
