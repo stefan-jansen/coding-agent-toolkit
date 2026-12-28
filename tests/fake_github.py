@@ -1,4 +1,4 @@
-"""An in-memory GitHub for materialize.py: the REST and GraphQL calls it makes, nothing more.
+"""An in-memory GitHub: the REST and GraphQL calls of materialize.py and update_issues.py.
 
 Install with `FakeGitHub().install(monkeypatch)`; the object then holds every
 label, milestone, issue, link and Project item the run wrote, for the test to
@@ -23,6 +23,9 @@ class FakeGitHub:
         self.blocked_by: dict[int, set[int]] = {}
         self.sub_issue_links: list[tuple[int, int]] = []
         self.projects: list[dict] = []
+        self.branches: list[str] = []
+        self.comments: list[tuple[int, str]] = []
+        self.writes: list[tuple[str, str]] = []  # method and path of every REST call but GET
         self.next_number = 1
 
     # -- state helpers for tests
@@ -74,6 +77,8 @@ class FakeGitHub:
 
     def rest(self, path: str, method: str = "GET", **fields):
         path = path.removeprefix(f"repos/{REPO}")
+        if method != "GET":
+            self.writes.append((method, path))
         if method == "GET" and path == "":
             return {"node_id": "R_1"}
         if method == "POST" and path == "/labels":
@@ -95,6 +100,13 @@ class FakeGitHub:
                 labels=fields.get("labels", []),
                 assignees=fields.get("assignees", []),
             )
+        if m := re.fullmatch(r"/issues/(\d+)/comments", path):
+            self.comments.append((int(m.group(1)), fields["body"]))
+            return {}
+        if m := re.fullmatch(r"/issues/(\d+)/dependencies/blocked_by/(\d+)", path):
+            assert method == "DELETE"
+            self.blocked_by[int(m.group(1))].remove(int(m.group(2)) - 1000)
+            return None
         if m := re.fullmatch(r"/issues/(\d+)/dependencies/blocked_by", path):
             blocker = next(i for i in self.issues.values() if i["id"] == fields["issue_id"])
             self.blocked_by.setdefault(int(m.group(1)), set()).add(blocker["number"])
@@ -115,7 +127,12 @@ class FakeGitHub:
         if path == "/milestones":
             return [dict(m) for m in self.milestones]
         if m := re.fullmatch(r"/issues/(\d+)/dependencies/blocked_by", path):
-            return [{"number": n} for n in sorted(self.blocked_by.get(int(m.group(1)), ()))]
+            blockers = sorted(self.blocked_by.get(int(m.group(1)), ()))
+            return [{"number": n, "id": 1000 + n} for n in blockers]
+        if m := re.fullmatch(r"/issues/(\d+)/labels", path):
+            return [{"name": n} for n in self.issues[int(m.group(1))]["labels"]]
+        if path == "/git/matching-refs/heads/issue-":
+            return [{"ref": f"refs/heads/{b}"} for b in self.branches if b.startswith("issue-")]
         if m := re.fullmatch(r"/issues/(\d+)/sub_issues", path):
             parent = int(m.group(1))
             return [{"number": c} for p, c in self.sub_issue_links if p == parent]

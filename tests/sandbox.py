@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 import uuid
 
 import issue_hygiene as ih
@@ -298,7 +299,15 @@ def open_pr(branch: str, title: str, body: str, draft: bool = False) -> int:
 
 
 def merge_pr(number: int) -> None:
-    ih.rest(f"repos/{REPO}/pulls/{number}/merge", "PUT", merge_method="squash")
+    """GitHub refuses a merge for some seconds after another one changed the base branch."""
+    for wait in (2, 4, 8, 16, None):
+        try:
+            ih.rest(f"repos/{REPO}/pulls/{number}/merge", "PUT", merge_method="squash")
+            return
+        except ih.GhError as error:
+            if "Base branch was modified" not in str(error) or wait is None:
+                raise
+            time.sleep(wait)
 
 
 def close_pr(number: int) -> None:

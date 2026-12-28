@@ -153,7 +153,7 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
 ## After each merge
 
 1. **The issue closed.** For an issue in another repository, use that repository here
-   and in step 4. GitHub closes it a few seconds after the merge:
+   and in step 5. GitHub closes it a few seconds after the merge:
    `gh api "repos/<owner>/<repo>/issues/<N>" --jq .state` until `closed` (up to
    30 s). Still open → close it with
    `gh issue close <N> --repo <owner>/<repo> --reason completed --comment "Shipped in <MERGE_SHA>"`
@@ -177,7 +177,12 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
 
 3. **Local checkout.** If the user is on the merged PR head branch,
    `git switch <default> && git pull --ff-only && git branch -D <PR-head>`.
-4. **Close the milestone when it is done.** GitHub never closes a milestone by
+4. **Compare the result with the open issues.** When it changes what a later issue should
+   do, or whether it is needed, follow "When the plan changes" in the `plan-issues` skill: record the
+   reason under `## Changes`, edit the plan, run `update_issues.py`. Ask the user only when
+   the objective, a criterion, the scope or the cost changes. A session for one issue
+   reports it instead.
+5. **Close the milestone when it is done.** GitHub never closes a milestone by
    itself:
 
    ```bash

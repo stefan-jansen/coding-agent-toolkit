@@ -213,6 +213,26 @@ def test_the_steps_agree_on_the_work_unit(step):
         assert sorted(name for name in below if name not in layout) == []
 
 
+ASKED_WHEN = "Ask the user only when the objective, a criterion, the scope or the cost changes."
+
+
+def test_the_steps_agree_on_changing_a_plan():
+    """One step asks for every change, another for none; or a step names no way to do it."""
+    skill, prompt = (section(t, "When the plan changes") for t in text("plan-issues"))
+    assert skill.replace('"<skill-dir>/update_issues.py"', "X") == prompt.replace(
+        "<toolkit>/skills/plan-issues/update_issues.py", "X"
+    )
+    for step in ("plan-issues", "ship"):
+        for surface in text(step):
+            assert ASKED_WHEN in " ".join(surface.replace("**", "").split()), step
+    for step in ("plan-issues", "ship", "next-issue"):
+        for surface in text(step):
+            assert "## Changes" in surface and "update_issues.py" in surface, step
+    for step in ("decompose", "ship"):
+        for surface in text(step):
+            assert '"When the plan changes"' in surface, step
+
+
 @pytest.mark.parametrize("heading", ["The work unit", "From the request to the spec"])
 def test_align_states_the_unit_alike_in_both_surfaces(heading):
     skill, prompt = text("align")

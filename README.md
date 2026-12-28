@@ -82,7 +82,7 @@ plan carries these fields (`Due:`, optional `Assignee:` and `Project:`, and per 
 `Decisions requiring approval` and `Review evidence`; a research issue opens with `Question` and `Decision`), so they reach GitHub without hand-editing. Each plan issue also has a
 `Key: <slug>` line, by which `plan-issues` finds its GitHub issue after a title change.
 
-The scripts beside the skills (`check_plan.py`, `materialize.py`,
+The scripts beside the skills (`save_prompt.py`, `check_plan.py`, `materialize.py`, `update_issues.py`,
 `check_pr.py`, `issue_hygiene.py`, `backlog_review.py`) are stdlib Python plus
 the `gh` CLI. The `gh` token needs write access to the repository (issues,
 labels, milestones) and the `project` scope (`gh auth refresh -h github.com -s
