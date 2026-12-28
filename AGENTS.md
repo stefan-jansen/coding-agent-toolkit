@@ -13,8 +13,9 @@ the thing: clarifying what "done" means, breaking it into chunks,
 accumulating references and constraints as they surface, tracking
 progress, carrying memory across sessions and host swaps, and
 projecting state onto GitHub for review and version control. Local
-state for each piece of work lives in `.workspace/work/<unit>/` (spec,
-plan, follow-up notes, references); GitHub is the public projection
+state for each piece of work lives in `.workspace/work/YYYY-MM-DD-<topic>/`
+(`prompts/`, `spec.md`, `plan.md`, `issues/`, `result.md`; the layout is defined in
+`skills/align/SKILL.md`); GitHub is the public projection
 (milestone / issues / branches / PRs / `Closes #N`). The dominant
 deliverable is a merged PR; the chain drives non-code work too (a
 research report, a course module, a long-form post) since the
@@ -35,7 +36,7 @@ files.
 | `AGENTS.md` (this file) | Canonical project instructions, read natively by Codex and by Claude Code. There is no `CLAUDE.md`: Claude Code reads `AGENTS.md` only when none exists. |
 | `.workspace/memory/` | Persistent project memory; load on demand. |
 | `.workspace/transitions/YYYY-MM-DD/HHMMSS.md` | `/handoff` output; `/continue` resumes from any of these on either host. |
-| `.workspace/work/` | Active work units (specs, plans, references, follow-up notes). |
+| `.workspace/work/` | Work units, one per milestone. This repository is public: units with the user's own messages stay out of it. |
 
 Keep this contract tight. Never seed `.claude/transitions/` or
 `.codex/state/` for new work; never invent a `run-as-other-host`
@@ -44,7 +45,8 @@ shortcut.
 ## Step chain
 
 ```
-align           →  spec.md with Verification table
+align           →  prompts/*.md (the user's messages, save_prompt.py), then
+                   spec.md with Requests and Verification tables
 decompose       →  plan.md             (issue contract; check_plan.py --strict --spec);
                    the user approves spec and plan together, once
 plan-issues     →  milestone + due date, parent, sub-issues, blocked-by links,
@@ -53,7 +55,7 @@ next-issue      →  claim issue-<N> in the issue repo (select_issue.py --claim)
                    first pushed change in the code repo -> --open-pr;
                    PR with Reuse / Performance / Tests sections
 ship            →  check_pr.py gate per issue PR, squash-merge; close milestone
-                   and parent when no sub-issue is open (close_milestone.py)
+                   when no issue is open (close_milestone.py) and write result.md
 backlog-review  →  classify open issues; apply only approved actions
 handoff         →  .workspace/transitions/YYYY-MM-DD/HHMMSS.md
 continue        →  read latest transition, verify, surface next steps

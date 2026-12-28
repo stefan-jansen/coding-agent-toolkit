@@ -265,6 +265,7 @@ Once the checks below pass, show the plan on about one page and ask for approval
 - the objective in one sentence, and the acceptance criteria that decide when it is reached;
 - each issue in order: its title, then at most three sentences with its purpose, its result and
   its place in the sequence, with `Covers` and `Blocked by`;
+- each request of the user that is not among the criteria, with the reason;
 - the defaults you took and every decision listed under `Decisions requiring approval`.
 
 The user approves, or says what to cut, add or reorder. Then change the spec and the plan, run the
@@ -287,7 +288,8 @@ installed, say so in the report rather than skipping silently.
 
 It exits non-zero and names the offending line on a shape violation, and with
 `--strict` also on each missing issue-contract field. With `--spec` it also fails when a spec
-criterion has no Verification row or no covering issue. Without `--strict` those
+criterion has no Verification row or no covering issue, or when a message stored in `prompts/` has no
+request listed in the spec. Without `--strict` those
 print as warnings only, so a plan written before the contract still passes;
 a plan this step writes must pass `--strict`. Fix the file and re-run until it
 passes. Do not hand off a plan that fails it, because

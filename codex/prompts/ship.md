@@ -194,6 +194,13 @@ gh api -X DELETE "repos/<owner>/<repo>/git/refs/heads/<branch>"
    that parent is left open, it closes the parent as completed, then the
    milestone.
 
+   **Write the result when the milestone closes.** In the work unit (the folder of the
+   plan), write `result.md` on about one page: whether the objective is true now; each
+   criterion with its evidence (test, file or PR) and met, partly or not met; where the
+   result differs from the approved plan and why; each request of the spec that was not
+   done; what is left open and what nobody checked. Commit it. A milestone that closes
+   with a criterion unmet says so in the first sentence.
+
 When the milestone closed, print the backlog state for the whole repo. Both
 commands only read; a hygiene violation or a reconciliation finding (R2-R11,
 the report's last section) is reported and undoes nothing:
@@ -254,7 +261,7 @@ mkdir -p ".workspace/transitions/$(date +%Y-%m-%d)"
 - repo: <owner>/<repo>
 - merged: #<PR> (closes #<n>) as <merge-sha7>, ...
 - skipped: #<PR> <reason>, ...
-- milestone: closed (with legacy parent #<p>) | open (<open issues>)
+- milestone: closed (with legacy parent #<p>), result in <path> | open (<open issues>)
 ```
 
 Then report: the merges, anything skipped and why, and whether the milestone

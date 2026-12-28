@@ -31,6 +31,44 @@ ambiguity has to die here. The plan step is only as good as the spec you produce
 |---|---|---|---|
 | `@<path>` | no | none | Read the named brief/RFC/draft and seed `spec.md` from it, skipping cold interrogation. Fall through to interrogation only for sections the brief leaves under-specified. |
 
+## The work unit
+
+One folder holds what the user asked for, the plan as it stands and the results. There is one
+unit per milestone, and every step reads and writes the same files:
+
+```
+.workspace/work/YYYY-MM-DD-<topic>/
+  prompts/YYYY-MM-DD-HHMM-<topic>.md   the user's messages, as typed; never edited
+  spec.md                              what must be true at the end; lists every request
+  plan.md                              the issues, and the changes to the plan
+  issues/<N>-<slug>/                   what one issue leaves for others: measurements,
+                                       intermediate results, approaches tried and rejected
+  result.md                            each criterion with its evidence, written at the end
+```
+
+- The unit lives in the repository that holds the issues. For a public repository, use its
+  private planning repository, or a folder that git ignores. Commit the unit in a private one.
+- A project that already groups its units, such as in `work/current/`, keeps doing so.
+- Large data stays outside; note its path and how to make it again.
+- Exploration that has no issues needs only `prompts/` and `result.md`. When it turns into
+  planned work, `align` continues in the same folder.
+
+## First: store the request
+
+Before you explore or answer, store what the user wrote. Create the unit's folder name from
+today's date and the topic, or use the unit the user names, and run:
+
+```bash
+python3 "<skill-dir>/save_prompt.py" --unit <work-unit> --topic <slug>
+```
+
+It copies the latest message from the session's transcript, word for word. When the request came
+in several messages, `--list` numbers them and `--take 1 3` stores those. Store a later message
+that adds to or changes the request in the same way, at the moment it arrives. Never retype,
+shorten or correct a stored message. When the script finds no transcript, write the message to
+that path yourself, unchanged. The user's words are what a later agent goes back to when the
+spec leaves a question open.
+
 ## Intake
 
 Before exploring in depth, decide two things and tell the user both in one line.
@@ -77,7 +115,8 @@ against the actual environment and surface any collision before writing.
 
 Even when the brief reads like a fully-actionable spec ("Add class X, write
 tests for Y, update doc Z"), `/align` is NOT the implementation step. The
-ONLY file you may create is `<work-unit>/spec.md`. You MUST NOT:
+ONLY files you may create are `<work-unit>/spec.md` and the stored messages in
+`<work-unit>/prompts/`. You MUST NOT:
 
 - edit, create, or delete any file under `src/`, `tests/`, or any other
   source-tree path;
@@ -85,7 +124,7 @@ ONLY file you may create is `<work-unit>/spec.md`. You MUST NOT:
   `README.md`, or any project-level metadata;
 - run tests, linters, type-checkers, formatters, or build tools;
 - run `git add`, `git commit`, `git push`, or any state-mutating git or `gh`
-  command.
+  command, except to commit the work unit itself.
 
 This rule applies even if a workspace-write sandbox would technically allow
 those writes. Implementation is `/next-issue`'s job and only fires once the
@@ -108,7 +147,7 @@ interrogation, not as a gentle open-ended wander.
 
 **This phase is READ-ONLY.** Read, grep, and list as widely as you need — that
 is required, not optional. But the write guard still holds absolutely: do NOT
-edit any file, run any test / build / format tool, or run any mutating git /
+edit any file outside the work unit, run any test / build / format tool, or run any mutating git /
 `gh` command. Reading is how you align on reality; writing is `/next-issue`'s
 job. (Same guard as brief mode above.)
 
@@ -138,6 +177,28 @@ so much that you audit the whole repo. Two things come out of this phase:
 
 Tell the user briefly what you looked at and the two or three findings that
 will shape the spec. Then interrogate.
+
+## From the request to the spec
+
+The request is often dictated: it mixes wishes, examples, guesses and questions. Go through each
+stored message from start to end and give every request a row in the spec's `## Requests` table:
+
+- What the user wants to be true for them becomes the objective, in their terms. The reason they
+  give becomes the Why.
+- A condition ("without", "at most", "it must still") becomes an acceptance criterion or a
+  constraint.
+- An example shows what is meant; it is no requirement of its own. A guess about the cause or the
+  solution is something to check.
+- A question gets an answer in your reply, and no criterion.
+- "Later" and "not now" go to Out of scope.
+- When two statements conflict, the later one holds; say so in the row.
+- What cannot be done, or is not worth its cost, is listed with the reason. Leave nothing out
+  silently.
+
+The outcome of a request is `Criterion <n>`, `Later: <when>`, `Dropped: <reason>`,
+`Not feasible: <reason>` or `Done: <where>`. `check_plan.py --spec` fails while a stored message
+has no rows. The milestone description is the summary of this spec; the messages stay the
+reference.
 
 ## Phase 1b - Terms with more than one reading
 

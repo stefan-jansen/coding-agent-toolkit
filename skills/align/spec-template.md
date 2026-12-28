@@ -8,6 +8,17 @@
 
 <One sentence: what is true when this is done that isn't true now.>
 
+## Requests
+
+<Every request in the messages stored in `prompts/`, by file. A request is never left out: what is
+not done says why. `check_plan.py --spec` fails when a stored message has no rows.>
+
+From `prompts/<YYYY-MM-DD-HHMM-topic>.md`:
+
+| Request | Outcome |
+|---|---|
+| <in the user's terms> | Criterion <n> / Later: <when> / Dropped: <reason> / Not feasible: <reason> / Done: <where> |
+
 ## Terms
 
 <Every term in this spec that admits readings which would produce different code or

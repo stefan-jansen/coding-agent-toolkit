@@ -9,7 +9,7 @@ same `spec.md`.
 
 Run the ALIGN step. Produce a complete, verifiable specification of the desired
 end-state — the WHAT and WHY, never the HOW — and write it to `spec.md` in the
-work unit the user names (under `.workspace/work/`).
+work unit (below).
 
 Alignment has two sides and the spec reflects both: **intent** (what the user
 wants — extracted by forceful interrogation) and **reality** (what the
@@ -19,6 +19,44 @@ exist. Explore, then interrogate, then write.
 
 A separate headless `decompose` step will turn this spec into milestones and issues and
 **must not need to ask the user anything**, so kill every ambiguity now.
+
+## The work unit
+
+One folder holds what the user asked for, the plan as it stands and the results. There is one
+unit per milestone, and every step reads and writes the same files:
+
+```
+.workspace/work/YYYY-MM-DD-<topic>/
+  prompts/YYYY-MM-DD-HHMM-<topic>.md   the user's messages, as typed; never edited
+  spec.md                              what must be true at the end; lists every request
+  plan.md                              the issues, and the changes to the plan
+  issues/<N>-<slug>/                   what one issue leaves for others: measurements,
+                                       intermediate results, approaches tried and rejected
+  result.md                            each criterion with its evidence, written at the end
+```
+
+- The unit lives in the repository that holds the issues. For a public repository, use its
+  private planning repository, or a folder that git ignores. Commit the unit in a private one.
+- A project that already groups its units, such as in `work/current/`, keeps doing so.
+- Large data stays outside; note its path and how to make it again.
+- Exploration that has no issues needs only `prompts/` and `result.md`. When it turns into
+  planned work, `align` continues in the same folder.
+
+## First: store the request
+
+Before you explore or answer, store what the user wrote. Create the unit's folder name from
+today's date and the topic, or use the unit the user names, and run:
+
+```bash
+python3 "<toolkit>/skills/align/save_prompt.py" --unit <work-unit> --topic <slug>
+```
+
+It copies the latest message from the session's transcript, word for word. When the request came
+in several messages, `--list` numbers them and `--take 1 3` stores those. Store a later message
+that adds to or changes the request in the same way, at the moment it arrives. Never retype,
+shorten or correct a stored message. When the script finds no transcript, write the message to
+that path yourself, unchanged. The user's words are what a later agent goes back to when the
+spec leaves a question open.
 
 ## Intake
 
@@ -58,14 +96,36 @@ question interrogation only for sections the brief leaves vague or empty — not
 the whole spec. Still say in 5-8 bullets what it contains.
 
 **Hard guard (brief mode): MUST NOT implement.** Even when the brief reads
-like a fully-actionable spec, the ONLY file you may create is
-`<work-unit>/spec.md`. Do NOT edit anything under `src/`, `tests/`, or any
+like a fully-actionable spec, the ONLY files you may create are
+`<work-unit>/spec.md` and the stored messages in `<work-unit>/prompts/`. Do NOT edit anything under `src/`, `tests/`, or any
 source-tree path; do NOT edit `pyproject.toml`, `package.json`,
 `LIMITATIONS.md`, `README.md`, or any project metadata; do NOT run pytest,
 ruff, ty, or any build/format tool; do NOT run `git add`/`commit`/`push` or
-any state-mutating `gh` command. This applies even if the sandbox would
+any state-mutating `gh` command, except to commit the work unit itself. This applies even if the sandbox would
 allow it. Implementation is `/next-issue`'s job — `/align` only produces
 the spec contract.
+
+## From the request to the spec
+
+The request is often dictated: it mixes wishes, examples, guesses and questions. Go through each
+stored message from start to end and give every request a row in the spec's `## Requests` table:
+
+- What the user wants to be true for them becomes the objective, in their terms. The reason they
+  give becomes the Why.
+- A condition ("without", "at most", "it must still") becomes an acceptance criterion or a
+  constraint.
+- An example shows what is meant; it is no requirement of its own. A guess about the cause or the
+  solution is something to check.
+- A question gets an answer in your reply, and no criterion.
+- "Later" and "not now" go to Out of scope.
+- When two statements conflict, the later one holds; say so in the row.
+- What cannot be done, or is not worth its cost, is listed with the reason. Leave nothing out
+  silently.
+
+The outcome of a request is `Criterion <n>`, `Later: <when>`, `Dropped: <reason>`,
+`Not feasible: <reason>` or `Done: <where>`. `check_plan.py --spec` fails while a stored message
+has no rows. The milestone description is the summary of this spec; the messages stay the
+reference.
 
 ## Explore first (read-only)
 
@@ -109,7 +169,7 @@ Rules:
 Write `<work-unit>/spec.md` with these sections, every one filled with verifiable
 content (no TODO/??? placeholders):
 
-Objective · Why · Acceptance criteria (numbered, each verifiable) · Verification
+Objective · Requests (each request of each stored message, with its outcome) · Why · Acceptance criteria (numbered, each verifiable) · Verification
 (per criterion: check, evidence, failure looks like) · In scope ·
 Out of scope (≥1 exclusion) · Constraints · Environment / prior art (what to
 build on, from the explore phase) · Existing surface (must not break — verified,
