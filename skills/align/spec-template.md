@@ -33,8 +33,8 @@ A reader must be able to mark each pass/fail without judgment calls.>
 
 ## Verification
 
-<One row per acceptance criterion, by number. Shown in the approval playback;
-`decompose` copies each row into the Tests section of the issue that covers the
+<One row per acceptance criterion, by number. Shown with the plan for approval;
+`decompose` copies each row into the criteria of the issue that covers the
 criterion, and `ship` refuses a PR whose body lacks the evidence named here.>
 
 | Criterion | Check | Evidence | Failure looks like |

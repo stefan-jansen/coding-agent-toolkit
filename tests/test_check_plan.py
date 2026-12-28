@@ -36,8 +36,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # Due, plus Key, Priority and six sections for each of 2 issues.
-    assert len(warnings) == 1 + 2 * 8
+    # Due, plus Key, Priority and seven sections for each of 2 issues.
+    assert len(warnings) == 1 + 2 * 9
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -61,23 +61,24 @@ REMOVALS = {
         "'Priority:",
     ),
     "due": ("Due: 2026-11-28", None, "'Due:'"),
-    "problem": ("### What happens today", None, "What happens today"),
-    "reason": ("### Why change it this way?", None, "Why change it this way?"),
+    "purpose": ("### Purpose", None, "Purpose"),
+    "context": ("### Context", None, "Context"),
+    "scope": ("### Scope", None, "Scope"),
     "deliverable": ("### Deliverable", "**Issue 1 - Issue hygiene check**", "Deliverable"),
     "acceptance": (
-        "### Acceptance criteria",
+        "### Acceptance criteria and tests",
         "**Issue 5 - backlog-review skill**",
-        "Acceptance criteria",
+        "Acceptance criteria and tests",
     ),
-    "tests": (
-        "### Tests",
+    "decisions": (
+        "### Decisions requiring approval",
         "**Issue 4 - PR evidence sections in next-issue and merge checks in ship**",
-        "Tests",
+        "Decisions requiring approval",
     ),
     "review": (
-        "### Review",
+        "### Review evidence",
         "**Issue 6 - Codex prompts and README for the new contract**",
-        "Review",
+        "Review evidence",
     ),
 }
 
@@ -366,6 +367,43 @@ def test_review_lines_parse_as_people_write_them(tmp_path, line):
     plan = tmp_path / "plan.md"
     plan.write_text(SINGLE.replace(REVIEW_LINES["Files"], line))
     assert run(plan, "--strict").returncode == 0
+
+
+RESEARCH = (PLANS / "research.md").read_text()
+
+
+@pytest.mark.parametrize("name", check_plan.RESEARCH_SECTIONS)
+def test_a_research_issue_is_checked_against_the_research_form(tmp_path, name):
+    """Fails when a research issue is asked for a Purpose, or may leave out its Method."""
+    assert run(PLANS / "research.md", "--strict").returncode == 0
+    proc = run(write(tmp_path, "plan.md", drop_line(RESEARCH, f"### {name}")), "--strict")
+    assert proc.returncode == 1
+    assert f"no '### {name}' section" in proc.stderr
+
+
+@pytest.mark.parametrize("line", ["- Inspect: ", "- Risk: ", "- Size: "])
+def test_review_evidence_names_what_is_inspected(tmp_path, line):
+    found = next(ln for ln in RESEARCH.splitlines() if ln.startswith(line))
+    proc = run(write(tmp_path, "plan.md", drop_line(RESEARCH, found)), "--strict")
+    assert proc.returncode == 1
+    assert f"'### Review evidence' has no '{line[2:-2]}:' line" in proc.stderr
+
+
+def test_criteria_without_a_check_fail(tmp_path):
+    """With one section for criteria and tests, criteria alone would fill it."""
+    check = next(ln for ln in RESEARCH.splitlines() if ln.startswith("  - `"))
+    proc = run(write(tmp_path, "plan.md", drop_line(RESEARCH, check)), "--strict")
+    assert proc.returncode == 1
+    assert "names no test or command" in proc.stderr
+
+
+@pytest.mark.parametrize("name", ["What happens today", "Why change it this way?"])
+def test_an_earlier_issue_keeps_its_form(tmp_path, name):
+    """A plan under way must not fail because the form changed; its own gaps still show."""
+    proc = run(write(tmp_path, "plan.md", drop_line(SINGLE, f"### {name}")), "--strict")
+    assert proc.returncode == 1
+    fails = [ln for ln in proc.stderr.splitlines() if "issue 1:" in ln]
+    assert len(fails) == 1 and f"no '### {name}' section" in fails[0]
 
 
 @pytest.mark.parametrize(

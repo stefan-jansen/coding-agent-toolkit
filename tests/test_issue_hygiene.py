@@ -248,3 +248,15 @@ def test_cli_rejects_bad_project_argument():
         text=True,
     )
     assert proc.returncode == 2
+
+
+def test_criteria_may_share_a_section_with_the_tests():
+    """Every issue on the present form would be reported as incomplete."""
+    issue = json.loads(FIXTURE.read_text())["repo"][0]["data"]["repository"]["issues"]["nodes"][0]
+    present = AC.replace("criteria", "criteria and tests")
+    empty = EMPTY_AC.replace("criteria", "criteria and tests")
+    fields = [
+        {v["field"] for v in ih.violations(issue | {"body": body})} for body in (AC, present, empty)
+    ]
+    assert fields[1] == fields[0]
+    assert fields[2] == fields[0] | {"acceptance-criteria"}

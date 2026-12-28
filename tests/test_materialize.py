@@ -349,6 +349,24 @@ def test_apply_builds_milestone_issues_and_project_without_a_parent(monkeypatch,
     }
 
 
+def test_milestone_states_the_criteria_its_issues_cover(monkeypatch, tmp_path):
+    """`Covers: 2` in an issue meant nothing on GitHub: the criteria were in a local file."""
+    fake = fake_github.FakeGitHub().install(monkeypatch)
+    spec = tmp_path / "spec.md"
+    spec.write_text(
+        "# Spec\n\n## Objective\n\nOrders stop.\n\n## Why\n\n<!-- later -->\n\n"
+        "## Acceptance criteria\n\n1. One.\n2. Two.\n\n## In scope\n\n- private notes\n\n"
+        "## Out of scope\n\n- Refunds.\n"
+    )
+    plan = str(PLANS / "sandbox.md")
+    args = ["--repo", fake_github.REPO, "--plan", plan, "--spec", str(spec), "--apply"]
+    materialize.main(args)
+    assert fake.milestone(MILESTONE)["description"] == (
+        "Orders stop.\n\n### Acceptance criteria\n\n1. One.\n2. Two.\n\n"
+        f"### Out of scope\n\n- Refunds.\n\nSpec: `{spec}`\nPlan: `{plan}`"
+    )
+
+
 def test_offline_second_apply_creates_nothing(monkeypatch, capsys):
     fake = fake_github.FakeGitHub().install(monkeypatch)
     apply_offline(fake)

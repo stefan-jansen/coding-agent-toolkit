@@ -61,8 +61,10 @@ def missing_sections(body: str) -> list[str]:
 
 
 def named_evidence(issue_body: str | None) -> list[str]:
-    """The tests and commands an issue's Tests section names, in order."""
-    return NAMED.findall(ih.section(issue_body, "Tests") or "")
+    """The tests and commands an issue names, in order: in `Acceptance criteria and tests`, or
+    in the `Tests` section of an issue written before those two were one."""
+    named = ih.section(issue_body, "Acceptance criteria and tests")
+    return NAMED.findall(named or ih.section(issue_body, "Tests") or "")
 
 
 def mentioned(item: str, text: str) -> bool:

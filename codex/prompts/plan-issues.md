@@ -11,7 +11,8 @@ Run the PLAN-ISSUES step. Turn a `plan.md` written by `/decompose` into the
 issue contract on GitHub:
 
 - a milestone with the plan's due date, whose description holds the spec's
-  objective and the paths of the spec and the plan;
+  objective, reasons, numbered acceptance criteria, exclusions and the paths of the spec and
+  the plan, so that `Covers: 1, 3` in an issue can be read on GitHub;
 - one issue per plan issue, in the milestone, marked `<!-- plan-issues -->`,
   with any explicit assignee, its `priority:` label and its `Key:` as a marker line
   (`<!-- plan-issues:key=<slug> -->`);
@@ -32,7 +33,7 @@ labels, milestones) and, for a plan with a `Project:` line, the `project` scope.
 `materialize.py` checks the `project` scope before it writes anything.
 
 Omit `Assignee:` unless a specific human has taken responsibility for all issues.
-Keep the problem and rationale in each issue before the deliverable.
+Keep the purpose of each issue before its deliverable.
 
 ## Arguments
 
@@ -51,8 +52,9 @@ python3 <toolkit>/skills/decompose/check_plan.py <plan-path>
 ```
 
 A shape failure aborts with the line; a key that is no slug or that two issues
-share is one. Missing `Due:`, `Key:`, `Priority:`,
-`What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` or `Review` print as warnings;
+share is one. A missing `Due:`, `Key:`, `Priority:` or section
+(`Purpose`, `Deliverable`, `Context`, `Scope`, `Acceptance criteria and tests`,
+`Decisions requiring approval`, `Review evidence`) prints as a warning;
 an old plan still materialises and the gaps show in the hygiene report.
 
 ## Dry-run (default)

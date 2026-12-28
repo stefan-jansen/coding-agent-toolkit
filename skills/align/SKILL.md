@@ -44,7 +44,7 @@ Before exploring in depth, decide two things and tell the user both in one line.
 
    Otherwise write the acceptance criteria and the verification plan yourself
    from the request and what exploring finds, list each default you took under
-   Open questions as "default taken", and go straight to the playback. The
+   Open questions as "default taken", and go straight to writing the spec. The
    question floor applies only to an interview.
 2. **Structure.** Pick the row that fits; the plan and plan-issues follow it.
 
@@ -66,9 +66,8 @@ part; take the correction and continue.
 Acceptance criteria, In scope, Out of scope, Constraints, Existing surface, and
 Open questions from it. Produce `spec.md` directly. Only fall back to
 question-by-question interrogation for sections the brief leaves vague or empty —
-and only for those sections, not the whole spec. Surface the brief-derived spec
-to the user in a 5-8 bullet playback (same as cold mode) and get an explicit
-"yes" before writing. If the brief contradicts itself or proposes a HOW where a
+and only for those sections, not the whole spec. Tell the user what the
+spec says in 5-8 bullets, as in cold mode. If the brief contradicts itself or proposes a HOW where a
 WHAT is needed, ask one question to resolve and move on — do not re-interrogate
 content the brief already nails down. Brief mode still runs Phase 1 (explore) —
 a brief states intent, not reality; you verify Existing surface / Constraints
@@ -92,7 +91,7 @@ This rule applies even if a workspace-write sandbox would technically allow
 those writes. Implementation is `/next-issue`'s job and only fires once the
 plan-issues step has materialized actual GitHub issues. If a brief is so
 actionable that you feel pulled to implement, the right move is to surface
-the pull in the spec playback ("the brief reads as actionable — confirm
+the pull in your report ("the brief reads as actionable — confirm
 you want a spec, not implementation"), not to skip ahead.
 
 If you find yourself about to edit a file outside the work unit, STOP and
@@ -197,10 +196,10 @@ user down.
    substantive questions before you offer to write the spec. Hard requirements, acceptance criteria, scope
    boundaries, and constraints are non-negotiable coverage. **Do NOT write spec.md
    until every section below can be filled with something verifiable.**
-6. **Summarize and confirm.** Before writing, play back the spec in 5-8 bullets
-   followed by its Verification table (one row per acceptance criterion: the
-   check, the evidence it leaves, what failure looks like), and get an explicit
-   "yes" or corrections. The "yes" approves both. Then write the file.
+6. **Write, then summarize.** Write the file with its Verification table (one row per
+   acceptance criterion: the check, the evidence it leaves, what failure looks like). Say in
+   5-8 bullets what it contains and which defaults you took. Do not ask for a "yes" here:
+   the user approves the spec and the issues together, at the end of `decompose`.
 
 ## Question backbone (adapt; don't read aloud as a checklist)
 
@@ -244,13 +243,13 @@ undecided, state the decision rule and put it under **Open Questions** with an o
 
 ## Continue
 
-Once the user approved the playback and the spec is written, run the decompose
-step in this session without waiting for another prompt: invoke the `decompose` skill.
-That approval covers the whole chain: decompose, plan-issues, next-issue and
-ship run in turn until the milestone is merged. The step is named `decompose`
-because on Claude Code the `/plan` prefix enters built-in plan mode. It must
-not need to ask the user anything; if it does, the spec was incomplete and the
-chain returns here.
+Once the spec is written, run the decompose step in this session without waiting for
+another prompt: invoke the `decompose` skill.
+It shows the user the issues together with the objective and the criteria and asks for the
+one approval, which covers decompose, plan-issues, next-issue and ship until the milestone is
+merged. The step is named `decompose` because on Claude Code the `/plan` prefix enters built-in
+plan mode. It must not need to ask a question about the work; if it does, the spec was
+incomplete and the chain returns here.
 
 Stop and ask the user only when:
 

@@ -6,7 +6,8 @@
 
 Without --apply it prints what it would do and touches nothing. With --apply it
 creates or reuses, in order: the `priority:` labels, the milestone with its due
-date and a description holding the spec's objective and path, one issue per plan
+date and a description holding the spec's objective, reasons, numbered acceptance
+criteria, exclusions and path, one issue per plan
 issue, the "blocked by" links from each `Blocked by:` line, and the Project with
 its Status and Target date fields and one item per issue. Once every issue
 exists, it rewrites plan references (`Issue 2`, `Issues 2-4`, `Issues 2 and 3`)
@@ -62,6 +63,16 @@ def objective(spec: Path | None, lines: list[str]) -> str:
     return "\n".join(out).strip() or "(no objective stated in the plan)"
 
 
+# What the milestone states beside its objective. An issue's `Covers: 1, 3` names these criteria.
+MILESTONE_SECTIONS = ("Why", "Acceptance criteria", "Out of scope")
+
+
+def milestone_sections(spec: Path | None) -> str:
+    text = spec.read_text() if spec and spec.is_file() else ""
+    found = ((name, ih.section(text, name)) for name in MILESTONE_SECTIONS)
+    return "".join(f"\n\n### {name}\n\n{b.strip()}" for name, b in found if ih.has_content(b))
+
+
 def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict:
     lines = plan_path.read_text().splitlines()
     errors = check_plan.check(lines)
@@ -77,14 +88,14 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
         "due": fields.get("Due"),
         "assignee": fields.get("Assignee"),
         "project": fields.get("Project"),
-        "objective": objective(spec, lines),
+        "objective": objective(spec, lines) + milestone_sections(spec),
         "spec": spec,
         "issues": parsed["issues"],
     }
 
 
 def milestone_description(plan: dict) -> str:
-    """The spec's objective and where the spec and plan live."""
+    """What the milestone is for and when it is done, and where the spec and plan live."""
     spec = f"Spec: `{plan['spec']}`\n" if plan["spec"] else ""
     return f"{plan['objective']}\n\n{spec}Plan: `{plan['path']}`"
 
@@ -205,7 +216,7 @@ def dry_run(plan: dict, repo: str) -> None:
         print("  milestone: none (one-issue plan: one issue, no milestone)")
     else:
         print(f"  milestone: {plan['milestone']}  due {plan['due'] or 'none (no Due: line)'}")
-        print(f"  milestone description: objective, spec {plan['spec'] or 'none'}")
+        print(f"  milestone description: objective, criteria; spec {plan['spec'] or 'none'}")
     print(f"  assignee:  {who}")
     print(
         f"  project:   {plan['project'] or 'none (no Project: line)'}"

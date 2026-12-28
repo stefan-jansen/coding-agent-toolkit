@@ -77,7 +77,8 @@ body, and remove it before merging.
    does not block a merge the branch itself would accept; where the branch has
    no readable required list, every check is gated (a repo with no checks
    passes). An issue
-   names one by starting a bullet of its `Tests` section with it in backticks;
+   names one by starting a bullet with it in backticks, under its criteria or, in
+   an older issue, in its `Tests` section;
    for a pytest id the test's name is enough in the PR. A section counts under
    any heading level, a bold line or a `<details><summary>` block. On a
    refusal, list the items and point at `/next-issue`, which writes the

@@ -11,9 +11,9 @@ built-in plan-mode prefix; the name is kept identical on both hosts.
 Run the DECOMPOSE step. Input is the `spec.md` written by `/align`; output is
 `plan.md` in the same work unit, in the shape `/plan-issues` parses.
 
-**Do not ask the user anything.** The spec is the contract. If it is too
-incomplete to decompose, say which section is missing and send the user back to
-`/align`. Explore read-only as much as you need, then write the file.
+**Ask the user for one thing: approval of the finished plan.** Ask no question about the
+work. If the spec is too incomplete to decompose, say which section is missing and send the
+user back to `/align`. Explore read-only as much as you need, then write the file.
 
 If no spec path was given, take the most recently modified work unit under
 `.workspace/work/` (or `work/`) that contains a `spec.md`.
@@ -39,30 +39,35 @@ Priority: p1
 Covers: <spec criterion numbers>
 Blocked by: Issue <N>    (only when gated)
 
-### What happens today
+### Purpose
 
-<Describe what a user encounters, the evidence and the consequence.>
-
-### Why change it this way?
-
-<Explain why the proposed approach addresses the problem and its main tradeoff.>
+<Whom it affects, what happens today with the evidence, and why the change is worth making.>
 
 ### Deliverable
 
-<files touched and the change>
+<The one result and its kind: pull request, dataset or document.>
 
-### Acceptance criteria
+### Context
 
-<what "done" means, each item checkable>
+<Where to start; decisions already made, with links; the approach chosen and its main tradeoff.>
 
-### Tests
+### Scope
 
-<the tests, the command that runs them, and the defect each one catches>
+- May change: <files and interfaces>
+- Leave alone: <behaviour and interfaces that other work relies on>
 
-### Review
+### Acceptance criteria and tests
 
-- Behaviour: <the one behaviour change the reviewer checks>
-- Files: <the files the diff touches>
+- <a statement that can be false>
+  - `<test id or command>`: <the defect it catches>
+
+### Decisions requiring approval
+
+- <decision>: ask <the user or the coordinator>; <recommendation>    (or "None.")
+
+### Review evidence
+
+- Inspect: <what the reviewer opens or runs, and what it must show>
 - Risk: <what breaks, and where, if the change is wrong>
 - Size: <estimated added lines of production code>
 
@@ -70,6 +75,35 @@ Blocked by: Issue <N>    (only when gated)
 
 <same shape>
 ```
+
+A research issue has the line `Kind: research` below its key and these sections. Question
+and answer may each take a paragraph:
+
+```markdown
+### Question
+
+<What we want to learn.>
+
+### Decision
+
+<What the new evidence could change, and what follows from each possible answer.>
+
+### Context
+
+<What is already known, with links, including ideas rejected and why.>
+
+### Expected result
+
+<The evidence or document the investigator returns; the hypothesis and what would refute it.>
+
+### Method
+
+<Data and version, period, comparison, the part set aside for the final test, how many variants.>
+```
+
+`Scope`, `Acceptance criteria and tests`, `Decisions requiring approval` and `Review evidence`
+follow as above. The command named under the criteria reproduces the main figure. "No effect"
+and "cannot be decided with this data" are results.
 
 - Exactly one `### Milestone:` line, title in backticks.
   A plan with exactly one issue (align's intake chose "one issue") omits it;
@@ -87,15 +121,20 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
 - Put `Due:` before the milestone heading. Add `Project:` for the product's existing
   Project. Omit `Assignee:` by default. Include it only for an explicitly named
   person responsible for every issue. Record the delivery role separately in the body.
-- Each issue must stand alone. Explain the current behavior, who it affects and
-  why the change helps before giving implementation instructions.
-- Every issue has a `Priority: p0`, `p1` or `p2` line (p0 blocks other work, p1
-  belongs in this milestone, p2 can slip) and six `###` sections:
-  `What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` and `Review`. A section holding
+- Each issue must stand alone: the agent that takes it has read nothing else. `Purpose` and
+  `Deliverable` each open with one sentence that is clear without the rest, because lists of
+  issues show only that sentence and the issue's place in the order.
+- Every issue carries a `Priority: p0`, `p1` or `p2` line (p0 blocks other work,
+  p1 belongs in this milestone, p2 can slip) and seven `###` sections:
+  `Purpose`, `Deliverable`, `Context`, `Scope`, `Acceptance criteria and tests`,
+  `Decisions requiring approval` and `Review evidence`. A section holding
   nothing but blanks, comments or a placeholder line (`TODO`, `TBD`, `-`, `n/a`,
   `...`) counts as missing; `Closes:` and other field lines inside it are not its
-  content. `Review` holds a `Behaviour:`, a `Files:` and a `Risk:` line, what the
-  reviewer of the issue's PR must check, and a `Size:` line: the estimated added
+  content.
+- `Decisions requiring approval` names each decision the worker may not take, who takes it
+  and what you recommend. Decide what you can now; "None." is an answer.
+- `Review evidence` holds an `Inspect:` line, what the reviewer opens or runs and what it must
+  show, a `Risk:` line, and a `Size:` line: the estimated added
   lines of production code, without tests, documents and generated files (`0` when
   there are none), as `250` or `200-400`. Above 600 the line also says `one issue because <reason>`.
 - An issue title has at most 60 characters and names the thing changed and what is true
@@ -106,11 +145,11 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   change later and the key may not: never edit or reuse the key of an issue that exists.
 - Every issue carries a `Covers: <n>, <m>` line naming the spec's acceptance
   criteria its tests verify, and copies those criteria's Verification rows (check,
-  evidence, failure) into its `Tests` section. Every spec criterion is covered by
+  evidence, failure) into its `Acceptance criteria and tests`. Every spec criterion is covered by
   at least one issue.
-- Each bullet of an issue's `Tests` section starts with the test id or command
-  in backticks (`` - `test_gate.py::test_refuses_x`: fails when ... ``). `ship` refuses
-  a PR whose own `Tests` section does not name each one.
+- Below each criterion, a bullet that starts with the test id or command in backticks names
+  the check (`` - `test_gate.py::test_refuses_x`: fails when ... ``). A criterion itself starts
+  with a word. `ship` refuses a PR whose own `Tests` section does not name each check.
 - An issue that cannot start until others land carries `Blocked by: Issue <N>`
   (comma-separated for several). `plan-issues` turns it into GitHub "blocked by"
   links and `next-issue` never picks a blocked issue. No cycles.
@@ -145,11 +184,38 @@ Issue contract (`/plan-issues` turns these into GitHub fields):
   the issue never mentioned. For each behaviour go through: missing, empty and
   duplicate input; the value at a boundary; a repeated or interrupted run; a step that
   fails halfway; two runs at once. State what must happen in each case that can occur,
-  and give it a bullet in `Tests`.
+  and give it a bullet under the criteria.
 - State verification per issue as a command and an expected result.
 - Write `Blocked by: Issue <N>` when an issue is gated on another; numbering does
   not imply it.
 - Do not decide what the spec left open. Name the open question and its owner.
+
+## Check the sequence
+
+After drafting, read the issues in order as a whole and answer in a `## Sequence check` section
+before the milestone heading:
+
+- When the last issue is merged, is the objective true? For each criterion name the issue that
+  proves it. Add what is missing.
+- What would the user lose without each issue? Remove one that no criterion needs.
+- Does an issue prepare for a case nobody has met or can describe? Remove safeguards, options and
+  abstractions that name no failure and no way it would arise.
+- Is there a shorter way to the same result, or an order that shows earlier whether it works?
+
+Write what you removed, joined or reordered, in a few lines.
+
+## Get the one approval
+
+Once the checks below pass, show the plan on about one page and ask for approval:
+
+- the objective in one sentence, and the acceptance criteria that decide when it is reached;
+- each issue in order: its title, then at most three sentences with its purpose, its result and
+  its place in the sequence, with `Covers` and `Blocked by`;
+- the defaults you took and every decision listed under `Decisions requiring approval`.
+
+The user approves, or says what to cut, add or reorder. Then change the spec and the plan, run the
+checks again and show what changed. The approval covers the spec and the plan, and the whole chain
+up to the merged milestone. A run without a user present ends here with the plan written.
 
 ## Before you finish
 
@@ -162,11 +228,11 @@ missing issue-contract field; with `--spec`, each spec criterion without a
 Verification row or a covering issue. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
-Report the plan path, milestone title, issue count, and that the check passed.
+Report the page described under "Get the one approval", the plan path, and that the check passed.
 
 ## Continue
 
-Once `check_plan.py` passes, run plan-issues: read and follow `~/.codex/prompts/plan-issues.md`. Run its
+Once the user approved the plan, run plan-issues: read and follow `~/.codex/prompts/plan-issues.md`. Run its
 dry run first, then `--apply` when the dry run reports no problem.
 
 Stop and ask the user only when:

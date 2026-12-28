@@ -29,6 +29,8 @@ CONTRACT = {
         "Priority: p0",
         "Key: <slug>",
         *check_plan.ISSUE_SECTIONS,
+        *check_plan.RESEARCH_SECTIONS,
+        "Kind: research",
         *(f"`{name}:`" for name in check_plan.REVIEW_LINES),
         'check_plan.py" --strict --spec',
         "Covers:",
@@ -45,7 +47,7 @@ CONTRACT = {
         materialize.KEY_MARKER.format("<slug>"),
         "`project` scope",
         materialize.TARGET_DATE,
-        "Acceptance criteria",
+        *check_plan.ISSUE_SECTIONS,
         "backlog_review.py",
     ],
     "next-issue": [
@@ -179,6 +181,17 @@ def test_chain_continues(step):
     if after == "next-issue":  # with two milestones open, the default picks either
         for surface in (skill, prompt):
             assert "--milestone '<title>'" in section(surface, "Continue")
+
+
+def test_the_user_approves_once_and_sees_the_issues():
+    """Two approvals, one for the spec and one for the plan, or none before issues exist."""
+    for surface in text("align"):
+        assert 'Do not ask for a "yes" here' in surface
+    skill, prompt = text("decompose")
+    for name in ("Check the sequence", "Get the one approval"):
+        assert section(skill, name) and section(skill, name) == section(prompt, name)
+    for surface in (skill, prompt):
+        assert "Once the user approved the plan" in section(surface, "Continue")
 
 
 BLOCKS = {

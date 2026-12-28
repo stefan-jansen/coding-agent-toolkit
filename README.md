@@ -41,8 +41,8 @@ the work; the toolkit keeps the state.
 ```
 align ──▶ decompose ──▶ plan-issues ──▶ next-issue ◀──▶ ship
 spec.md   plan.md       milestone,      claim issue-<N>, gate, squash-merge
-approved  checked       issues,         impl, tests, PR  each issue PR; close
-once                    Project items   with evidence    milestone when done
+          checked,      issues,         impl, tests, PR  each issue PR; close
+          approved once Project items   with evidence    milestone when done
 
 backlog-review - on request, and report-only at plan-issues and ship
 handoff / continue - at any session, host, or day boundary
@@ -74,13 +74,12 @@ agent) reads instead of re-deriving state.
 ### The issue contract
 
 Every open issue has one `priority:p0`-`p2` label, a milestone with a due date
-when it belongs to a multi-issue plan, and a non-empty `Acceptance criteria`
-section.
+when it belongs to a multi-issue plan, and non-empty acceptance criteria.
 `skills/backlog-review/issue_hygiene.py --repo <owner/name>` (or
 `--project <owner/number>`) lists each issue that lacks one and exits 1. The
 plan carries these fields (`Due:`, optional `Assignee:` and `Project:`, and per issue
-`Priority:` with `What happens today`, `Why change it this way?`, `Deliverable`, `Acceptance criteria`, `Tests` and `Review`
-sections), so they reach GitHub without hand-editing. Each plan issue also has a
+`Priority:` with the sections `Purpose`, `Deliverable`, `Context`, `Scope`, `Acceptance criteria and tests`,
+`Decisions requiring approval` and `Review evidence`; a research issue opens with `Question` and `Decision`), so they reach GitHub without hand-editing. Each plan issue also has a
 `Key: <slug>` line, by which `plan-issues` finds its GitHub issue after a title change.
 
 The scripts beside the skills (`check_plan.py`, `materialize.py`,
@@ -127,7 +126,7 @@ non-destructively and backs up your settings first; re-run any time. Needs
 
 ```bash
 /setup:project  # bootstrap this folder: .workspace/ + AGENTS.md (interview-driven)
-/align      # start a piece of work; once you approve the spec, the rest runs to a merged result
+/align      # start a piece of work; once you approve the plan, the rest runs to a merged result
 /handoff    # at a session/host/day boundary; resume with /continue
 ```
 

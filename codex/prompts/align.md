@@ -33,7 +33,7 @@ Before exploring in depth, decide two things and tell the user both in one line.
 
    Otherwise write the acceptance criteria and the verification plan yourself
    from the request and what exploring finds, list each default you took under
-   Open questions as "default taken", and go straight to the playback. The
+   Open questions as "default taken", and go straight to writing the spec. The
    question floor applies only to an interview.
 2. **Structure.** Pick the row that fits; the plan and plan-issues follow it.
 
@@ -55,7 +55,7 @@ part; take the correction and continue.
 Acceptance, In scope, Out of scope, Constraints, Existing surface, and Open
 questions from it, and produce `spec.md` directly. Fall back to question-by-
 question interrogation only for sections the brief leaves vague or empty — not
-the whole spec. Still do the 5-8 bullet playback before writing.
+the whole spec. Still say in 5-8 bullets what it contains.
 
 **Hard guard (brief mode): MUST NOT implement.** Even when the brief reads
 like a fully-actionable spec, the ONLY file you may create is
@@ -92,10 +92,10 @@ Rules:
 - In an interview (see Intake), ask at least **6** substantive questions before
   offering to write the spec (cold mode only — brief mode fills most sections
   from the file and only questions the gaps).
-- Before writing, play the spec back in 5-8 bullets followed by its
-  Verification table (one row per acceptance criterion: the check, the evidence
-  it leaves, what failure looks like) and get an explicit "yes", which approves
-  both.
+- Write the file with its Verification table (one row per acceptance criterion: the check,
+  the evidence it leaves, what failure looks like). Say in 5-8 bullets what it contains and
+  which defaults you took. Do not ask for a "yes" here: the user approves the spec and the
+  issues together, at the end of `decompose`.
 - **Atomicity in error paths.** If the spec names an error condition, the
   Acceptance section must include an explicit atomicity clause: when the error
   fires, no prior step in the same logical operation may be half-applied.
@@ -118,13 +118,13 @@ marked deferred).
 
 ## Continue
 
-Once the user approved the playback and the spec is written, run the decompose
-step in this session without waiting for another prompt: read and follow `~/.codex/prompts/decompose.md`.
-That approval covers the whole chain: decompose, plan-issues, next-issue and
-ship run in turn until the milestone is merged. The step is named `decompose`
-because on Claude Code the `/plan` prefix enters built-in plan mode. It must
-not need to ask the user anything; if it does, the spec was incomplete and the
-chain returns here.
+Once the spec is written, run the decompose step in this session without waiting for
+another prompt: read and follow `~/.codex/prompts/decompose.md`.
+It shows the user the issues together with the objective and the criteria and asks for the
+one approval, which covers decompose, plan-issues, next-issue and ship until the milestone is
+merged. The step is named `decompose` because on Claude Code the `/plan` prefix enters built-in
+plan mode. It must not need to ask a question about the work; if it does, the spec was
+incomplete and the chain returns here.
 
 Stop and ask the user only when:
 
