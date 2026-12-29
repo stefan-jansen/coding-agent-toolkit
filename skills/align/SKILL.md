@@ -62,7 +62,8 @@ today's date and the topic, or use the unit the user names, and run:
 python3 "<skill-dir>/save_prompt.py" --unit <work-unit> --topic <slug>
 ```
 
-It copies the latest message from the session's transcript, word for word. When the request came
+It copies the latest message from the session's transcript, word for word, without the instructions
+that `workbench start` puts around the user's words. When the request came
 in several messages, `--list` numbers them and `--take 1 3` stores those. Store a later message
 that adds to or changes the request in the same way, at the moment it arrives. Never retype,
 shorten or correct a stored message. When the script finds no transcript, write the message to

@@ -40,6 +40,10 @@ CONTRACT = {
         "one issue because <reason>",
         "the command fails before the work and passes after it",
         "a repeated or interrupted run",
+        "review_plan.py",
+        ": changed. <",
+        ": not changed. <",
+        "Never take a model of your\nown maker instead",
     ],
     "align": ["One check per criterion", "## Requests", "Never retype"],
     "plan-issues": [
@@ -271,3 +275,50 @@ def test_named_issue_ends_the_session(step):
         assert "ends" in section(surface, "A session for one issue") or step == "ship"
     skill, prompt = (section(s, "A session for one issue") for s in text(step))
     assert skill == prompt
+
+
+def test_the_plan_is_reviewed_before_the_approval():
+    """The user would approve a plan whose findings are still open."""
+    skill, prompt = text("decompose")
+    reviewed = section(skill, "Have the plan reviewed")
+    assert reviewed.replace("<skill-dir>", "<toolkit>/skills/decompose") == section(
+        prompt, "Have the plan reviewed"
+    )
+    for surface in (skill, prompt):
+        order = [
+            surface.find(f"\n## {h}\n") for h in ("Have the plan reviewed", "Get the one approval")
+        ]
+        assert 0 < order[0] < order[1]
+        assert "what the review changed" in section(surface, "Get the one approval")
+
+
+SUPERVISES = "A supervisor starts workers"
+
+
+@pytest.mark.parametrize("step", ["plan-issues", "ship"])
+def test_supervisor_starts_workers(step):
+    """A supervisor that is sent to next-issue implements the issues in its own context."""
+    sections = {
+        section(surface, SUPERVISES) for s in ("plan-issues", "ship") for surface in text(s)
+    }
+    assert len(sections) == 1
+    rule = sections.pop()
+    assert "workbench start --role worker --issue <owner>/<repo>#<N>" in rule
+    assert "does not run next-issue" in rule and "implements nothing" in rule
+    for surface in text(step):
+        named = [
+            m.start() for m in re.finditer(r"next-issue` skill|prompts/next-issue\.md", surface)
+        ]
+        others = surface.index("Any other session goes on:")
+        assert surface.index(SUPERVISES, surface.index("\n## Continue\n")) < others
+        assert named and min(named) > others, "sent to next-issue before the exception"
+        assert "run next-issue (below)" not in surface
+
+
+def test_a_worker_leaves_the_merge_to_its_supervisor():
+    for surface in text("next-issue"):
+        rule = " ".join(section(surface, "A session for one issue").split())
+        assert (
+            "Where a supervisor runs the milestone, leave the PR ready and do not run ship" in rule
+        )
+        assert "under a supervisor it leaves the PR ready" in section(surface, "Continue")
