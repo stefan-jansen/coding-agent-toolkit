@@ -18,6 +18,11 @@ the present form, with `What happens today` or `Why change it this way?`, is che
 against the form it was written in.
 `Project:` is optional: a plan without one adds its issues to no GitHub Project.
 
+A plan also needs a settled review: `review.md` beside it, as `review_plan.py` writes it, with the
+state `done` and the number of its findings, and a `## Plan review` section that answers each
+finding by its number, `3. <finding>: changed. <what>` or `3. <finding>: not changed. <reason>`.
+What is missing there is reported in the same way, as a warning or, with `--strict`, a failure.
+
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
 same rules; change both together. plan-issues/materialize.py imports `parse`.
 
@@ -476,6 +481,50 @@ def contract_warnings(lines: list[str]) -> list[str]:
     return out
 
 
+REVIEW_HEADER = re.compile(r"<!-- plan-review: (\w+), job (\w+), texts (\w+),")
+FINDINGS = re.compile(r"^[^\w\n]*Findings:[^\w\n]*(\d+)[^\w\n]*$", re.M)
+# An answered finding: `3. <finding>: changed. <what>` or `3. <finding>: not changed. <reason>`.
+ANSWER = re.compile(r"^(\d+)\.\s.*?:\W*(?:not\s+)?changed\b\W*\w", re.S | re.I)
+
+
+def review_state(review: str) -> tuple[str, str, str] | None:
+    """(running, failed or done; the job; the hash of the texts) from the head of a review.md."""
+    head = REVIEW_HEADER.match(review)
+    return head.groups() if head else None
+
+
+def finding_count(review: str) -> int | None:
+    """The number the reviewer closed with; None when the answer is empty or was cut short."""
+    counts = FINDINGS.findall(review)
+    return int(counts[-1]) if counts else None
+
+
+def review_problems(lines: list[str], review: str | None) -> list[str]:
+    """What keeps the plan from counting as reviewed, with every finding settled."""
+    section = _spec_section(lines, "Plan review")
+    if section is None:
+        return ["plan: no '## Plan review' section; have the plan reviewed (review_plan.py)"]
+    state = review_state(review or "")
+    if state is None:
+        return ["plan: no review.md beside it that review_plan.py wrote"]
+    if state[0] != "done":
+        return [f"plan: the review in review.md is '{state[0]}', not 'done'; run review_plan.py"]
+    count = finding_count(review)
+    if count is None:
+        return ["plan: review.md has no 'Findings: <number>' line; it is empty or cut short"]
+    # Answers stand before the first heading or issue; those to an earlier round follow a heading.
+    ends = (i for i, ln in enumerate(section) if ANY_HEADING.match(ln) or ISSUE.match(ln))
+    answers = "\n".join(section[: next(ends, None)])
+    items = re.split(r"^(?=\d+\.\s)", answers, flags=re.M)
+    answered = {int(m.group(1)) for item in items if (m := ANSWER.match(item))}
+    return [
+        f"plan: finding {n} of review.md has no answer (': changed. <what>' or"
+        " ': not changed. <reason>') under '## Plan review'"
+        for n in range(1, count + 1)
+        if n not in answered
+    ]
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     strict = "--strict" in args
@@ -514,7 +563,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {e}", file=sys.stderr)
         return 1
 
-    warnings = contract_warnings(lines)
+    review = path.with_name("review.md")
+    reviewed = review.read_text(encoding="utf-8") if review.is_file() else None
+    warnings = contract_warnings(lines) + review_problems(lines, reviewed)
     label = "FAIL" if strict else "WARN"
     for w in warnings:
         print(f"check_plan: {label} {w}", file=sys.stderr)

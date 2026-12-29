@@ -23,6 +23,7 @@ ARGPARSE_SCRIPTS = [
     "backlog-review/backlog_review.py",
     "backlog-review/issue_hygiene.py",
     "backlog-review/reconcile.py",
+    "decompose/review_plan.py",
     "plan-issues/materialize.py",
     "plan-issues/update_issues.py",
     "ship/check_pr.py",

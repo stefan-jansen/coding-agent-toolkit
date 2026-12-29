@@ -3,6 +3,13 @@
 Materialises two issues in the sandbox repo, so the integration test can count
 what plan-issues creates on a first and a second run.
 
+## Plan review
+
+By `gpt-6.3-astra` on 2026-12-29, full text in `review.md`.
+
+1. The last issue names no command that fails without it: changed. It names one now.
+2. An option that no request needs: not changed. The user asked for it on 2026-12-28.
+
 Due: 2027-03-31
 Assignee: stefan-jansen
 Project: Workflow sandbox

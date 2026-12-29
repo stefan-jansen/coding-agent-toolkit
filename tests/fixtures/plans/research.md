@@ -52,3 +52,10 @@ Harvest table version 7, 2015 to 2024; 2023 and 2024 are set aside. At most four
 - Inspect: the main table, reproduced by the command, and the number of variants tried
 - Risk: the subscription ends although rainfall matters
 - Size: 200
+
+## Plan review
+
+By `gpt-6.3-astra` on 2026-12-29, full text in `review.md`.
+
+1. The last issue names no command that fails without it: changed. It names one now.
+2. An option that no request needs: not changed. The user asked for it on 2026-12-28.

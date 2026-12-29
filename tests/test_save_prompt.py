@@ -189,3 +189,47 @@ def test_the_running_session_is_found_by_its_id(tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "abc-1")
     assert sp.find_transcript(None) == a
     assert sp.find_transcript("../abc-1") is None
+
+
+def start_message(words: str, goal: str | None = None) -> str:
+    """The message of `workbench start --role supervisor`, in its form of 2026-12-29."""
+    goal = " ".join(words.split())[:1000] if goal is None else goal
+    return f"""Purpose: plan {goal[:120]}
+Goal: {goal}
+Ends when: The milestone is closed.
+
+# Role: milestone supervisor
+
+You own one milestone: its issues, their order, and the judgement that each one is done.
+
+Follow $align. Ask once for approval of the spec and the issues together, then create the issues.
+{words}
+
+When you stop only to wait for an event, end the reply with one line of this form instead:
+Waiting for: OWNER/REPO#N merged - then <your next step>
+
+Only when the work is finished, end your last reply with this record, one line per field.
+Purpose: plan {goal[:120]}
+Outcome: <what is true now and the evidence>"""
+
+
+@pytest.mark.parametrize(
+    "words",
+    ["I want a report on borrow rates.", REQUEST, "Fix it.\nFix it.\n\nWhen you stop only"],
+    ids=["one line", "longer than the goal", "repeats itself"],
+)
+def test_start_message_is_left_out(tmp_path, words):
+    """The instructions of the start would be read, and reviewed, as requests of the user."""
+    claude_unit, codex_unit = tmp_path / "claude", tmp_path / "codex"
+    message = start_message(words)
+    save(claude_unit, transcript(tmp_path, claude(message)))
+    save(codex_unit, transcript(tmp_path, *codex_turn(message), name="session-2"))
+    assert stored(claude_unit) == stored(codex_unit) == [words]
+
+
+def test_a_start_whose_words_cannot_be_told_apart_is_refused(tmp_path, capsys):
+    """The goal of a start for an issue is the issue's title, not what the user wrote."""
+    source = transcript(tmp_path, claude(start_message("Mind the holidays.", "Rates are right")))
+    assert save(tmp_path / "unit", source) == 2
+    assert not (tmp_path / "unit").exists()
+    assert "yourself, unchanged" in capsys.readouterr().err

@@ -38,3 +38,10 @@ One issue can track the entire change.
 - Files: those the Deliverable names
 - Risk: a regression in the behaviour the Tests cover
 - Size: 200
+
+## Plan review
+
+By `gpt-6.3-astra` on 2026-12-29, full text in `review.md`.
+
+1. The last issue names no command that fails without it: changed. It names one now.
+2. An option that no request needs: not changed. The user asked for it on 2026-12-28.
