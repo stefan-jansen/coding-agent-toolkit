@@ -6,6 +6,7 @@ existed (2 issues, none of the new fields), `complete.md` with every field.
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,13 @@ COMPLETE = (PLANS / "complete.md").read_text()
 
 
 def run(path: Path, *flags: str) -> subprocess.CompletedProcess:
+    """check_plan.py on a plan with the review of the fixtures beside it, unless it has its own."""
+    if not (path.parent / "review.md").exists():
+        shutil.copy(PLANS / "review.md", path.parent)
+    return check(path, *flags)
+
+
+def check(path: Path, *flags: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(SCRIPT), *flags, str(path)], capture_output=True, text=True
     )
@@ -36,8 +44,8 @@ def test_old_shape_passes_with_one_warning_per_missing_field():
     proc = run(PLANS / "old-shape.md")
     assert proc.returncode == 0
     warnings = [ln for ln in proc.stderr.splitlines() if ln.startswith("check_plan: WARN")]
-    # Due, plus Key, Priority and seven sections for each of 2 issues.
-    assert len(warnings) == 1 + 2 * 9
+    # Due and the review, plus Key, Priority and seven sections for each of 2 issues.
+    assert len(warnings) == 2 + 2 * 9
     assert sum("'Priority:" in w for w in warnings) == 2
 
 
@@ -484,3 +492,77 @@ def test_each_request_has_an_outcome(tmp_path, outcome, problem):
     )
     proc = unit(tmp_path, spec, "a.md")
     assert proc.returncode == 1 and problem in proc.stderr
+
+
+REVIEW = (PLANS / "review.md").read_text()
+FIRST = "1. The last issue names no command that fails without it: changed. It names one now.\n"
+SECOND = "2. An option that no request needs: not changed. The user asked for it on 2026-12-28.\n"
+SECTION = SINGLE[SINGLE.index("## Plan review") :]
+
+UNSETTLED = {
+    "no section": (SECTION, "", "no '## Plan review' section"),
+    "a finding left out": (SECOND, "", "finding 2 of review.md has no answer"),
+    "a finding copied without an answer": (
+        SECOND,
+        "2. An option that no request needs.\n",
+        "finding 2 of review.md has no answer",
+    ),
+    "not changed, and no reason": (
+        ": not changed. The user asked for it on 2026-12-28.",
+        ": not changed.",
+        "finding 2 of review.md has no answer",
+    ),
+    "answered in an earlier round only": (
+        SECOND,
+        f"\n### First round\n\n{SECOND}",
+        "finding 2 of review.md has no answer",
+    ),
+}
+# What review_plan.py leaves when it was stopped or refused; the answer that roborev 0.73 stores for
+# a model that said nothing; an answer that stops in the middle; a file that someone else wrote.
+UNFINISHED = {
+    "interrupted": (REVIEW.replace("done", "running", 1), "is 'running', not 'done'"),
+    "failed": (REVIEW.replace("done", "failed", 1), "is 'failed', not 'done'"),
+    "empty": (REVIEW.split("\n")[0] + "\n\nNo review output generated\n", "empty or cut short"),
+    "cut short": (REVIEW.replace("Findings: 2\n", ""), "empty or cut short"),
+    "by hand": (REVIEW.split("\n", 2)[2], "no review.md beside it"),
+    "missing": (None, "no review.md beside it"),
+}
+
+
+def write_reviewed(tmp_path: Path, plan: str, review: str | None) -> Path:
+    if review is not None:
+        write(tmp_path, "review.md", review)
+    return write(tmp_path, "plan.md", plan)
+
+
+@pytest.mark.parametrize("case", [*UNSETTLED, *UNFINISHED])
+def test_plan_review_is_settled(tmp_path, case):
+    """An empty review counted as one without findings would let any plan reach the user."""
+    if case in UNSETTLED:
+        old, new, message = UNSETTLED[case]
+        assert SINGLE.count(old) == 1
+        path = write_reviewed(tmp_path, SINGLE.replace(old, new), REVIEW)
+    else:
+        review, message = UNFINISHED[case]
+        path = write_reviewed(tmp_path, SINGLE, review)
+    strict = check(path, "--strict")
+    assert strict.returncode == 1
+    assert message in strict.stderr and strict.stderr.count("check_plan: FAIL plan:") == 1
+    assert check(path).returncode == 0
+
+
+def test_a_review_without_findings_needs_no_answer(tmp_path):
+    plan = SINGLE.replace(FIRST + SECOND, "It found nothing.\n")
+    review = REVIEW.split("\n", 1)[0] + "\n\nNo finding for any question.\n\n**Findings: 0**\n"
+    assert check(write_reviewed(tmp_path, plan, review), "--strict").returncode == 0
+
+
+def test_a_numbered_list_in_an_issue_answers_no_finding(tmp_path):
+    """The section stands before the issues, and no `## ` heading ends it there."""
+    plan = SINGLE.replace(SECTION, "").replace(
+        "**Issue 1 -", f"## Plan review\n\n{FIRST}\n**Issue 1 -"
+    )
+    plan = plan.replace("### Deliverable\n", f"### Deliverable\n\n{SECOND}")
+    strict = check(write_reviewed(tmp_path, plan, REVIEW), "--strict")
+    assert "finding 2 of review.md has no answer" in strict.stderr

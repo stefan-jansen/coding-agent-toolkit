@@ -261,14 +261,53 @@ before the milestone heading:
 
 Write what you removed, joined or reordered, in a few lines.
 
+## Have the plan reviewed
+
+A model of the other maker reads the plan once, before the user sees it. Run the checks under
+"Before you finish" first; only the missing review may be left. Then:
+
+```bash
+python3 "<skill-dir>/review_plan.py" <work-unit>/plan.md
+```
+
+It sends the stored messages, `spec.md` and `plan.md` to `roborev`, as they stand in this checkout,
+and writes the answer to `review.md` beside the plan. That takes some minutes, so run it in the
+background. If it was interrupted, run it again: it takes up the same review.
+
+1. Open the evidence of each finding before you act on it. A reviewer can be wrong.
+2. Correct the spec and the plan where the finding holds.
+3. Answer every finding by its number, in a section `## Plan review` of `plan.md` that stands
+   before the first issue or after the last. `check_plan.py --strict` refuses a finding without
+   an answer.
+
+   ```
+   ## Plan review
+
+   By <model> on <date>, full text in `review.md`.
+
+   1. <the finding in one sentence>: changed. <what, and where>
+   2. <the finding in one sentence>: not changed. <the reason, with its evidence>
+   ```
+
+One round is enough. Run a second only when the first changed the objective or a criterion; the
+script keeps the earlier answer as `review-1.md`, and its answers move below a heading
+`### First round` at the end of the section.
+
+The script tries twice. When it still fails, or `roborev` is missing, the plan is not ready: tell the
+user what is missing and ask whether they want the plan without a review. Never take a model of your
+own maker instead. If the user wants it so, write their decision under `## Plan review`; the strict
+check then still names the review, and nothing else.
+
 ## Get the one approval
 
-Once the checks below pass, show the plan on about one page and ask for approval:
+Once the review is settled and the checks below pass, show the plan on about one page and ask for
+approval:
 
 - the objective in one sentence, and the acceptance criteria that decide when it is reached;
 - each issue in order: its title, then at most three sentences with its purpose, its result and
   its place in the sequence, with `Covers` and `Blocked by`;
 - each request of the user that is not among the criteria, with the reason;
+- what the review changed, and each finding you did not follow, with the reason;
 - the defaults you took and every decision listed under `Decisions requiring approval`.
 
 The user approves, or says what to cut, add or reorder. Then change the spec and the plan, run the

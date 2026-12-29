@@ -110,7 +110,7 @@ tells you**. The skill's job is to set the boundaries.
       a `Blocked by:` the new one. After a one-issue plan, write the rest as a one-issue
       plan of its own.
    2. Run `check_plan.py --strict` and clear every line about an issue you wrote or changed;
-      an older plan may still lack fields in the others. When its issues have `Closes:`
+      an older plan may still lack fields in the others, or its review. When its issues have `Closes:`
       lines, also run `verification premises check`, `verification claims list` and
       `verification closure check` on the plan.
    3. Add the split to `## Changes` at the end of the plan. Then run `update_issues.py
@@ -334,8 +334,10 @@ https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 With `--issue <N>`, or when the session's first message carries
 `Purpose: implement <owner>/<repo>#<N>`, the session is for the named issue only.
 It ends once the issue's PR is merged, or is ready where the merge needs the user's
-confirmation. Claim no other issue, also when one is ready: whoever started the
-session starts the next one. A follow-up you find goes under `Left open`. So does a result that
+confirmation. Where a supervisor runs the milestone, leave the PR ready and do not run ship: the
+supervisor reviews it, merges it and starts the next worker. Claim no other issue, also when one is
+ready: whoever started the session starts the next one. A follow-up you find goes under
+`Left open`. So does a result that
 changes another issue of the plan, with its key and the evidence; whoever runs the milestone
 changes the plan.
 
@@ -356,7 +358,8 @@ last of them.
 
 ## Continue
 
-A session for one issue ships its PR and stops there. Any other session goes on:
+A session for one issue ships its PR and stops there; under a supervisor it leaves the PR ready.
+Any other session goes on:
 
 Keep the same repository arguments on every next-issue run. For ship, pass
 `--repo <code> --issue-repo <issues>` and use the code repository's visibility.

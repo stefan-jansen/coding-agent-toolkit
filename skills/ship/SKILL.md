@@ -232,7 +232,7 @@ Do not run `gh pr ready`, `gh pr merge` or `close_milestone.py` in dry-run.
 
 - A PR already merged → skip its merge, run the steps after it anyway (this
   recovers a run that stopped between the merge and the milestone close).
-- No ready PR and open issues in the milestone → run next-issue (below).
+- No ready PR and open issues in the milestone → go on as "Continue" says.
 - Milestone already closed → `close_milestone.py` says so; nothing to do.
 
 ## Failure modes - fail loud
@@ -270,11 +270,33 @@ closed. If anything fell out of spec (a lost footer, a milestone that had to be
 hand-closed), list it as a candidate issue for the toolkit at
 https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
+## A supervisor starts workers
+
+This section is for a session whose role is to supervise the milestone, on a machine that has a
+`workbench` command. Such a session implements nothing and does not run next-issue. It starts one
+worker for each ready issue:
+
+```bash
+workbench start --role worker --issue <owner>/<repo>#<N>
+```
+
+- A ready issue is open, has no open blocker and has no branch `issue-<N>`.
+- A research issue takes `--role investigator`.
+- At most three workers run at once, and two only when their issues change different files.
+- A worker ends with its issue. The next issue gets a new worker, never a message to an old one.
+
+End the reply with `Waiting for: <owner>/<repo>#<N> ready - then review it`, with the number of a
+running worker's issue. When its PR is ready, compare each criterion with its evidence. To return
+the PR, name on it the criterion that fails, make it a draft again (`gh pr ready <PR> --undo`) and
+tell its worker with `workbench send`. To accept it, run ship on it (`--pr <PR>`), then start a
+worker for each issue that the merge made ready.
+
 ## Continue
 
 In a session for one issue (its first message carries `Purpose: implement ...`, or
 `next-issue` ran with `--issue <N>`), start no other issue: end with the record that
-`next-issue` describes under "A session for one issue". Any other session goes on:
+`next-issue` describes under "A session for one issue". While the milestone is open, a supervisor
+follows "A supervisor starts workers". Any other session goes on:
 
 After the merges, while the milestone is open, run next-issue on it: invoke the `next-issue` skill
 with `--repo <issues> --code-repo <code> --milestone '<title>'`, since another milestone may be open.

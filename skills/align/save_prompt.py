@@ -18,6 +18,11 @@ a Codex rollout it is a `UserMessage` item in a turn that no automation, peer ag
 started. A slash command counts with its arguments, the text after the command; without
 arguments it is no message.
 
+The message with which `workbench start` opens a session holds instructions around the user's words:
+`Purpose:`, `Goal:` and `Ends when:` lines before them and a closing form after them. Only the words
+are stored. They are found as the text that the `Goal:` line repeats in one line, cut at 1,000
+characters. When the goal is something else, such as the title of an issue, the message is refused.
+
 It refuses a work unit in a public GitHub repository unless git ignores the file, because the
 text may hold what is not meant for others. Exit status: 0 stored or already there, 1 no such
 message, 2 refused or usage error. Stdlib; `gh` only for the visibility.
@@ -54,6 +59,9 @@ CLAUDE_INJECTED = (
 COMMAND = re.compile(r"<command-name>.*?</command-name>", re.S)
 ARGUMENTS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
 PASTE_TAG = re.compile(r"^[ \t]*</?pasted_content(?: [^>\n]*)?>[ \t]*\n?", re.M)
+START = re.compile(r"Purpose: \w+ .*\nGoal: (.+)\nEnds when: .+\n")
+START_CLOSING = "\n\nWhen you stop only to wait for an event, end the reply"
+GOAL_CHARS = 1000  # `workbench start` cuts the goal here
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -106,7 +114,21 @@ def own_words(typed: str) -> str:
     if COMMAND.search(typed):
         given = ARGUMENTS.search(typed)
         typed = given.group(1) if given else ""
-    return PASTE_TAG.sub("", typed).strip()
+    return without_start(PASTE_TAG.sub("", typed).strip())
+
+
+def without_start(message: str) -> str:
+    """The user's words in the message that opened the session; the message when none are found."""
+    head = START.match(message)
+    end = message.rfind(START_CLOSING)
+    if not head or end < 0:
+        return message
+    lines = message[head.end() : end].split("\n")
+    for first in range(len(lines)):
+        words = "\n".join(lines[first:]).strip()
+        if " ".join(words.split())[:GOAL_CHARS].strip() == head.group(1).strip():
+            return words
+    return message
 
 
 def messages(transcript: Path) -> list[tuple[str, str]]:
@@ -200,6 +222,13 @@ def main(argv: list[str] | None = None) -> int:
     if missing := [n for n in args.take if not 1 <= n <= len(found)]:
         print(f"save_prompt: no message {missing}; the session has {len(found)}", file=sys.stderr)
         return 1
+    if held := [n for n in args.take if START.match(found[n - 1][1])]:
+        print(
+            f"save_prompt: message {held} opened the session, and the user's words in it cannot be"
+            " told from the instructions. Write them to prompts/ yourself, unchanged.",
+            file=sys.stderr,
+        )
+        return 2
     folder = args.unit.resolve() / "prompts"
     if is_public(folder):
         print(

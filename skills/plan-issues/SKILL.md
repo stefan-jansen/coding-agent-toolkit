@@ -224,7 +224,8 @@ needed, is one missing? When something changes:
    evidence and your recommendation, and change `spec.md` along with the plan. Every other change
    is yours to make: reword, split, join, reorder, add or drop issues.
 3. Edit the issues in `plan.md`. Never change or reuse the key of an issue that exists; a new one
-   gets a new key. The numbers give the order of the work. Run `check_plan.py --strict --spec`.
+   gets a new key. The numbers give the order of the work. Run `check_plan.py --strict --spec`;
+   an older plan, or one the user took without a review, fails on the review alone.
 4. Run `update_issues.py`, read the changes it shows, then run it with `--apply`:
 
    ```bash
@@ -267,7 +268,30 @@ hygiene result. If frictions surfaced
 (parse ambiguity, naming clash, anything hand-massaged), list them as candidate
 issues for the toolkit at https://github.com/stefan-jansen/coding-agent-toolkit/issues.
 
+## A supervisor starts workers
+
+This section is for a session whose role is to supervise the milestone, on a machine that has a
+`workbench` command. Such a session implements nothing and does not run next-issue. It starts one
+worker for each ready issue:
+
+```bash
+workbench start --role worker --issue <owner>/<repo>#<N>
+```
+
+- A ready issue is open, has no open blocker and has no branch `issue-<N>`.
+- A research issue takes `--role investigator`.
+- At most three workers run at once, and two only when their issues change different files.
+- A worker ends with its issue. The next issue gets a new worker, never a message to an old one.
+
+End the reply with `Waiting for: <owner>/<repo>#<N> ready - then review it`, with the number of a
+running worker's issue. When its PR is ready, compare each criterion with its evidence. To return
+the PR, name on it the criterion that fails, make it a draft again (`gh pr ready <PR> --undo`) and
+tell its worker with `workbench send`. To accept it, run ship on it (`--pr <PR>`), then start a
+worker for each issue that the merge made ready.
+
 ## Continue
+
+After `--apply`, a supervisor follows "A supervisor starts workers". Any other session goes on:
 
 After `--apply`, run next-issue on the milestone just created: invoke the `next-issue` skill
 with `--milestone '<title>'` (a one-issue plan: `--issue <N>`), since another
