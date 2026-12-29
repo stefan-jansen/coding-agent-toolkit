@@ -223,7 +223,8 @@ background. If it was interrupted, run it again: it takes up the same review.
 1. Open the evidence of each finding before you act on it. A reviewer can be wrong.
 2. Correct the spec and the plan where the finding holds.
 3. Answer every finding by its number, in a section `## Plan review` of `plan.md` that stands
-   before the first issue or after the last. `check_plan.py --strict` refuses a finding without an answer.
+   before the first issue or after the last. `check_plan.py --strict` refuses a finding without
+   an answer.
 
    ```
    ## Plan review

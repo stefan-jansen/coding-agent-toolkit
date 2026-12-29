@@ -336,7 +336,8 @@ With `--issue <N>`, or when the session's first message carries
 It ends once the issue's PR is merged, or is ready where the merge needs the user's
 confirmation. Where a supervisor runs the milestone, leave the PR ready and do not run ship: the
 supervisor reviews it, merges it and starts the next worker. Claim no other issue, also when one is
-ready: whoever started the session starts the next one. A follow-up you find goes under `Left open`. So does a result that
+ready: whoever started the session starts the next one. A follow-up you find goes under
+`Left open`. So does a result that
 changes another issue of the plan, with its key and the evidence; whoever runs the milestone
 changes the plan.
 
