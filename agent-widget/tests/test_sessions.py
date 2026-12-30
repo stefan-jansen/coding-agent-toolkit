@@ -123,6 +123,21 @@ def test_the_first_request_is_the_description(ending, first, count):
     assert (found[0], len(found)) == (first, count)
 
 
+def test_paragraph_after_a_list_is_its_own_entry():
+    report = (
+        "## Next actions\n"
+        "1. Pick a date.\n"
+        "2. Choose a room.\n\n"
+        "   It needs a projector.\n\n"
+        "Can I send the\ninvitation?"
+    )
+    assert ap.asks(report) == [
+        "Pick a date.",
+        "Choose a room. It needs a projector.",
+        "Can I send the invitation?",
+    ]
+
+
 def test_an_idle_session_waits_since_its_report(state):
     got = state([said("Done.\n\nNext actions: approve the plan.", at=60)])
     assert (got["kind"], got["items"], got["since"]) == ("question", ["approve the plan."], T0 + 60)
