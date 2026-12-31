@@ -224,8 +224,9 @@ needed, is one missing? When something changes:
    evidence and your recommendation, and change `spec.md` along with the plan. Every other change
    is yours to make: reword, split, join, reorder, add or drop issues.
 3. Edit the issues in `plan.md`. Never change or reuse the key of an issue that exists; a new one
-   gets a new key. The numbers give the order of the work. Run `check_plan.py --strict --spec`;
-   an older plan, or one the user took without a review, fails on the review alone.
+   gets a new key. The numbers give the order of the work. Run `check_plan.py --strict --spec`,
+   with every plan of that spec; an older plan, or one the user took without a review, fails on
+   the review alone.
 4. Run `update_issues.py`, read the changes it shows, then run it with `--apply`:
 
    ```bash

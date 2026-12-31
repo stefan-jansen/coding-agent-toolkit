@@ -110,7 +110,8 @@ and "cannot be decided with this data" are results.
   plan-issues then creates the issue alone, with no milestone.
 - A plan targets one repository, because a GitHub milestone belongs to one.
   Work across repositories is one plan per repository, each with the same
-  milestone title, `Due:` and `Project:` lines.
+  milestone title, `Due:` and `Project:` lines. Check them together, in one call of
+  `check_plan.py` with the one `--spec`: a criterion needs an issue in one of them.
 - `**Issue <N> - <title>**` on its own line, numbered from 1, no gaps, plain dash.
 - An issue's body runs to the next `**Issue N`, the next `## ` heading, or EOF.
   Every issue needs a body, and no `## ` section may sit between two issues.
@@ -270,7 +271,11 @@ python3 "<toolkit>/skills/decompose/check_plan.py" --strict --spec <work-unit>/s
 It exits non-zero and names the offending line, and with `--strict` each
 missing issue-contract field; with `--spec`, each spec criterion without a
 Verification row or a covering issue, and each message stored in `prompts/` without a
-request listed in the spec. Do not hand off a plan that
+request listed in the spec. When the spec has several plans, name them all: `--spec <spec.md>
+<plan.md> <other plan.md>`. Each plan is checked in full, and only the coverage of the criteria is
+judged over all of them. A criterion that none covers is reported with the plans that were read, so
+look there first for one you did not pass. Never add a criterion to a `Covers:` line whose issue
+does not prove it. Do not hand off a plan that
 fails it; `/plan-issues` aborts on the same content.
 
 Report the page described under "Get the one approval", the plan path, and that the check passed.
