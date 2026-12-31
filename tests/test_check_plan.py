@@ -23,13 +23,11 @@ def run(path: Path, *flags: str) -> subprocess.CompletedProcess:
     """check_plan.py on a plan with the review of the fixtures beside it, unless it has its own."""
     if not (path.parent / "review.md").exists():
         shutil.copy(PLANS / "review.md", path.parent)
-    return check(path, *flags)
+    return check(*flags, path)
 
 
-def check(path: Path, *flags: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *flags, str(path)], capture_output=True, text=True
-    )
+def check(*args: Path | str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
 
 
 def drop_line(text: str, line: str, after: str | None = None) -> str:
@@ -546,7 +544,7 @@ def test_plan_review_is_settled(tmp_path, case):
     else:
         review, message = UNFINISHED[case]
         path = write_reviewed(tmp_path, SINGLE, review)
-    strict = check(path, "--strict")
+    strict = check("--strict", path)
     assert strict.returncode == 1
     assert message in strict.stderr and strict.stderr.count("check_plan: FAIL plan:") == 1
     assert check(path).returncode == 0
@@ -555,7 +553,7 @@ def test_plan_review_is_settled(tmp_path, case):
 def test_a_review_without_findings_needs_no_answer(tmp_path):
     plan = SINGLE.replace(FIRST + SECOND, "It found nothing.\n")
     review = REVIEW.split("\n", 1)[0] + "\n\nNo finding for any question.\n\n**Findings: 0**\n"
-    assert check(write_reviewed(tmp_path, plan, review), "--strict").returncode == 0
+    assert check("--strict", write_reviewed(tmp_path, plan, review)).returncode == 0
 
 
 def test_a_numbered_list_in_an_issue_answers_no_finding(tmp_path):
@@ -564,5 +562,57 @@ def test_a_numbered_list_in_an_issue_answers_no_finding(tmp_path):
         "**Issue 1 -", f"## Plan review\n\n{FIRST}\n**Issue 1 -"
     )
     plan = plan.replace("### Deliverable\n", f"### Deliverable\n\n{SECOND}")
-    strict = check(write_reviewed(tmp_path, plan, REVIEW), "--strict")
+    strict = check("--strict", write_reviewed(tmp_path, plan, REVIEW))
     assert "finding 2 of review.md has no answer" in strict.stderr
+
+
+def unit_in(repo: Path, plan: str) -> Path:
+    """The plan in a repository of its own, with its review."""
+    repo.mkdir()
+    return write_reviewed(repo, plan, REVIEW)
+
+
+def test_two_plans_cover_one_spec(tmp_path):
+    """Judged alone, each plan of a spec that spans two repositories fails."""
+    first = drop_line(drop_line(AUTORUN, "Covers: 5"), "Covers: 6")
+    second = SINGLE.replace("Priority: p2\n", "Priority: p2\nCovers: 5, 6\n", 1)
+    here = unit_in(tmp_path / "here", first)
+    there = unit_in(tmp_path / "there", second)
+    flags = ("--strict", "--spec", AUTORUN_SPEC)
+    assert check(*flags, here).returncode == 1
+    assert check(*flags, there).returncode == 1
+    both = check(*flags, here, there)
+    assert both.returncode == 0, both.stderr
+    assert f"OK {here}" in both.stdout and f"OK {there}" in both.stdout
+
+    there.write_text(second.replace("Covers: 5, 6", "Covers: 5"))
+    gap = check(*flags, here, there)
+    assert gap.returncode == 1
+    assert f"criterion 6 is covered by no issue of {here}, {there}" in gap.stderr
+    assert "criterion 5" not in gap.stderr
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("**Issue 1 -", "**Issue 2 -", "expected 1..1 with no gaps"),
+        ("Covers: 5, 6", "Covers: 5, 6, 9", "covers criterion 9, which the spec does not have"),
+        ("Priority: p2\n", "", "no 'Priority: p0|p1|p2' line"),
+    ],
+)
+def test_a_defect_in_the_second_plan_is_found_and_placed(tmp_path, old, new, message):
+    """Only the first plan would be checked, or the line number would name no file."""
+    second = SINGLE.replace("Priority: p2\n", "Priority: p2\nCovers: 5, 6\n", 1)
+    assert old in second
+    here = unit_in(tmp_path / "here", AUTORUN)
+    there = unit_in(tmp_path / "there", second.replace(old, new, 1))
+    proc = check("--strict", "--spec", AUTORUN_SPEC, here, there)
+    assert proc.returncode == 1
+    assert message in proc.stderr and str(there) in proc.stderr
+    assert str(here) not in proc.stderr.replace(f"{here}, {there}", "")
+
+
+def test_several_plans_need_a_spec(tmp_path):
+    """Without the spec nothing says that the plans together cover it."""
+    proc = check("--strict", PLANS / "complete.md", PLANS / "autorun-plan.md")
+    assert proc.returncode == 2 and "--spec" in proc.stderr

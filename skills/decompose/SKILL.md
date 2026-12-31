@@ -136,7 +136,8 @@ Hard rules:
   plan-issues then creates the issue alone, with no milestone.
 - A plan targets one repository, because a GitHub milestone belongs to one.
   Work across repositories is one plan per repository, each with the same
-  milestone title, `Due:` and `Project:` lines.
+  milestone title, `Due:` and `Project:` lines. Check them together, in one call of
+  `check_plan.py` with the one `--spec`: a criterion needs an issue in one of them.
 - Every issue heading matches `**Issue <N> - <title>**` on a line of its own,
   numbered from 1 with no gaps. The separator is a plain dash; `--` and an em
   dash also parse, but write a plain dash.
@@ -325,6 +326,11 @@ verification premises check <work-unit>/plan.md
 verification claims list <work-unit>/plan.md
 verification closure check <work-unit>/plan.md
 ```
+
+When the spec has several plans, name them all: `--spec <spec.md> <plan.md> <other plan.md>`. Each
+plan is checked in full, and only the coverage of the criteria is judged over all of them. A
+criterion that none covers is reported with the plans that were read, so look there first for one
+you did not pass. Never add a criterion to a `Covers:` line whose issue does not prove it.
 
 The three `verification` checks need the `verification` plugin; if it is not
 installed, say so in the report rather than skipping silently.
