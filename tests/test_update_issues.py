@@ -178,6 +178,47 @@ def test_a_waiting_note_is_no_edit_and_stays(github, plan):
     assert "probe-1.csv" in body and "\nBlocked: the data licence, from S.\n" in body
 
 
+WAITS = {
+    "in a paragraph of its own": "Waits for: the review by the desk, 2027-01-08",
+    "marked up, over two lines": "**Waits for:** the desk <!-- asked\non Monday -->",
+}
+
+
+@pytest.mark.parametrize("line", WAITS.values(), ids=WAITS)
+def test_a_wait_written_on_github_is_no_edit_and_stays(github, plan, line):
+    """Without the line, next-issue would claim the issue before the wait is over."""
+    create(plan)
+    body = github.issues[ONE]["body"].replace("\n---\n", f"\n{line}\n\n---\n", 1)
+    github.issues[ONE]["body"] = body.replace("\n", "\r\n")  # saved in the browser
+    for old, new in (FILE, ("probe-1.csv", "probe-2.csv")):
+        change(plan, (old, new))
+        assert update(plan) == 0
+        assert github.issues[ONE]["body"].count(f"\n\n{line}\n\n---\n") == 1
+    assert "probe-2.csv" in github.issues[ONE]["body"]
+
+
+def test_a_wait_of_the_plan_that_is_over_does_not_come_back(github, plan):
+    """The line is removed on GitHub when the wait is over; the plan still has it."""
+    line = "Waits for: the desk"
+    change(plan, ("Key: probe-one\n", f"Key: probe-one\n{line}\n"))
+    create(plan)
+    assert f"\n{line}\n" in github.issues[ONE]["body"]
+    github.issues[ONE]["body"] = github.issues[ONE]["body"].replace(f"{line}\n", "")
+    change(plan, FILE)
+    assert update(plan) == 0
+    assert "probe-1.csv" in github.issues[ONE]["body"] and line not in github.issues[ONE]["body"]
+
+
+def test_a_quoted_wait_belongs_to_the_text_of_the_plan(github, plan):
+    """An example of the line would be taken out of its code block and hold the issue."""
+    create(plan)
+    example = "\n\n```\nWaits for: the desk\n```"
+    change(plan, (FILE[0], FILE[0] + example))
+    assert update(plan) == 0
+    assert github.issues[ONE]["body"].count("Waits for: the desk") == 1
+    assert example in github.issues[ONE]["body"]
+
+
 def test_a_claimed_issue_stops_the_update(github, plan, capsys):
     create(plan)
     github.branches = [f"issue-{ONE}", "issue-22"]

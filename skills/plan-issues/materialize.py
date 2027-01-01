@@ -43,6 +43,7 @@ sys.path.insert(0, str(HERE.parent / "backlog-review"))
 import check_plan  # noqa: E402
 import issue_hygiene as ih  # noqa: E402
 from issue_hygiene import GhError, graphql, rest, rest_list  # noqa: E402
+from issue_waits import waits  # noqa: E402
 
 SINGLE_MARKER = "<!-- plan-issues:single -->"  # a one-issue plan: no milestone
 # The plan issue's `Key:`, on a line of its own; people's edits may leave CRLF line ends.
@@ -102,10 +103,20 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
     }
 
 
+def split_waits(text: str) -> tuple[str, list[str]]:
+    """The text without its `Waits for:` lines, and those lines as they are written."""
+    lines, held = text.replace("\r\n", "\n").split("\n"), []
+    for wait in reversed(waits(text)):
+        held.insert(0, "\n".join(lines[wait.first : wait.last + 1]))
+        del lines[wait.first : wait.last + 1]
+    return "\n".join(lines), held
+
+
 def text_lines(body: str) -> list[str]:
     """The lines of an issue or milestone text that come from the plan: without markers,
-    the plan reference footer, `Blocked:` notes, blank lines and trailing blanks."""
-    head = body.replace("\r\n", "\n").split(FOOTER, 1)[0]
+    the plan reference footer, `Blocked:` notes, `Waits for:` lines, blank lines and
+    trailing blanks."""
+    head = split_waits(body.replace("\r\n", "\n").split(FOOTER, 1)[0])[0]
     lines = (line.rstrip() for line in head.split("\n"))
     return [ln for ln in lines if ln and not OWN_MARKER.match(ln) and not BLOCKED_LINE.match(ln)]
 

@@ -12,9 +12,11 @@ import json
 import subprocess
 import sys
 import time
+from datetime import date
 from pathlib import Path
 
 import issue_hygiene as ih
+import issue_waits
 import pytest
 import sandbox as sb
 import select_issue as si
@@ -72,6 +74,104 @@ def test_closed_blocker_unblocks():
 def test_parent_is_never_picked():
     parent = {"number": 19, "title": "p", "body": si.PARENT_MARKER + "\nobjective"}
     assert pick([parent]) is None
+
+
+DESK = "Waits for: the review by the desk"
+
+
+def waiting(text, number=20, plan=1):
+    issue = record(number, plan)
+    return {**issue, "body": issue["body"].replace("body", text, 1)}
+
+
+@pytest.fixture
+def today(monkeypatch):
+    """Sets the day on which the script runs."""
+
+    def on(day):
+        fixed = type("Day", (date,), {"today": classmethod(lambda cls: date.fromisoformat(day))})
+        monkeypatch.setattr(issue_waits, "date", fixed)
+
+    return on
+
+
+def test_skips_an_issue_that_waits_for_a_person():
+    """A session claimed it, and could only wait or do the work without the answer."""
+    issues = [waiting(f"Pears.\n\n{DESK}"), record(21, 2)]
+    chosen, _, skipped = si.choose(issues, {}, {}, {})
+    assert chosen["number"] == 21
+    assert [(i["number"], why) for i, why in skipped] == [(20, "waits for the review by the desk")]
+
+
+def test_picks_the_issue_after_the_date_that_it_waited_for(today):
+    """The date is the last day of the wait."""
+    issues = [waiting(f"Pears.\n\n{DESK}, 2027-01-08")]
+    for day in ("2027-01-07", "2027-01-08"):
+        today(day)
+        assert pick(issues) is None
+    today("2027-01-09")
+    assert pick(issues) == (20, False)
+
+
+def test_a_blocker_and_a_wait_are_both_named():
+    """Once the blocker is closed, the issue would wait on unexpectedly."""
+    blockers = {20: [{"number": 25, "state": "open"}]}
+    _, _, skipped = si.choose([waiting(DESK)], blockers, {}, {})
+    assert skipped[0][1] == "blocked by #25, waits for the review by the desk"
+
+
+QUOTED = [
+    f"> {DESK}",
+    f"> The form is:\n{DESK}",  # Markdown goes on with the quotation
+    f"> - The form is:\n{DESK}",
+    f"```\n{DESK}\n```",
+    f"````\n```\n{DESK}\n```\n````",
+    f"~~~text\nKey: a\n{DESK}\n~~~",
+    f"```\n{DESK}",
+    f"Write this:\n\n    {DESK}",
+    f"<pre>\n\n{DESK}\n</pre>",
+    f"`{DESK}`",
+    f"The line `a\n{DESK}` holds it.",
+    f"<!-- {DESK} -->",
+    f"<!--\nOne of these:\n\n{DESK}\n-->",
+    f"Pears. <!-- or\n{DESK}\n-->",
+    f"- {DESK}",
+    f"- The form:\n\n  {DESK}",
+    f"a | b\n--|--\n{DESK} | c",
+    f"An issue with {DESK} is held.",
+    "Waits for:",
+    "Waits for: none.",
+    "Waits for: <!-- who, and until when -->",
+    "Waiting for: the desk",
+]
+
+
+@pytest.mark.parametrize("text", QUOTED)
+def test_picks_an_issue_that_only_quotes_the_line(text):
+    """The issue that explains the line would hold itself."""
+    assert pick([waiting(text)]) == (20, False)
+
+
+@pytest.mark.parametrize(
+    "text, what",
+    [
+        ("Key: a\r\nWaits for: the desk\r\nBlocked by: none\r\n", "the desk"),
+        ("Waits for: the desk.\n---", "the desk"),
+        ("```\nWaits for: nobody\n```\n\nWaits for: the desk", "the desk"),
+        ("> A quotation.\n\nWaits for: the desk", "the desk"),
+        ("- an item\n\nWaits for: the desk", "the desk"),
+        ("<!-- a\nb -->\nWaits for: the desk", "the desk"),
+        ("**Waits for:** [the desk](https://example.org) on `pears.py`", "the desk on pears.py"),
+        ("Waits for: the desk\n\nWaits for: a day, 2999-01-05", "the desk and a day, 2999-01-05"),
+        ("Waits for: the desk, 2026-02-30", "the desk, 2026-02-30"),  # no such day, so no end
+        ("Waits for: a letter of 2026-01-05 (desk)", "a letter of 2026-01-05 (desk)"),
+        ("Waits for: a day, 2026-01-05\nWaits for: the desk", "the desk"),
+    ],
+)
+def test_a_wait_is_read_as_it_was_written(text, what):
+    """A wait that is overlooked lets a session claim the issue."""
+    _, _, skipped = si.choose([waiting(text)], {}, {}, {})
+    assert [why for _, why in skipped] == [f"waits for {what}"]
 
 
 # --------------------------------------------------------------------------- sandbox
