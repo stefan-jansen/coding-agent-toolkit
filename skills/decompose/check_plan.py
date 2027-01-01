@@ -19,9 +19,10 @@ the present form, with `What happens today` or `Why change it this way?`, is che
 against the form it was written in.
 `Project:` is optional: a plan without one adds its issues to no GitHub Project.
 
-A plan also needs a settled review: `review.md` beside it, as `review_plan.py` writes it, with the
-state `done` and the number of its findings, and a `## Plan review` section that answers each
-finding by its number, `3. <finding>: changed. <what>` or `3. <finding>: not changed. <reason>`.
+A plan also needs a settled review beside it, as `review_plan.py` writes it: `review.md` for
+`plan.md`, and `<name>.review.md` for a plan `<name>.md` of another name. The review has the state
+`done` and the number of its findings. A `## Plan review` section of the plan answers each finding
+by its number, `3. <finding>: changed. <what>` or `3. <finding>: not changed. <reason>`.
 What is missing there is reported in the same way, as a warning or, with `--strict`, a failure.
 
 The parse rules here and the ones documented in plan-issues/SKILL.md are the
@@ -497,8 +498,13 @@ FINDINGS = re.compile(r"^[^\w\n]*Findings:[^\w\n]*(\d+)[^\w\n]*$", re.M)
 ANSWER = re.compile(r"^(\d+)\.\s.*?:\W*(?:not\s+)?changed\b\W*\w", re.S | re.I)
 
 
+def review_path(plan: Path) -> Path:
+    """The review of this plan; several plans of one spec may lie in the same folder."""
+    return plan.with_name("review.md" if plan.name == "plan.md" else f"{plan.stem}.review.md")
+
+
 def review_state(review: str) -> tuple[str, str, str] | None:
-    """(running, failed or done; the job; the hash of the texts) from the head of a review.md."""
+    """(running, failed or done; the job; the hash of the texts) from the head of a review."""
     head = REVIEW_HEADER.match(review)
     return head.groups() if head else None
 
@@ -509,26 +515,27 @@ def finding_count(review: str) -> int | None:
     return int(counts[-1]) if counts else None
 
 
-def review_problems(lines: list[str], review: str | None) -> list[str]:
-    """What keeps the plan from counting as reviewed, with every finding settled."""
+def review_problems(lines: list[str], path: Path) -> list[str]:
+    """What keeps the plan from counting as reviewed in `path`, with every finding settled."""
     section = _spec_section(lines, "Plan review")
     if section is None:
         return ["plan: no '## Plan review' section; have the plan reviewed (review_plan.py)"]
-    state = review_state(review or "")
+    review = path.read_text(encoding="utf-8") if path.is_file() else ""
+    state = review_state(review)
     if state is None:
-        return ["plan: no review.md beside it that review_plan.py wrote"]
+        return [f"plan: no {path.name} beside it that review_plan.py wrote"]
     if state[0] != "done":
-        return [f"plan: the review in review.md is '{state[0]}', not 'done'; run review_plan.py"]
+        return [f"plan: the review in {path.name} is '{state[0]}', not 'done'; run review_plan.py"]
     count = finding_count(review)
     if count is None:
-        return ["plan: review.md has no 'Findings: <number>' line; it is empty or cut short"]
+        return [f"plan: {path.name} has no 'Findings: <number>' line; it is empty or cut short"]
     # Answers stand before the first heading or issue; those to an earlier round follow a heading.
     ends = (i for i, ln in enumerate(section) if ANY_HEADING.match(ln) or ISSUE.match(ln))
     answers = "\n".join(section[: next(ends, None)])
     items = re.split(r"^(?=\d+\.\s)", answers, flags=re.M)
     answered = {int(m.group(1)) for item in items if (m := ANSWER.match(item))}
     return [
-        f"plan: finding {n} of review.md has no answer (': changed. <what>' or"
+        f"plan: finding {n} of {path.name} has no answer (': changed. <what>' or"
         " ': not changed. <reason>') under '## Plan review'"
         for n in range(1, count + 1)
         if n not in answered
@@ -590,9 +597,7 @@ def main(argv: list[str] | None = None) -> int:
     label = "FAIL" if strict else "WARN"
     missing = {}
     for path, lines in texts.items():
-        review = path.with_name("review.md")
-        reviewed = review.read_text(encoding="utf-8") if review.is_file() else None
-        warnings = contract_warnings(lines) + review_problems(lines, reviewed)
+        warnings = contract_warnings(lines) + review_problems(lines, review_path(path))
         missing[path] = len(warnings)
         where = f"{path}: " if len(texts) > 1 else ""
         for w in warnings:

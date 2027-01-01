@@ -4,15 +4,15 @@
     review_plan.py [--maker claude|codex] <work-unit>/plan.md
 
 Sends `review-prompt.md`, with the full texts of `prompts/*.md`, `spec.md` and the plan, to the
-reviewer through `roborev run`, and writes its answer to `review.md` beside the plan. The texts come
-from the folder named, so a plan that only a worktree holds is reviewed as it stands there. The
-reviewer itself runs in the main checkout, because Codex must not run in a worktree, and is told the
-commit of the code.
+reviewer through `roborev run`, and writes its answer beside the plan: to `review.md` for `plan.md`,
+and to `<name>.review.md` for a plan `<name>.md` of another name. The texts come from the folder
+named, so a plan that only a worktree holds is reviewed as it stands there. The reviewer itself runs
+in the main checkout, because Codex must not run in a worktree, and is told the commit of the code.
 
-The first line of `review.md` says how the review went: `running`, `failed` or `done`.
+The first line of the review says how the review went: `running`, `failed` or `done`.
 `check_plan.py --strict` accepts only `done`. A run that was interrupted is taken up again by the
 same command: it waits for the review that is under way, unless the texts changed. A finished
-`review.md` is kept as `review-1.md` (then `-2`) when a further round starts.
+review is kept as `review-1.md` or `<name>.review-1.md` (then `-2`) when a further round starts.
 
 Exit status: 0 reviewed, 1 the review failed twice, 2 refused or usage error. Stdlib, `git` and
 `roborev`.
@@ -31,7 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from check_plan import finding_count, review_state  # noqa: E402
+from check_plan import finding_count, review_path, review_state  # noqa: E402
 
 # Agent and model of the reviewer, by the maker of the plan.
 REVIEWERS = {
@@ -107,14 +107,14 @@ def collect(job: str, checkout: Path, reviewer: tuple[str, str]) -> tuple[str, s
 
 
 def keep_earlier(review: Path) -> None:
-    """A finished review, or one written by hand, moves to the next free `review-<n>.md`."""
+    """A finished review, or one written by hand, moves to the next free `-<n>.md` beside it."""
     if not review.exists():
         return
     state = review_state(review.read_text(encoding="utf-8"))
     if state and state[0] != "done":
         return
     count = 1
-    while (kept := review.with_name(f"review-{count}.md")).exists():
+    while (kept := review.with_name(f"{review.stem}-{count}.md")).exists():
         count += 1
     review.rename(kept)
 
@@ -138,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
 
     reviewer = REVIEWERS[maker]
     digest = hashlib.sha256(f"{reviewer}{texts}".encode()).hexdigest()[:12]
-    review = plan.with_name("review.md")
+    review = review_path(plan)
 
     def write(state: str, job: str | None, text: str) -> None:
         by = f"plan by {maker}, review by {' '.join(reviewer)}"
