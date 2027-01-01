@@ -190,20 +190,27 @@ def push_claim(checkout: Path, repo: str, number: int, who: str) -> bool:
     parent = git(checkout, "rev-parse", "FETCH_HEAD")
     sha = git(checkout, "commit-tree", tree, "-p", parent, "-m", f"claim #{number} by {who}")
     ref = f"refs/heads/{branch(number)}"
-    proc = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(checkout),
-            "push",
-            "-q",
-            f"--force-with-lease={ref}:",
-            remote,
-            f"{sha}:{ref}",
-        ],
-        capture_output=True,
-        text=True,
-    )
+    # A pre-push gate may review only what a local branch resolves to. The name is this claim's
+    # own, because the checkout can already hold another issue-<N>.
+    source = f"refs/heads/claim-{branch(number)}-{sha[:12]}"
+    git(checkout, "update-ref", source, sha, "")
+    try:
+        proc = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(checkout),
+                "push",
+                "-q",
+                f"--force-with-lease={ref}:",
+                remote,
+                f"{source}:{ref}",
+            ],
+            capture_output=True,
+            text=True,
+        )
+    finally:
+        git(checkout, "update-ref", "-d", source, sha)
     if proc.returncode == 0:
         return True
     if branch(number) in remote_branches(checkout, remote):
