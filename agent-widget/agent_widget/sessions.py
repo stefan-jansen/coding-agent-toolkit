@@ -239,11 +239,15 @@ def asks(report: str) -> list[str]:
         ]
     inline = NEXT_ACTIONS.match(lines[heading]).group(1).strip()
     items, loose = [], [inline] if inline else []
-    for line in lines[heading + 1 :]:
+    for i in range(heading + 1, len(lines)):
+        line = lines[i]
         if found := ITEM.match(line):  # nested bullets are indented and stay with their item
             items.append(found.group(1))
         elif line.strip() and items:
-            items[-1] += " " + ITEM.sub(r"\1", line.strip())
+            if not lines[i - 1].strip() and not line[0].isspace():
+                items.append(line)
+            else:
+                items[-1] += " " + ITEM.sub(r"\1", line.strip())
         elif line.strip():
             loose.append(line.strip())
     opening = plain(" ".join(loose))
