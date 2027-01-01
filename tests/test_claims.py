@@ -390,3 +390,50 @@ def test_hook_does_not_read_a_shared_tip_twice(repos):
     repos.calls.clear()
     assert guard.decide({"cwd": str(repos.work), "session_id": "other"}) is None
     assert len(repos.calls) == 2
+
+
+BRANCH_GATE = """#!/bin/sh
+# Like the RoboRev gate: review only a commit that a local branch resolves to.
+while read -r local_ref local_sha remote_ref _; do
+    case "$local_ref" in
+        refs/heads/*) ;;
+        *) echo "unsupported source ref: $local_ref" >&2; exit 1 ;;
+    esac
+    test "$(git rev-parse "$local_ref")" = "$local_sha" || exit 1
+    git log -1 --format="reviewed %s for $remote_ref" "$local_ref" >&2
+done
+exit $VERDICT
+"""
+
+
+def install_gate(checkout, verdict):
+    hook = checkout / ".git" / "hooks" / "pre-push"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text(BRANCH_GATE.replace("$VERDICT", str(verdict)))
+    hook.chmod(0o755)
+
+
+def local_branches(checkout):
+    return si.git(checkout, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads")
+
+
+@pytest.mark.parametrize("local_branch_exists", [False, True])
+def test_claim_passes_a_gate_that_reviews_local_branches(repos, capsys, local_branch_exists):
+    """A new worktree, or the code repository's own issue-1, already has a local issue-1."""
+    if local_branch_exists:
+        si.git(repos.work, "switch", "-c", "issue-1")
+    install_gate(repos.work, verdict=0)
+    before = local_branches(repos.work)
+    assert run_claim(repos, capsys)["branch"] == "issue-1"
+    (claim,) = repos.refs(APP)
+    assert claim["target"]["message"].strip() == f"claim #1 by {WHO}"
+    assert local_branches(repos.work) == before
+
+
+def test_refused_claim_reports_the_gate_and_leaves_no_branch(repos, capsys):
+    install_gate(repos.work, verdict=1)
+    before = local_branches(repos.work)
+    error = run_claim(repos, capsys, status=2)
+    assert f"reviewed claim #1 by {WHO} for refs/heads/issue-1" in error
+    assert repos.heads(APP) == ["main"]
+    assert local_branches(repos.work) == before
