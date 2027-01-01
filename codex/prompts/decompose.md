@@ -221,6 +221,10 @@ It sends the stored messages, `spec.md` and `plan.md` to `roborev`, as they stan
 and writes the answer to `review.md` beside the plan. That takes some minutes, so run it in the
 background. If it was interrupted, run it again: it takes up the same review.
 
+When a folder holds several plans, run it for each. A plan that is not called `plan.md` has its
+review in `<name>.review.md`: `plan-b.md` in `plan-b.review.md`. Name that file in its section
+`## Plan review`.
+
 1. Open the evidence of each finding before you act on it. A reviewer can be wrong.
 2. Correct the spec and the plan where the finding holds.
 3. Answer every finding by its number, in a section `## Plan review` of `plan.md` that stands

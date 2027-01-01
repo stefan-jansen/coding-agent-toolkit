@@ -16,6 +16,7 @@ import check_plan
 import pytest
 import review_plan
 
+PLANS = Path(__file__).parent / "fixtures" / "plans"
 ANSWER = "1. **Issue 2.** `spec.md:4` is covered by no issue. Add one.\n\nFindings: 1"
 STAND_IN = f"""#!{sys.executable}
 import json, os, sys
@@ -211,6 +212,43 @@ def test_a_further_round_keeps_the_earlier_reviews(unit, roborev):
     assert (unit / "review-1.md").read_text() == "written by hand\n"
     assert ANSWER in (unit / "review-2.md").read_text()
     assert "Findings: 0" in (unit / "review.md").read_text()
+
+
+def strict_check(plan: Path) -> tuple[int, str]:
+    done = subprocess.run(
+        [sys.executable, check_plan.__file__, "--strict", str(plan)], capture_output=True, text=True
+    )
+    return done.returncode, done.stderr
+
+
+def test_two_plans_in_one_folder_keep_their_reviews(unit, roborev):
+    """The review of the second plan took the place of the first plan's, which then judged it."""
+    first, second = unit / "plan.md", unit / "plan-b.md"
+    for plan in (first, second):  # both answer findings 1 and 2
+        plan.write_text((PLANS / "single.md").read_text())
+
+    roborev.says(output="About the first.\n\nFindings: 2")
+    assert review_plan.main([str(first)]) == 0
+    assert strict_check(first)[0] == 0
+    code, problems = strict_check(second)
+    assert code == 1 and "no plan-b.review.md beside it" in problems
+
+    roborev.says(output="About the second.\n\nFindings: 3")
+    assert review_plan.main([str(second)]) == 0
+    assert "About the first." in (unit / "review.md").read_text()
+    assert strict_check(first) == (0, "")
+    code, problems = strict_check(second)
+    assert code == 1 and "finding 3 of plan-b.review.md has no answer" in problems
+
+    roborev.says(output="About the second, again.\n\nFindings: 2")
+    assert review_plan.main([str(second)]) == 0
+    assert "About the second.\n" in (unit / "plan-b.review-1.md").read_text()
+    assert strict_check(second)[0] == 0
+    assert sorted(p.name for p in unit.glob("*review*")) == [
+        "plan-b.review-1.md",
+        "plan-b.review.md",
+        "review.md",
+    ]
 
 
 @pytest.mark.parametrize("missing", ["roborev", "spec.md"])

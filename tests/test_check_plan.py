@@ -9,6 +9,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import check_plan
@@ -21,6 +22,9 @@ COMPLETE = (PLANS / "complete.md").read_text()
 
 def run(path: Path, *flags: str) -> subprocess.CompletedProcess:
     """check_plan.py on a plan with the review of the fixtures beside it, unless it has its own."""
+    if path.parent == PLANS:
+        with tempfile.TemporaryDirectory() as folder:
+            return run(Path(shutil.copy(path, Path(folder) / "plan.md")), *flags)
     if not (path.parent / "review.md").exists():
         shutil.copy(PLANS / "review.md", path.parent)
     return check(*flags, path)
