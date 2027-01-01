@@ -180,7 +180,7 @@ def test_a_waiting_note_is_no_edit_and_stays(github, plan):
 
 WAITS = {
     "in a paragraph of its own": "Waits for: the review by the desk, 2027-01-08",
-    "marked up, over two lines": "**Waits for:** the desk <!-- asked\non Monday -->",
+    "in bold, with a comment": "**Waits for:** the desk <!-- asked on Monday -->",
 }
 
 

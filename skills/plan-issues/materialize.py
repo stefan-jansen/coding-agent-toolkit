@@ -105,11 +105,10 @@ def load_plan(plan_path: Path, spec: Path | None, milestone: str | None) -> dict
 
 def split_waits(text: str) -> tuple[str, list[str]]:
     """The text without its `Waits for:` lines, and those lines as they are written."""
-    lines, held = text.replace("\r\n", "\n").split("\n"), []
-    for wait in reversed(waits(text)):
-        held.insert(0, "\n".join(lines[wait.first : wait.last + 1]))
-        del lines[wait.first : wait.last + 1]
-    return "\n".join(lines), held
+    lines = text.replace("\r\n", "\n").split("\n")
+    held = [number for number, _ in waits(text)]
+    kept = (line for number, line in enumerate(lines) if number not in held)
+    return "\n".join(kept), [lines[number] for number in held]
 
 
 def text_lines(body: str) -> list[str]:

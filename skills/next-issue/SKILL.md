@@ -67,9 +67,9 @@ PR marked `claimed by <who>`. Otherwise it takes the first ready issue in plan
 order (the Plan reference footer's `Issue N`).
 
 An issue that waits for a person, an event or a date carries the line `Waits for: <what>`
-in its text, outside of quotations, lists and code, with the last day of the wait at the end if
-there is one: `Waits for: the review, 2027-01-08`. The selector skips it until the day after
-that date. Without a date, remove the line when the wait is over.
+at the beginning of a line of its text, outside of code and comments, with the last day of the
+wait at the end if there is one: `Waits for: the review, 2027-01-08`. The selector skips it
+until the day after that date. Without a date, remove the line when the wait is over.
 
 `--claim` creates `issue-<N>` from the issue repository's default branch with
 the empty commit `claim #<N> by <who>` and opens no PR. Git allows only one
