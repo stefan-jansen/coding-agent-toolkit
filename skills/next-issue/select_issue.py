@@ -15,6 +15,9 @@ reason), 2 on a usage, git or `gh` error.
 Use git and REST only. The account's shared GraphQL quota can run out while
 other sessions are working, and claims must remain available.
 
+An issue with the line `Waits for: <what>` is skipped until the day after the date at
+its end, or until the line is gone (../backlog-review/issue_waits.py).
+
 Stdlib plus `gh`. Reuses ../backlog-review/issue_hygiene.py by relative path.
 """
 
@@ -36,6 +39,7 @@ import claims  # noqa: E402
 import issue_hygiene as ih  # noqa: E402
 from claims import branch  # noqa: E402
 from issue_hygiene import GhError  # noqa: E402
+from issue_waits import awaited  # noqa: E402
 
 PARENT_MARKER = ih.PARENT_MARKER
 CLAIM_MARKER = "<!-- next-issue:claim -->"
@@ -63,8 +67,12 @@ def skip_reason(
     if PARENT_MARKER in (issue.get("body") or ""):
         return "parent issue from an earlier plan-issues; closes with the milestone"
     still_open = sorted(b["number"] for b in blockers if b["state"] == "open")
-    if still_open:
-        return "blocked by " + ", ".join(f"#{n}" for n in still_open)
+    reasons = ["blocked by " + ", ".join(f"#{n}" for n in still_open)] if still_open else []
+    waits = awaited(issue.get("body"))
+    if waits:
+        reasons.append(f"waits for {waits}")
+    if reasons:
+        return ", ".join(reasons)
     name = branch(issue["number"])
     if name in branches or pr:
         who = claimant(pr) or branches.get(name)

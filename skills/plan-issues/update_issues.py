@@ -17,8 +17,10 @@ edited on GitHub, touch an issue an agent works on (its branch `issue-<N>`
 exists), or replace a text written before texts carried a hash. For each of
 these, `--overwrite` takes the plan's version and `--keep` leaves the issue as it
 is; both take issue numbers and the word `milestone`. An edited text that the
-plan did not change since is kept without asking. `Blocked:` notes stay. Closed
-issues and issues the plan steps did not create are never touched.
+plan did not change since is kept without asking. `Blocked:` notes stay. So do
+`Waits for:` lines: once an issue exists, the line is kept on GitHub, and adding, changing
+or removing it in the plan does not reach the issue. Closed issues and issues the plan
+steps did not create are never touched.
 
 Exit status: 0 done or nothing to do, 1 a decision or a recorded reason is
 missing, or `gh` failed, 2 usage error. Stdlib plus `gh`; reuses materialize.py.
@@ -148,12 +150,15 @@ class Updater(mz.Applier):
         return {i["number"]: m["number"] for i, m in zip(self.plan["issues"], self.made) if m}
 
     def plan_body(self, issue: dict, current: str) -> str:
-        """The plan's text for an issue, with the `Blocked:` notes that `current` carries."""
+        """The plan's text for an issue, with the `Blocked:` notes and `Waits for:` lines
+        that `current` carries."""
         write = mz.issue_body if self.milestone else mz.single_body
         body = mz.rewrite_refs(write(self.plan, issue), self.numbers())
         head, footer = body.split(mz.FOOTER, 1)
+        head = mz.split_waits(head)[0]  # a wait that is over on GitHub must not come back
         lines = current.replace("\r\n", "\n").split("\n")
         notes = "".join(f"\n{ln}\n" for ln in lines if mz.BLOCKED_LINE.match(ln))
+        notes += "".join(f"\n{held}\n" for held in mz.split_waits(current)[1])
         return mz.stamp(f"{head}{notes}{mz.FOOTER}{footer}")
 
     def new_body(self, issue: dict, current: str, take: bool) -> str:

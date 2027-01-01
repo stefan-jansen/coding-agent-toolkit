@@ -59,11 +59,17 @@ python3 "<skill-dir>/select_issue.py" --repo <issues> --code-repo <code> --miles
 python3 "<skill-dir>/select_issue.py" --repo <issues> --code-repo <code> --issue <N> --claim --who "<who>"
 ```
 
-A ready issue is open, has no open blockers, has no `issue-<N>` branch in
-the issue repository and lacks the legacy parent marker `<!-- plan-issues:parent -->`.
+A ready issue is open, has no open blockers, waits for nothing else, has no
+`issue-<N>` branch in the issue repository and lacks the legacy
+parent marker `<!-- plan-issues:parent -->`.
 The selector resumes this session's claim first, by commit or by an existing
 PR marked `claimed by <who>`. Otherwise it takes the first ready issue in plan
 order (the Plan reference footer's `Issue N`).
+
+An issue that waits for a person, an event or a date carries the line `Waits for: <what>`
+at the beginning of a line of its text, outside of code and comments, with the last day of the
+wait at the end if there is one: `Waits for: the review, 2027-01-08`. The selector skips it
+until the day after that date. Without a date, remove the line when the wait is over.
 
 `--claim` creates `issue-<N>` from the issue repository's default branch with
 the empty commit `claim #<N> by <who>` and opens no PR. Git allows only one

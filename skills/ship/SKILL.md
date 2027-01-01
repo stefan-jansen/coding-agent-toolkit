@@ -280,7 +280,8 @@ worker for each ready issue:
 workbench start --role worker --issue <owner>/<repo>#<N>
 ```
 
-- A ready issue is open, has no open blocker and has no branch `issue-<N>`.
+- A ready issue is open, has no open blocker, no branch `issue-<N>` and no line
+  `Waits for: <what>`, except one whose date has passed.
 - A research issue takes `--role investigator`.
 - At most three workers run at once, and two only when their issues change different files.
 - A worker ends with its issue. The next issue gets a new worker, never a message to an old one.
